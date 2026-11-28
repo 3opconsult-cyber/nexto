@@ -27,3 +27,4 @@ Chaque ligne : ce qui est arrivé | cause | garde-fou à appliquer. LECTURE OBLI
 | 24/11 | Test comptes-ui obsolète après l'inscription en 3 étapes | script non mis à jour | règle d'or 3 ; inscription-erreurs.mjs |
 | 24/11 | Profil : bloc collé au suivant, texte 14 px après fusion | fusion de deux chantiers sans remesure | remesurer après chaque fusion (mesure-aere.mjs) |
 | 24/11 | Test local instable alors que la production passe | environnement local | la production en journée est la mesure de référence |
+| 28/11 | Curseur de rayon : sans réglage enregistré, la carte n'affichait que les prestataires à moins de 100 m | `Number(localStorage.getItem(...))` vaut 0 quand rien n'est enregistré | tester l'absence de valeur (`null`) avant de convertir ; parcours-rapide a vu le défaut, corrigé et rejoué vert |
