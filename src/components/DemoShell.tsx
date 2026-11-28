@@ -49,6 +49,11 @@ const HUES: Record<string, string> = {
 // repli src/lib/trades.ts) + « remise » hérité, absent du catalogue.
 const lab = (k: string) => TRADES[k] || (k === 'remise' ? 'Remise en état' : k)
 
+const RADII: { m: number | null; label: string; short: string }[] = [
+  { m: 100, label: '100 m', short: '100 m' }, { m: 500, label: '500 m', short: '500 m' }, { m: 1000, label: '1 km', short: '1 km' },
+  { m: 2000, label: '2 km', short: '2 km' }, { m: 5000, label: '5 km', short: '5 km' }, { m: null, label: 'Toute la zone (15 km)', short: '15 km' },
+]
+
 export default function DemoShell({ initialView = 'v_map' }: { initialView?: string }) {
   const router = useRouter()
   // Puces et filtres de la carte : services non masqués du catalogue (repli : tous ceux de trades.ts).
@@ -66,7 +71,13 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   useEffect(() => {
     try { const s = new URLSearchParams(window.location.search).get('service'); if (s && /^[a-z0-9_-]{2,40}$/i.test(s)) setSel([s]) } catch { }
   }, [])
-  const [rawPros, setRawPros] = useState<ProviderNearby[]>([])
+  const [allPros, setRawPros] = useState<ProviderNearby[]>([])
+  // Rayon de recherche (Romain 28/11) : curseur 100 m -> 5 km, ou toute la zone chargée (15 km). Mémorisé sur l'appareil.
+  const [radiusIdx, setRadiusIdx] = useState(RADII.length - 1)
+  useEffect(() => { try { const v = Number(localStorage.getItem('ping_radius_idx')); if (Number.isInteger(v) && v >= 0 && v < RADII.length) setRadiusIdx(v) } catch { } }, [])
+  const pickRadius = (i: number) => { setRadiusIdx(i); try { localStorage.setItem('ping_radius_idx', String(i)) } catch { } }
+  const radiusM = RADII[radiusIdx].m
+  const rawPros = useMemo(() => radiusM == null ? allPros : allPros.filter(p => (p.distance_m ?? 0) <= radiusM), [allPros, radiusM])
   const [acts, setActs] = useState<Record<string, string[]>>({})
   // CESU préfinancé accepté, pièces contrôlées (migration 039 ; vide tant qu'elle n'est pas appliquée).
   const [flags, setFlags] = useState<Record<string, ProviderFlags>>({})
@@ -499,6 +510,15 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 </div>
                 {statusOpen && (
                   <div className="map-status-panel" style={{ position: 'absolute', zIndex: 31, top: isDesk ? 124 : (wide ? 84 : 62), left: isDesk ? 14 : 64, right: isDesk ? 14 : 12, maxWidth: isDesk ? 420 : undefined, background: '#fff', borderRadius: 14, boxShadow: '0 10px 24px rgba(20,50,60,.22)', padding: '10px 14px 6px' }}>
+                    <div onClick={e => e.stopPropagation()} style={{ padding: '4px 0 12px', marginBottom: 8, borderBottom: '1px solid var(--line, #E7EDEB)' }}>
+                      <label htmlFor="ping-radius" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: 'var(--ink)', fontWeight: 700 }}>
+                        <span>Rayon de recherche</span><span data-radius-value>{RADII[radiusIdx].label}</span>
+                      </label>
+                      <input id="ping-radius" type="range" min={0} max={RADII.length - 1} step={1} value={radiusIdx}
+                        onChange={e => pickRadius(Number(e.target.value))} aria-valuetext={RADII[radiusIdx].label}
+                        style={{ width: '100%', minHeight: 44, accentColor: '#0B8374' }} />
+                      <div aria-hidden style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#4E6470' }}>{RADII.map(r => <span key={r.label}>{r.short}</span>)}</div>
+                    </div>
                     {liveByTrade.length > 0
                       ? liveByTrade.map(x => <div key={x.k} style={{ display: 'flex', justifyContent: 'space-between', minHeight: 32, alignItems: 'center', fontSize: 14, color: 'var(--ink)' }}><span>{lab(x.k)}</span><b>{x.n} en ligne</b></div>)
                       : <p style={{ margin: '4px 0 8px', fontSize: 13.5, color: '#4E6470' }}>Personne en ligne maintenant.</p>}
