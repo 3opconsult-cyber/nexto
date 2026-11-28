@@ -80,6 +80,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | CESU : reprendre le branchement (`docs/cesu-ce-qui-manque.md`) | à faire |
 | Envoi des factures par e-mail : Resend non posé | attend Romain |
 | Une seule facture visible par partie (Romain, 28/11) : le client voit sa prestation (et ses frais de service), le pro voit sa prestation et sa commission ; jamais la commission de l'autre. Récapitulatif du chat filtré (Design, 28/11) ; vérifier la page Facture et « Mes opérations » avec un compte admin qui est aussi client ou pro | à vérifier |
+| Facture PDF « pas logique » (Romain, 28/11). Constats Design sur FACT-2026-00114 : nom de l'émetteur répété (en-tête et bloc Émetteur) ; ligne de détail illisible (« 14:03 — 14:03 », jargon « code du client saisi sur place ; QR scanné », adresse répétée) ; durée réelle absente ; indemnité de 40 € « clients professionnels » affichée à un particulier ; mentions légales avant tout récapitulatif de paiement. Proposition : en-tête (émetteur, n°, date) / client / tableau Prestation-Date-Durée-Prix / Total / Mode de règlement / mentions adaptées au client | à faire (session Facturation) |
 
 ## Données SQL
 | Point | Statut |
