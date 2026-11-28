@@ -28,6 +28,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Publication en un seul parcours de 3 étapes (onboarding + `/pro/annonce`) | à faire (bloc 3) |
 | Résumé d'épingle allégé, bloc Repères de la fiche, bandeau « Ouvrir la commande » dans le chat | fait dans le code (26/11), non vérifié en production |
 | Supprimer son annonce (aujourd'hui : masquer seulement) | non vérifié, à faire |
+| Audit d'ergonomie prestataire (inscription, pièces, carte, visibilité, facture) : 5 propositions | fait le 28/11, voir `AUDIT-ERGONOMIE-2026-11-28.md`, attend réponse de Romain |
 | Métiers : catalogue en familles (Maison, Jardin, Petits travaux, Transport…), un pro = une fiche avec plusieurs métiers ; « Autre » = demande d'ajout avec proposition des métiers proches ; maquette https://claude.ai/artifact/Jt6pH946bhNcYGsdNhhGzk (Romain, 27/11 : pas de multi-rubriques pour l'instant, ménage d'abord) | en attente |
 | Retirer le tarif « Sur devis » partout (catalogue `pricing_modes`, tarifs, fiche, réservation) : une prestation, un prix, un paiement (Romain, 27/11) | à faire, voir Règles métier |
 | Multi-métiers et nouveaux services : mis de côté (Romain, 28/11), choix dans la liste existante seulement ; à repenser avec le déroulé de mission des petits travaux (moquette, parquet, BA13) | en attente |
