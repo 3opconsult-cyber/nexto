@@ -46,3 +46,39 @@ Demande de Romain : « trop complexe, pas fluide, trop d'informations ; inscript
 - Valider l'ordre 1 à 5 ?
 - Le GPS à portée réglable (50 m à 5 km) : exception à la règle 6 oui ou non ? (lié à A-TRANCHER u)
 - Le point vert : sur quel compte et sur quel téléphone ? Une capture suffit.
+
+---
+# Complément du 28/11 (précisions de Romain)
+**Objectif posé : 10 sur 10 en fluidité et en usage.** Pas seulement moins de clics : un visuel simple, clair, explicite (images et pictogrammes SVG, comme pour les prix), une navigation intuitive.
+
+## A. Point vert (corrigé)
+Le point vert est le **point fixe de référence lié à l'adresse du profil**, pas le GPS. Il ne doit jamais retomber sur Grasse. Constats dans le code (`useInitialPosition`, `location.ts`) :
+- la carte du pro suit le GPS ou une ville mémorisée **avant** l'adresse du profil : le point de référence n'est donc pas stable ;
+- tant que l'adresse n'est pas lue, la position vaut Grasse (repli) : le point peut s'y afficher un instant, et y rester si `provider_profiles.lat/lng` est vide ;
+- l'inscription accepte une adresse **sans position exacte** (« continuer sans position ») : `lat/lng` reste alors vide, donc Grasse.
+À faire : point de référence = adresse du profil, toujours dessiné à part (halo ~50 m) ; le GPS n'est qu'une aide ponctuelle (« Je suis en intervention ici »). Adresse obligatoire **validée** (avec position) pour publier.
+
+## B. Paramétrage du pro = rassurer le client (à mettre en avant)
+Principe : « plus vous remplissez, plus vous rassurez votre futur client ».
+- Un **indicateur de profil** (jauge « Profil à 60 % ») sur l'écran d'accueil du pro, avec un pictogramme et un bouton par élément manquant : pièce d'identité, assurance, justificatif, photo, présentation, SAP.
+- Chaque ligne dit le gain en une phrase : « Assurance renseignée : les clients vous choisissent plus souvent » (langage déclaratif, jamais « garanti »).
+- La fiche publique reprend ces mêmes repères (bloc « Repères », déjà poussé).
+
+## C. Barre du bas du pro : fonctions maîtres en accès direct
+Aujourd'hui (`BottomTabBar.tsx`) : Demandes, Messages, **Mission** (bouton rond, seulement quand il y a une mission du jour), Agenda, Entreprise. Il n'y a pas d'« Accueil », et le bouton central disparaît sans mission.
+Proposition : **Accueil · Agenda · [bouton vert central] · Missions · Messages**.
+- **Bouton vert central, toujours présent** : scanner le QR code / saisir le code chez le client / valider la prestation (les actions de la mission du jour). Sans mission du jour : il propose « Aucune mission aujourd'hui » et mène à Missions.
+- **Missions** : un seul onglet avec trois vues, **En cours · À venir · Terminées**. Toucher une mission ouvre sa fiche, avec un bouton « Chat » bien visible.
+- Une mission terminée affiche un écran « Mission terminée » (récapitulatif, facture, avis), pas un écran vide.
+- Demandes autour de moi, Entreprise, Revenus passent dans **Accueil** (tuiles avec pictogrammes), pas dans la barre.
+Ces vues existent déjà dans l'Agenda (onglets « En cours, Calendrier, Terminées, Factures », `agenda/page.tsx` l.33) : il s'agit surtout de les **rendre visibles** depuis la barre, pas de tout réécrire.
+**Règle du projet à respecter :** « menu à 4 entrées, jamais une de plus » concerne le menu, la barre du bas a 5 emplacements : à confirmer avec Design avant de toucher `BottomTabBar.tsx` (composant partagé, session Design, voir `COMMUN.md`).
+
+## D. Ordre proposé (mis à jour)
+1. Point vert fixe + adresse validée obligatoire (bogue, le plus urgent).
+2. Barre du bas pro et onglet Missions (navigation).
+3. Accueil du pro avec jauge de profil et tuiles à pictogrammes.
+4. Inscription en 3 écrans.
+5. Facture allégée (maquette v14 écran 7).
+6. Visibilité réglable 50 m à 5 km : après décision GPS (A-TRANCHER u).
+Tout ce qui précède : **maquette d'abord** (comme la v14), validation de Romain, puis code.
