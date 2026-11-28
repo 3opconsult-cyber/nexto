@@ -48,6 +48,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | D-13 : alertes admin, SQL 062 après 061 | attend Romain |
 | File « Nouveaux métiers à valider » (accepter, rattacher, refuser) + liste de mots interdits (Romain, 27/11) | à faire plus tard |
 | Pastille rouge « Litige » sur les lignes du CRM : demande de fusion n°7, non testée | attend Romain |
+| 28/11/2026 : l'admin doit être utilisable sur téléphone (responsif) pour le hub : pilotage, litiges, encaissements, acquisition, factures, séquestre. Vérifier ce que `/admin` offre déjà sur mobile. Voir aussi Design | non vérifié |
 
 ## Design
 | Point | Statut |
@@ -63,6 +64,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 28/11/2026 : design global jugé « pas assez beau, pas assez simple » (écrans pro en premier). Voir aussi Prestataire | à faire |
 | 28/11/2026 : hub de Romain à mettre sur l'écran d'accueil du téléphone : vignettes avec pictogrammes SVG, une entrée Admin, une Pro, une Client (comme dans un autre projet). Aujourd'hui `/hub` est un index de développement (liens par parcours, 110 lignes), sans sessions. D'abord une maquette (il pense qu'une existe : non retrouvée, non vérifié) | à faire, maquette d'abord |
 | 28/11/2026 : le hub propose aussi le QR code de PING, partageable par WhatsApp, SMS ou à faire flasher. Voir aussi Particulier, Prestataire | à faire |
+| 28/11/2026 : contenu du hub précisé par Romain : (1) Admin responsif sur téléphone : missions en cours, nombre de personnes affichées, tableau de pilotage, litiges, encaissements, acquisition et courbes, factures émises, comptes séquestres et montant ; (2) accès direct au profil Client et au profil Pro pour voir ce qui est poussé ; (3) QR code et parrainage de son profil ; (4) vidéo de présentation ; (5) navigation directe, sans retaper de code à chaque fois | à faire, maquette d'abord |
 
 ## Règles métier
 | Point | Statut |
@@ -77,6 +79,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Statut : PING est une place de marché, pas responsable des prestations ; l'auto-entrepreneur facture, entre particuliers c'est à eux (Romain, 28/11) | tranché |
 | Mot « DEVIS » sur les billets de proposition de tarif du chat : à renommer si « Sur devis » disparaît (ex. « Proposition de tarif ») | attend réponse de Romain |
 | 28/11/2026 : unités de tarif par type de service (heure, forfait, vêtement, m² vitres seulement). Noté dans DEMANDES.md. Voir aussi Prestataire | à trancher |
+| 28/11/2026 : parrainage : récompense = remises sur les commissions (déjà décidé selon Romain ; règle exacte à retrouver et vérifier dans REGLES-METIER.md) | non vérifié |
 
 ## Facturation et paiement
 | Point | Statut |
@@ -126,5 +129,5 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 - Non-régression du 27/11 : « Mission du jour » corrigé (Design, `todayMission.ts`) ; reste le test agenda « À accepter » qui a besoin d'une réservation en attente dans les comptes de test (session Données SQL ou Prestataire : recréer la donnée de test).
 - 28/11/2026 : « hub » : répondu par Romain, voir Design (hub à créer, jamais fait)
 - 28/11/2026 : rayon de visibilité : maximum 3 km ou 5 km ? Départ à 50 m ? Réglé par le pro ou fixe ? (question à Romain)
-- 28/11/2026 : hub avec session Admin : règle 1 « aucun accès admin créé » et aucun identifiant dans un fichier. Le hub doit-il seulement ouvrir les pages, comptes de test `.invalid` / « QA » créés par Romain lui-même, mot de passe jamais stocké ? (question à Romain)
-- 28/11/2026 : parrainage : quelle récompense, s'il y en a une, et le même QR code pour clients et pros ? (question à Romain, règle métier)
+- 28/11/2026 : hub sans retaper de code : comment rester connecté en Admin, Client et Pro sur le téléphone de Romain sans stocker de mot de passe dans un fichier (règle 1) ? Session sécurité à ouvrir avant de construire. Romain : il n'y a rien d'illogique, le hub ne crée aucun accès admin, il ouvre le sien (question technique, session Données SQL / sécurité)
+- 28/11/2026 : parrainage : récompense = remises sur commissions (Romain) ; même QR code pour clients et pros, à confirmer
