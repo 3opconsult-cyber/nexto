@@ -74,7 +74,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const [allPros, setRawPros] = useState<ProviderNearby[]>([])
   // Rayon de recherche (Romain 28/11) : curseur 100 m -> 5 km, ou toute la zone chargée (15 km). Mémorisé sur l'appareil.
   const [radiusIdx, setRadiusIdx] = useState(RADII.length - 1)
-  useEffect(() => { try { const v = Number(localStorage.getItem('ping_radius_idx')); if (Number.isInteger(v) && v >= 0 && v < RADII.length) setRadiusIdx(v) } catch { } }, [])
+  useEffect(() => { try { const s = localStorage.getItem('ping_radius_idx'); const v = s == null || s === '' ? NaN : Number(s); if (Number.isInteger(v) && v >= 0 && v < RADII.length) setRadiusIdx(v) } catch { } }, [])
   const pickRadius = (i: number) => { setRadiusIdx(i); try { localStorage.setItem('ping_radius_idx', String(i)) } catch { } }
   const radiusM = RADII[radiusIdx].m
   const rawPros = useMemo(() => radiusM == null ? allPros : allPros.filter(p => (p.distance_m ?? 0) <= radiusM), [allPros, radiusM])
