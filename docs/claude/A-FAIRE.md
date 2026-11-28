@@ -17,6 +17,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Carte : le point « Adresse de référence » tombe au mauvais endroit (géocodage du profil) ; le client ne se voit pas par GPS. Décider si la règle 6 autorise un relevé GPS unique côté client (Romain, 27/11) | à faire, voir Règles métier |
 | Rayon de recherche du client : 50 m, 2, 3, 5, 10 km (aujourd'hui 15 km, puis 30 et 60 km si vide) ; proximité d'abord | à faire |
 | Alerte du client au PING : être prévenu des prestataires qui peuvent répondre, liste de prestataires potentiels | à concevoir (maquette d'abord) |
+| 28/11/2026 : parrainage : voir combien de personnes j'ai parrainées, sur le compte client (page `/client/parrainage` existe, compteur non vérifié) | non vérifié |
 
 ## Prestataire
 | Point | Statut |
@@ -36,6 +37,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 28/11/2026 : voir son annonce / l'annonce côté pro : plus simple et plus beau (design jugé insuffisant) | à faire |
 | 28/11/2026 : tarifs par service : à l'heure, au forfait, au nombre de vêtements, au m² (m² réservé aux vitres, jamais pour vêtements ni repassage). Voir aussi Règles métier | à faire, non vérifié dans le code |
 | 28/11/2026 : rayon de visibilité 50 m à 3 km (ou 5 ?) : Romain ne l'a vu nulle part. Voir À classer | non vérifié |
+| 28/11/2026 : parrainage côté pro : ligne « Mon parrainage » présente dans le tableau de bord ; nombre de parrainés visible ? QR code partageable ? | non vérifié |
 
 ## Admin
 | Point | Statut |
@@ -59,6 +61,8 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Admin : couleurs et boutons de l'application dans `admin.html` (audit 27/11) | fait dans le code, non vérifié à l'écran |
 | Couleurs en dur -> variables ; composant carte commun ; ★ ✓ ✕ en SVG (audit 27/11) | à faire |
 | 28/11/2026 : design global jugé « pas assez beau, pas assez simple » (écrans pro en premier). Voir aussi Prestataire | à faire |
+| 28/11/2026 : hub de Romain à mettre sur l'écran d'accueil du téléphone : vignettes avec pictogrammes SVG, une entrée Admin, une Pro, une Client (comme dans un autre projet). Aujourd'hui `/hub` est un index de développement (liens par parcours, 110 lignes), sans sessions. D'abord une maquette (il pense qu'une existe : non retrouvée, non vérifié) | à faire, maquette d'abord |
+| 28/11/2026 : le hub propose aussi le QR code de PING, partageable par WhatsApp, SMS ou à faire flasher. Voir aussi Particulier, Prestataire | à faire |
 
 ## Règles métier
 | Point | Statut |
@@ -99,6 +103,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Nettoyage des données QA (`.invalid`, « QA ») : liste puis accord | attend Romain |
 | Resserrer la RLS de `invoices` | décision Romain (A-TRANCHER h) |
 | Profils de démonstration : remplacer « Fictif N » par prénom + nom suivis de « (fictif) », métiers variés (ménage, repassage, nettoyage de fin de chantier) (Romain, 27/11) | à faire |
+| 28/11/2026 : suivi des parrainages (qui a parrainé qui, comptage par compte client et pro) : état de `src/lib/referral.ts` et de la base à vérifier | non vérifié |
 
 ## Prospection et communication
 | Point | Statut |
@@ -119,5 +124,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 ## À classer
 - Moyen de paiement (choix du prestataire de paiement, séquestre) et médiateur : session « PING · Paiement et médiation » ouverte le 26/11 (voir D-19, A-TRANCHER).
 - Non-régression du 27/11 : « Mission du jour » corrigé (Design, `todayMission.ts`) ; reste le test agenda « À accepter » qui a besoin d'une réservation en attente dans les comptes de test (session Données SQL ou Prestataire : recréer la donnée de test).
-- 28/11/2026 : « vision trop élargie parce que je passe par le hub » : de quel hub parle Romain, et quelle vision trop large ? (question à Romain)
+- 28/11/2026 : « hub » : répondu par Romain, voir Design (hub à créer, jamais fait)
 - 28/11/2026 : rayon de visibilité : maximum 3 km ou 5 km ? Départ à 50 m ? Réglé par le pro ou fixe ? (question à Romain)
+- 28/11/2026 : hub avec session Admin : règle 1 « aucun accès admin créé » et aucun identifiant dans un fichier. Le hub doit-il seulement ouvrir les pages, comptes de test `.invalid` / « QA » créés par Romain lui-même, mot de passe jamais stocké ? (question à Romain)
+- 28/11/2026 : parrainage : quelle récompense, s'il y en a une, et le même QR code pour clients et pros ? (question à Romain, règle métier)
