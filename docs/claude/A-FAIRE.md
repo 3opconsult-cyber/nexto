@@ -31,6 +31,10 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Métiers : catalogue en familles (Maison, Jardin, Petits travaux, Transport…), un pro = une fiche avec plusieurs métiers ; « Autre » = demande d'ajout avec proposition des métiers proches ; maquette https://claude.ai/artifact/Jt6pH946bhNcYGsdNhhGzk (Romain, 27/11 : pas de multi-rubriques pour l'instant, ménage d'abord) | en attente |
 | Retirer le tarif « Sur devis » partout (catalogue `pricing_modes`, tarifs, fiche, réservation) : une prestation, un prix, un paiement (Romain, 27/11) | à faire, voir Règles métier |
 | Multi-métiers et nouveaux services : mis de côté (Romain, 28/11), choix dans la liste existante seulement ; à repenser avec le déroulé de mission des petits travaux (moquette, parquet, BA13) | en attente |
+| 28/11/2026 : audit ergonomie et fluidité du parcours pro (souscription, agenda, paiements, carte, profil, accès par QR code ou code si client absent, validation début et fin de mission, pop-up « en cours », litige, chat). Demande de Romain : un vrai audit, simple et fluide. Agents : produit-ergonomie, critique-ergonomie | à faire |
+| 28/11/2026 : voir son annonce / l'annonce côté pro : plus simple et plus beau (design jugé insuffisant) | à faire |
+| 28/11/2026 : tarifs par service : à l'heure, au forfait, au nombre de vêtements, au m² (m² réservé aux vitres, jamais pour vêtements ni repassage). Voir aussi Règles métier | à faire, non vérifié dans le code |
+| 28/11/2026 : rayon de visibilité 50 m à 3 km (ou 5 ?) : Romain ne l'a vu nulle part. Voir À classer | non vérifié |
 
 ## Admin
 | Point | Statut |
@@ -53,6 +57,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Palette unique (marque, app, admin), `brand/tokens.css` aligné (audit 27/11) | fait dans le code et vu en production sur pages publiques ; admin non vu (pas de compte) |
 | Admin : couleurs et boutons de l'application dans `admin.html` (audit 27/11) | fait dans le code, non vérifié à l'écran |
 | Couleurs en dur -> variables ; composant carte commun ; ★ ✓ ✕ en SVG (audit 27/11) | à faire |
+| 28/11/2026 : design global jugé « pas assez beau, pas assez simple » (écrans pro en premier). Voir aussi Prestataire | à faire |
 
 ## Règles métier
 | Point | Statut |
@@ -66,6 +71,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | GPS client : relevé unique pour se voir sur la carte ? (règle 6) | à trancher |
 | Statut : PING est une place de marché, pas responsable des prestations ; l'auto-entrepreneur facture, entre particuliers c'est à eux (Romain, 28/11) | tranché |
 | Mot « DEVIS » sur les billets de proposition de tarif du chat : à renommer si « Sur devis » disparaît (ex. « Proposition de tarif ») | attend réponse de Romain |
+| 28/11/2026 : unités de tarif par type de service (heure, forfait, vêtement, m² vitres seulement). Noté dans DEMANDES.md. Voir aussi Prestataire | à trancher |
 
 ## Facturation et paiement
 | Point | Statut |
@@ -112,3 +118,5 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 ## À classer
 - Moyen de paiement (choix du prestataire de paiement, séquestre) et médiateur : session « PING · Paiement et médiation » ouverte le 26/11 (voir D-19, A-TRANCHER).
 - Non-régression du 27/11 : « Mission du jour » corrigé (Design, `todayMission.ts`) ; reste le test agenda « À accepter » qui a besoin d'une réservation en attente dans les comptes de test (session Données SQL ou Prestataire : recréer la donnée de test).
+- 28/11/2026 : « vision trop élargie parce que je passe par le hub » : de quel hub parle Romain, et quelle vision trop large ? (question à Romain)
+- 28/11/2026 : rayon de visibilité : maximum 3 km ou 5 km ? Départ à 50 m ? Réglé par le pro ou fixe ? (question à Romain)
