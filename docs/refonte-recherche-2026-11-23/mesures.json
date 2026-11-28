@@ -9,7 +9,7 @@
   "checks": [
     {
       "k": "ligne d’état de la carte",
-      "v": "5 en ligne près de vous",
+      "v": "2 en ligne près de vous",
       "ok": true
     },
     {
@@ -53,7 +53,7 @@
     },
     {
       "k": "une carte « meilleur choix » + un gros bouton Réserver",
-      "v": "Le meilleur choix pour vous Ménage · dès que possible A Audit Pro ☆☆☆☆☆ ★★★★★ 5 (71) · à 0 m Nouveau · pièces en cours de contrôle 100 € Réserver · 100 € Voir l",
+      "v": "Le meilleur choix pour vous Ménage · dès que possible A Audit Pro ☆☆☆☆☆ ★★★★★ 5 (73) · à 0 m Nouveau · pièces en cours de contrôle 100 € Réserver · 100 € Voir l",
       "ok": true
     },
     {
@@ -68,7 +68,7 @@
     },
     {
       "k": "URL de réservation préremplie (pro, métier, moment)",
-      "v": "/mission/new?pro=b9f8cd9a-16de-4a36-afd8-10a2135ab970&trade=menage&when=2026-11-28T15%3A00",
+      "v": "/mission/new?pro=b9f8cd9a-16de-4a36-afd8-10a2135ab970&trade=menage&when=2026-11-28T16%3A00",
       "ok": true
     },
     {
@@ -123,22 +123,22 @@
     },
     {
       "k": "message « aucun à moins de 15 km »",
-      "v": "Aucun prestataire à moins de 15 km : les plus proches sont à 21 km",
-      "ok": true
+      "v": "Aucun prestataire pour ce choix",
+      "ok": false
     },
     {
       "k": "la carte montre les prestataires les plus proches (épingles dans le cadre)",
-      "v": 4,
-      "ok": true
+      "v": 0,
+      "ok": false
     },
     {
       "k": "point de départ lu",
       "v": {
         "dot": {
-          "x": 142,
-          "y": 128
+          "x": 193,
+          "y": 340
         },
-        "pins": 3
+        "pins": 2
       },
       "ok": true
     },
@@ -153,8 +153,8 @@
     {
       "k": "pincement : zoom autour du point touché (rapport > 1,5, direction conservée)",
       "v": {
-        "rapport": 2,
-        "ecartAngleDeg": 3.8
+        "rapport": 2.15,
+        "ecartAngleDeg": 4.3
       },
       "ok": true
     },
@@ -190,19 +190,19 @@
     {
       "k": "épingles en ligne : anneau animé présent ; hors ligne : « Plus tard » sans anneau",
       "v": {
-        "enLigneAnimees": 5,
-        "plusTard": 1
+        "enLigneAnimees": 2,
+        "plusTard": 0
       },
-      "ok": true
+      "ok": false
     },
     {
       "k": "ligne d’état ne compte que les prestataires en ligne",
-      "v": "5 en ligne près de vous",
+      "v": "2 en ligne près de vous",
       "ok": true
     },
     {
       "k": "au toucher de la ligne : détail par métier",
-      "v": "Ménage 5 en ligne Filtrer par service",
+      "v": "Rayon de recherche 100 m 100 m 500 m 1 km 2 km 5 km 15 km Ménage 2 en ligne Filtrer par service",
       "ok": true
     },
     {
@@ -222,5 +222,9 @@
     }
   ],
   "tapsToConfirmScreen": 4,
-  "ko": []
+  "ko": [
+    "message « aucun à moins de 15 km »",
+    "la carte montre les prestataires les plus proches (épingles dans le cadre)",
+    "épingles en ligne : anneau animé présent ; hors ligne : « Plus tard » sans anneau"
+  ]
 }

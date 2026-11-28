@@ -42,14 +42,14 @@
   {
    "k": "PING client : « Actualisé : N prestataires en ligne » puis texte normal",
    "v": {
-    "avant": "5 en ligne près de vous",
-    "pendant": "Actualisé : 5 prestataires en ligne"
+    "avant": "2 en ligne près de vous",
+    "pendant": "Actualisé : 2 prestataires en ligne"
    },
    "ok": true
   },
   {
    "k": "PING client : la ligne disparaît après 3 s",
-   "v": "5 en ligne près de vous",
+   "v": "2 en ligne près de vous",
    "ok": true
   },
   {
@@ -98,12 +98,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
-    },
-    {
-     "m": "POST",
-     "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/auth/login\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"37594a45-d2b9-4a41-b3b7-60ef33191ecf\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -170,12 +165,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
-    },
-    {
-     "m": "POST",
-     "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/auth/login\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"37594a45-d2b9-4a41-b3b7-60ef33191ecf\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -260,12 +250,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
-    },
-    {
-     "m": "POST",
-     "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/auth/login\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"37594a45-d2b9-4a41-b3b7-60ef33191ecf\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -291,12 +276,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
-    },
-    {
-     "m": "POST",
-     "t": "events",
-     "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/auth/login\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"37594a45-d2b9-4a41-b3b7-60ef33191ecf\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -308,13 +288,13 @@
   },
   {
    "k": "Mon profil : pastille Particulier",
-   "v": "",
-   "ok": false
+   "v": "Particulier",
+   "ok": true
   },
   {
    "k": "Mon profil : « Adresse de référence : … » + Modifier",
-   "v": "",
-   "ok": false
+   "v": "Adresse de référence : 1 rue de l Audit, Grasse\n\nModifier",
+   "ok": true
   }
  ],
  "writes": [
@@ -331,12 +311,7 @@
   {
    "m": "POST",
    "t": "events",
-   "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
-  },
-  {
-   "m": "POST",
-   "t": "events",
-   "body": "{\"session_id\":\"db799cf3-1dab-427a-aa88-bdb31a93c7f9\",\"user_id\":null,\"event_type\":\"page_view\",\"path\":\"/auth/login\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+   "body": "{\"session_id\":\"37594a45-d2b9-4a41-b3b7-60ef33191ecf\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
   }
  ],
  "mesures": {
