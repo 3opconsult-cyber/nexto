@@ -132,7 +132,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Profils de démonstration : remplacer « Fictif N » par prénom + nom suivis de « (fictif) », métiers variés (ménage, repassage, nettoyage de fin de chantier) (Romain, 27/11) | à faire |
 | 28/11/2026 : suivi des parrainages (qui a parrainé qui, comptage par compte client et pro) : état de `src/lib/referral.ts` et de la base à vérifier | non vérifié |
 | 29/11 Coller `supabase/a_coller/PING-A-POUSSER-SUPABASE.sql` (061 à 066 dans l'ordre, un seul collage) | attend Romain |
-| 29/11 À écrire ensuite : 068 (litiges : annuler, demande de règlement 24 h ; 067 = TVA, déjà écrite), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
+| 29/11 À écrire ensuite : (litiges FAIT : `067_litige_reglement.sql`, à coller), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
 
 ## Prospection et communication
 | Point | Statut |
