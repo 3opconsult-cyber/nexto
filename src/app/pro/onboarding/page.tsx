@@ -233,7 +233,7 @@ export default function ProOnboarding() {
     const result = await geocodeAddress(address)
     setGeocoding(false)
     if (result) setCoords(result)
-    else setGeocodeError("Adresse introuvable — précisez-la (numéro, rue, ville) ou réessayez. Vous pouvez aussi continuer sans position exacte : vous pourrez la corriger plus tard.")
+    else setGeocodeError("Adresse introuvable : précisez-la (numéro, rue, ville) ou réessayez. Une adresse reconnue est nécessaire pour apparaître au bon endroit sur la carte.")
   }
 
   function next() { setError(''); setStepIndex(i => Math.min(i + 1, visibleSteps.length - 1)) }
@@ -532,7 +532,13 @@ export default function ProOnboarding() {
       <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
         title="Où intervenez-vous ?"
         subtitle="Pour apparaître au bon endroit sur la carte."
-        onBack={back} onCta={() => { setPhoneTouched(true); if (phoneValid(phone) && (!prefilled || confirmedInfo)) next() }}
+        onBack={back} onCta={async () => {
+          setPhoneTouched(true)
+          if (!phoneValid(phone) || (prefilled && !confirmedInfo)) return
+          // Adresse validée AVEC position obligatoire : c'est le point de référence de la carte (jamais Grasse par défaut).
+          if (!coords) { await searchAddress(); return }
+          next()
+        }}
         ctaDisabled={(!coords && !address.trim()) || (phoneTouched && !phoneValid(phone)) || (prefilled && !confirmedInfo)}>
         {/* Position expliquée avant la fenêtre du navigateur (qc-production B2). */}
         {coords ? (
