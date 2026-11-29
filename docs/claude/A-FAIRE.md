@@ -138,7 +138,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Outil d'envoi, domaine d'e-mail, comptes réseaux, plafonds, validateurs | en attente |
 
 ## À classer
-- 29/11/2026 : dépassement d'horaire : en mode virement, le virement de la prestation se calcule à la fin de la mission sur le montant final : il n'y a donc pas de complément à demander à part. Veux-tu en plus, quand la mission dépasse les heures incluses, un message automatique dans le chat au client et au prestataire (« la mission a duré X h de plus, montant final Y € ») ? Et, le jour où le séquestre sera allumé, une demande de paiement du complément envoyée automatiquement au client, ou seulement sur demande du prestataire ? (question à Romain, règle métier)
+- 29/11/2026 : dépassement d'horaire. RÉPONSE DE ROMAIN (29/11) : pas de message automatique. Le supplément se demande à la validation de la mission, jamais au moment du dépassement. Reste à trancher : COMMENT être sûr d'être payé du supplément (dépôt sur séquestre, préautorisation de carte, autre) ; le séquestre étant éteint, à étudier avec le prestataire de paiement à choisir (D-19). Rien codé
 - Moyen de paiement (choix du prestataire de paiement, séquestre) et médiateur : session « PING · Paiement et médiation » ouverte le 26/11 (voir D-19, A-TRANCHER).
 - Non-régression du 27/11 : « Mission du jour » corrigé (Design, `todayMission.ts`) ; reste le test agenda « À accepter » qui a besoin d'une réservation en attente dans les comptes de test (session Données SQL ou Prestataire : recréer la donnée de test).
 - 28/11/2026 : « hub » : répondu par Romain, voir Design (hub à créer, jamais fait)
