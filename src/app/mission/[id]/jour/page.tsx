@@ -25,6 +25,7 @@ import ClientAbsentAction from '@/components/presence/ClientAbsentAction'
 import BookingCard from '@/components/BookingCard'
 import MissionActions from '@/components/MissionActions'
 import { bookingAccepted } from '@/lib/booking'
+import { incidentOpen, incidentDeadlineLabel } from '@/lib/incident'
 import '../../../aere.css'
 
 /**
@@ -219,6 +220,7 @@ export default function MissionDuJour() {
   // Liens texte à 44 px de haut (Itinéraire, Comment ça marche, Noter le client…), audit ergonomie 19/11.
   const link: React.CSSProperties = { border: 'none', background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 16, textDecoration: 'underline', cursor: 'pointer', minHeight: 48, padding: '0 8px' }
   const block: React.CSSProperties = { marginTop: 20 }
+  const sec: React.CSSProperties = { width: '100%', minHeight: 52, borderRadius: 16, border: '1.5px solid #0B8374', background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer', padding: '10px 14px' }
 
   return (
     <Shell onBack={() => router.push(`/mission/${tx.id}/chat`)} title="Mission du jour">
@@ -363,10 +365,18 @@ export default function MissionDuJour() {
           {done && (
             <div style={block}>
               <Recap tx={tx} seller aProof={aProof} fProof={fProof} />
-              <button style={{ ...primary, marginTop: 12 }} onClick={() => router.push(`/mission/${tx.id}/facture`)}>Voir mes factures</button>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 10 }}>
-                <button style={link} onClick={() => router.push(`/mission/${tx.id}/chat`)}>Noter le client</button>
-                <button style={link} onClick={() => router.push('/pro/paiements')}>Commission à virer à PING</button>
+              {/* Fin de mission : tout ce qui reste à faire, au même endroit, un appui chacun. */}
+              <p style={{ fontSize: 15, fontWeight: 700, color: '#123644', margin: '20px 0 8px', fontFamily: 'Quicksand, sans-serif' }}>Ce qu&apos;il vous reste à faire</p>
+              <button style={primary} onClick={() => router.push(`/mission/${tx.id}/facture`)}>Voir ma facture</button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                {!payOn && <button style={sec} onClick={() => router.push('/pro/paiements')}>Suivre le virement du client</button>}
+                <button style={sec} onClick={() => router.push('/pro/paiements')}>Régler ma commission à PING</button>
+                <button style={sec} onClick={() => router.push(`/mission/${tx.id}/chat`)}>Noter le client</button>
+                {incidentOpen(tx) && (
+                  <button style={{ ...sec, borderColor: '#F2A93B', color: '#8a6520', background: '#FFF7ED' }} onClick={() => router.push(`/mission/${tx.id}/chat?signaler`)}>
+                    Un problème ? Signaler{incidentDeadlineLabel(tx) ? ` (${incidentDeadlineLabel(tx)})` : ''}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -533,6 +543,7 @@ function Recap({ tx, seller, aProof, fProof }: { tx: any; seller?: boolean; aPro
       {tx.duration_minutes != null && row('Durée sur place', durLabel(tx.duration_minutes))}
       {hourly && tx.base_forfait_cents != null && tx.included_hours != null && row('Tarif', `forfait ${EUR(tx.base_forfait_cents)} (${String(tx.included_hours).replace('.', ',')} h incluses), puis ${EUR(tx.hourly_rate_cents)}/h`)}
       {hourly && tx.base_forfait_cents == null && row('Tarif', `${EUR(tx.hourly_rate_cents)}/h, heure entamée due au-delà du seuil`)}
+      {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && row('Dont dépassement d’horaire', EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents)))}
       {row('Prestation', EUR(tx.subtotal_cents))}
       {seller ? (
         <>
