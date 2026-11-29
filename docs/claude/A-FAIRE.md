@@ -47,8 +47,9 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11 Jauge « Profil à X % » sur l'accueil du pro : un pictogramme, un bouton et une phrase par pièce manquante (langage déclaratif) ; accueil à tuiles avec pictogrammes (`AUDIT-ERGONOMIE-2026-11-28.md` B) | FAIT 29/11 (code, tsc + build verts, non vérifié en production) : récapitulatif en une ligne par information avec détail au toucher (`Fold`), facture sans bloc Émetteur/Client à l'écran, mentions légales repliées (toujours imprimées, PDF inchangé), 2 boutons Télécharger / Envoyer, frais de service PING en ligne repliée, document d'un non-immatriculé nommé « Reçu » à l'écran, liste : titre = Voir, 2 boutons. Tests e2e `facture-sections`, `factures`, `factures-liste` adaptés, à rejouer de jour (Paris) après déploiement |
 | 29/11 Inscription en 3 écrans (service et tarif, adresse, présentation) ; statut, SIRET, TVA, CESU, pièces plus tard depuis la jauge (`AUDIT-ERGONOMIE-2026-11-28.md` 1) ; reprend « parcours de publication en 3 étapes » | à faire, maquette d'abord |
 | 29/11 Onglet « Missions » du pro : En cours, À venir, Terminées ; toucher une mission ouvre sa fiche avec le chat ; écran « Mission terminée » (récapitulatif, facture, avis). Vues déjà dans l'Agenda (`agenda/page.tsx` l.33) à rendre visibles. Voir aussi Design (barre du bas) | à faire, maquette d'abord |
-| 29/11 Litiges : contre-offre, annuler son litige, demande de règlement 24 h, phrase « En l'absence de réponse ou de motif, la prestation sera payée » (règle validée, s'ajoute à `INCIDENT_WINDOW_H`) ; migration 067 à écrire, tâche automatique pour « silence = payé » (voir Automatisation) | à faire |
-| 29/11 Supprimer son annonce ; champ taux de TVA du pro (migration 068 : `vat_rate` + recopie dans `legal.tva_taux`) | à faire |
+| 29/11 Litiges : contre-offre, annuler son litige, demande de règlement 24 h, phrase « En l'absence de réponse ou de motif, la prestation sera payée » (règle validée, s'ajoute à `INCIDENT_WINDOW_H`) ; migration **068** (067 est prise par le taux de TVA) à écrire, tâche automatique pour « silence = payé » (voir Automatisation) | à faire |
+| 29/11 Supprimer son annonce (bouton + confirmation, efface le texte et les photos, garde missions, factures, tarifs, pièces) | fait dans le code (30/11), non vérifié en production |
+| 29/11 Taux de TVA du pro (067, champ dans l'onboarding) | écrit par une autre session, 067 à coller |
 | 29/11 GPS à « Je pars » : règle 6 mise à jour (position lue une fois, non conservée, sur demande du pro) : à coder dans `DepartureBar.tsx` | à faire |
 
 ## Admin
@@ -129,7 +130,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Profils de démonstration : remplacer « Fictif N » par prénom + nom suivis de « (fictif) », métiers variés (ménage, repassage, nettoyage de fin de chantier) (Romain, 27/11) | à faire |
 | 28/11/2026 : suivi des parrainages (qui a parrainé qui, comptage par compte client et pro) : état de `src/lib/referral.ts` et de la base à vérifier | non vérifié |
 | 29/11 Coller `supabase/a_coller/PING-A-POUSSER-SUPABASE.sql` (061 à 066 dans l'ordre, un seul collage) | attend Romain |
-| 29/11 À écrire ensuite : 067 (litiges : annuler, demande de règlement 24 h), 068 (`vat_rate`), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
+| 29/11 À écrire ensuite : 068 (litiges : annuler, demande de règlement 24 h ; 067 = TVA, déjà écrite), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
 
 ## Prospection et communication
 | Point | Statut |
