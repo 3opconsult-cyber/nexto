@@ -12,8 +12,11 @@ import { createClient } from '@/lib/supabase/client'
 import { TRADES, TRADE_LIST, cesuEligible, applyCatalogToTrades } from '@/lib/trades'
 
 /** Manières de tarifer connues de l'app (src/lib/servicePricing.ts). */
-export type CatalogPricingMode = 'forfait' | 'horaire' | 'forfait_heures' | 'devis'
-export const PRICING_MODES: CatalogPricingMode[] = ['forfait', 'horaire', 'forfait_heures', 'devis']
+export type CatalogPricingMode = 'forfait' | 'horaire' | 'forfait_heures' | 'vetement' | 'm2'
+/** « Sur devis » n'existe plus (décision Romain 27/11) : une ancienne valeur « devis » lue en base est ignorée. */
+export const PRICING_MODES: CatalogPricingMode[] = ['forfait', 'horaire', 'forfait_heures', 'vetement', 'm2']
+/** Modes proposés tant que la migration 068 n'est pas collée (repli) : les prix unitaires y sont absents. */
+export const BASE_PRICING_MODES: CatalogPricingMode[] = ['forfait', 'horaire', 'forfait_heures']
 
 /** Champs de l'annonce (dépôt de demande, colonnes de `requests`). */
 export type RequestField = 'surface_m2' | 'nombre_pieces' | 'hours_wanted' | 'linen_kg' | 'linen_types' | 'household_size'
@@ -38,7 +41,7 @@ export interface CatalogService {
   /** Domaine des qualifications (Nettoyage, Bâtiment, Garde d'enfants, Autre…). */
   domain: string
   pricing_modes: CatalogPricingMode[]
-  /** Unité d'un futur prix unitaire (panier, fenêtre, m²) ; null = forfait ou à l'heure. */
+  /** Unité du prix unitaire : 'vetement' (repassage) ou 'm2' (vitres seulement) ; null = forfait ou à l'heure. */
   unit: string | null
   cesu_eligible: boolean
   request_fields: RequestField[]
@@ -60,20 +63,23 @@ export const FALLBACK_CATALOG: CatalogService[] = Object.keys(TRADES).map((key, 
   label: TRADES[key],
   icon: `s_${key}`,
   domain: 'Nettoyage',
-  pricing_modes: [...PRICING_MODES],
+  pricing_modes: [...BASE_PRICING_MODES],
   unit: null,
   cesu_eligible: cesuEligible(key),
   request_fields: key === 'repassage' ? [...LINEN_FIELDS] : [...HOME_FIELDS],
   required_docs: [],
   active: SELECTABLE_KEYS.includes(key),
-  hidden: false,
+  // Les deux services ajoutés le 29/11 (libellé connu de trades.ts) ne s'affichent qu'avec la table en base (migration 068).
+  hidden: key === 'fin_chantier' || key === 'remise_blanc',
   sort_order: (i + 1) * 10,
 }))
 
 const TYPE_RX = /^[a-z][a-z-]{0,39}$/
 function normalize(r: any): CatalogService | null {
   if (!r || typeof r.key !== 'string' || typeof r.label !== 'string' || !r.label.trim()) return null
-  const modes = (Array.isArray(r.pricing_modes) ? r.pricing_modes : []).filter((m: any) => PRICING_MODES.includes(m))
+  // Règle Romain 29/11 : le m² n'existe que pour les vitres, le vêtement jamais pour les vitres (même si la base dit autre chose).
+  const modes = (Array.isArray(r.pricing_modes) ? r.pricing_modes : [])
+    .filter((m: any) => PRICING_MODES.includes(m) && (m !== 'm2' || r.key === 'vitres') && (m !== 'vetement' || r.key !== 'vitres'))
   const fields = (Array.isArray(r.request_fields) ? r.request_fields : []).filter((f: any) => REQUEST_FIELDS.includes(f))
   const docs: CatalogDoc[] = (Array.isArray(r.required_docs) ? r.required_docs : [])
     .filter((d: any) => d && DOC_RUBRIQUES.includes(d.kind) && typeof d.type === 'string' && TYPE_RX.test(d.type) && typeof d.label === 'string' && d.label.trim())
@@ -83,7 +89,7 @@ function normalize(r: any): CatalogService | null {
     label: r.label.trim(),
     icon: typeof r.icon === 'string' && r.icon ? r.icon : 's_autre',
     domain: typeof r.domain === 'string' && r.domain ? r.domain : 'Autre',
-    pricing_modes: modes.length ? modes : [...PRICING_MODES],
+    pricing_modes: modes.length ? modes : [...BASE_PRICING_MODES],
     unit: typeof r.unit === 'string' && r.unit.trim() ? r.unit.trim() : null,
     cesu_eligible: r.cesu_eligible === true,
     request_fields: fields,

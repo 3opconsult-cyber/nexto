@@ -107,7 +107,7 @@ function userIcon(echo = false) {
 // Prix au-dessus du pin (façon Booking/Airbnb) : la décision se prend sur la
 // carte, sans avoir à ouvrir chaque fiche pour comparer un tarif.
 function pinPriceLabel(p: { pricing_type: string; base_price_cents: number; hourly_rate_cents: number | null }) {
-  if (p.pricing_type === 'devis') return 'Devis'
+  if (p.pricing_type === 'devis') return 'Prix à fixer'
   if (p.base_price_cents > 0) return `${Math.round(p.base_price_cents / 100)} €`
   if (p.hourly_rate_cents) return `${Math.round(p.hourly_rate_cents / 100)} €/h`
   return null

@@ -10,15 +10,17 @@ import RetourLink from '@/components/RetourLink'
 import ConfirmSheet from '@/components/ConfirmSheet'
 import '../../aere.css'
 import '../../aere-pro.css'
-import { type PricingDraft, draftFromColumns, emptyDraft, pricingShort, pricingSummary, toColumns, validateDraft } from '@/lib/servicePricing'
+import { type PricingDraft, columnsForSave, draftFromColumns, emptyDraft, pricingShort, pricingSummary, toColumns, unitAllowedForTrade, validateDraft } from '@/lib/servicePricing'
 import {
   type Prestation, fetchPrestations, prestationName, prestationPhotoUrl, removePrestationPhoto, uploadPrestationPhoto,
 } from '@/lib/prestations'
 
 type Cols = {
+  /** 'devis' : ancienne valeur possible en base, affichée « Prix à fixer » (jamais proposée à la saisie). */
   pricing_type: 'forfait' | 'horaire' | 'devis'
   base_price_cents: number; included_hours: number | null; hourly_rate_cents: number | null
   price_cents?: number | null
+  price_unit?: 'vetement' | 'm2' | null
 }
 type Primary = Cols & { trade: string }
 
@@ -42,7 +44,7 @@ const OTHER = '__autre'
 
 /**
  * « Mes tarifs » (demande Romain 18/11) : une liste de prestations, chacune avec son métier, son nom,
- * sa manière de tarifer (forfait, forfait + heures incluses, à l'heure, sur devis), son prix, une
+ * sa manière de tarifer (forfait, forfait + heures incluses, à l'heure, par vêtement, au m² pour les vitres), son prix, une
  * description courte, une photo facultative, et masquable. Plusieurs prestations par métier sont
  * possibles (« Ménage 2 h », « Grand ménage »). Le métier principal (provider_profiles) reste la
  * première ligne. Photo, métier et « masquée » ne s'enregistrent qu'avec la migration 041 (`ext`).
@@ -55,6 +57,9 @@ export default function ProTarifsPage() {
   const [uid, setUid] = useState<string | null>(null)
   const [rows, setRows] = useState<Prestation[]>([])
   const [ext, setExt] = useState(false)
+  // Colonne `price_unit` connue de la base (migration 068) : prix par vêtement / au m² enregistrables.
+  const [unitCol, setUnitCol] = useState(false)
+  const [primaryUnitCol, setPrimaryUnitCol] = useState(false)
   const [primary, setPrimary] = useState<Primary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -80,14 +85,17 @@ export default function ProTarifsPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { router.push('/auth/login?next=/pro/tarifs'); return }
     setUid(user.id)
-    const [res, { data: pp }] = await Promise.all([
+    const PP = 'trade, pricing_type, base_price_cents, included_hours, hourly_rate_cents'
+    const [res, first] = await Promise.all([
       fetchPrestations(supabase, user.id),
-      supabase.from('provider_profiles')
-        .select('trade, pricing_type, base_price_cents, included_hours, hourly_rate_cents')
-        .eq('id', user.id).maybeSingle(),
+      supabase.from('provider_profiles').select(`${PP}, price_unit`).eq('id', user.id).maybeSingle(),
     ])
+    // Colonne `price_unit` absente (migration 068 pas collée) : on relit sans elle, comme avant.
+    let pp: any = first.data
+    const unitKnown = !first.error
+    if (first.error) pp = (await supabase.from('provider_profiles').select(PP).eq('id', user.id).maybeSingle()).data
     if (res.error) setError('Vos tarifs n’ont pas pu être chargés. Rechargez la page.')
-    setRows(res.rows); setExt(res.ext)
+    setRows(res.rows); setExt(res.ext); setUnitCol(res.unitCol); setPrimaryUnitCol(unitKnown)
     setPrimary((pp as Primary) ?? null)
     setLoading(false)
   }
@@ -150,16 +158,23 @@ export default function ProTarifsPage() {
     setSaving(true)
     const supabase = createClient()
     const cols = toColumns(draft)
+    // Règle Romain 29/11 : le m² n'existe que pour les vitres (le vêtement jamais pour les vitres).
+    const tradeKey = editing.kind === 'primary' ? primary?.trade ?? null : (trade && trade !== OTHER ? trade : null)
+    if (cols.price_unit && !unitAllowedForTrade(cols.price_unit, tradeKey)) {
+      setSheetError(cols.price_unit === 'm2' ? 'Le prix au m² est réservé au service Vitres.' : 'Le prix par vêtement n’existe pas pour le service Vitres.')
+      setSaving(false); return
+    }
     let err: any = null
     if (editing.kind === 'primary') {
       ;({ error: err } = await supabase.from('provider_profiles').update({
         pricing_type: cols.pricing_type, base_price_cents: cols.base_price_cents,
         included_hours: cols.included_hours, hourly_rate_cents: cols.hourly_rate_cents,
+        ...(primaryUnitCol || cols.price_unit ? { price_unit: cols.price_unit } : {}),
       }).eq('id', uid))
     } else {
       const t = trade && trade !== OTHER ? trade : null
       const base: Record<string, any> = {
-        ...cols, name: storedName(trade, name.trim()), description: description.trim() || null,
+        ...columnsForSave(cols, unitCol), name: storedName(trade, name.trim()), description: description.trim() || null,
         ...(ext ? { trade: t, hidden } : {}),
       }
       let id = editing.kind === 'row' ? editing.id : null
@@ -231,7 +246,7 @@ export default function ProTarifsPage() {
           {opts.desc && <div style={{ fontSize: 12, color: '#4E6470', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.desc}</div>}
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(cols) ?? 'À compléter'}</div>
+          <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(cols) ?? 'Prix à fixer'}</div>
           <div style={{ fontSize: 15, fontWeight: 700, color: '#0B8374', marginTop: 2 }}>modifier</div>
         </div>
       </div>
@@ -258,9 +273,9 @@ export default function ProTarifsPage() {
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '28px 20px 40px' }}>
         <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644' }}>Mes prestations</div>
         <p style={{ fontSize: 15, color: '#4E6470', margin: '8px 0 24px', lineHeight: 1.55 }}>
-          Autant de prestations que vous voulez, chacune avec son prix : forfait, forfait avec heures incluses,
-          à l&apos;heure, ou sur devis. Vos clients réservent directement celle de leur choix ; « sur devis »
-          ouvre une conversation pour chiffrer.
+          Autant de prestations que vous voulez, chacune avec son prix, que vous fixez librement : forfait, forfait
+          avec heures incluses, à l&apos;heure, par vêtement (repassage) ou au m² (vitres). Vos clients réservent
+          directement celle de leur choix.
         </p>
 
         {loading && <div style={{ textAlign: 'center', padding: 30, color: '#4E6470', fontWeight: 600, fontSize: 13 }}>Chargement…</div>}
@@ -357,7 +372,7 @@ export default function ProTarifsPage() {
             {(editing.kind === 'primary' || trade) && (
               <>
                 <span style={label}>Manière de tarifer</span>
-                <PricingEditor value={draft} onChange={setDraft} showError={showErr} allowDevis
+                <PricingEditor value={draft} onChange={setDraft} showError={showErr} allowUnits
                   allowedModes={trade && trade !== OTHER ? catalog.get(trade)?.pricing_modes : undefined} />
               </>
             )}

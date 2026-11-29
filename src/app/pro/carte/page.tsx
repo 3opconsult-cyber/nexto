@@ -41,7 +41,7 @@ function UrgentTag() {
   return <span className="mq-tag urg" style={{ marginRight: 6, verticalAlign: 1 }}>Urgent</span>
 }
 function budgetTxt(cents: number | null) {
-  return cents ? `${Math.round(cents / 100)} €` : 'Sur devis'
+  return cents ? `${Math.round(cents / 100)} €` : 'Prix à fixer'
 }
 function budgetRangeTxt(r: RequestNearby) {
   if (r.budget_min_cents || r.budget_max_cents) {
@@ -49,7 +49,7 @@ function budgetRangeTxt(r: RequestNearby) {
     const max = r.budget_max_cents ? `${Math.round(r.budget_max_cents / 100)} €` : null
     // Fourchette compacte comme la maquette : « 80 – 120 € ».
     if (min && max) return min === max ? max : `${Math.round(r.budget_min_cents! / 100)} – ${max}`
-    return min || max || 'Sur devis'
+    return min || max || 'Prix à fixer'
   }
   return budgetTxt(r.budget_cents)
 }

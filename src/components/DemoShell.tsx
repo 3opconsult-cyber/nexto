@@ -173,7 +173,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   // Forme d'affichage (fiche + liste) dérivée des vraies lignes.
   const pros: Pro[] = useMemo(() => rawPros.map(x => {
     const nm = (x.full_name || lab(x.trade) || '').trim()
-    const price = x.pricing_type === 'devis' ? 'Sur devis'
+    const price = x.pricing_type === 'devis' ? 'Prix à fixer'
       : x.base_price_cents > 0 ? `${(x.base_price_cents / 100).toFixed(0)} €`
         : (x.hourly_rate_cents ? `${(x.hourly_rate_cents / 100).toFixed(0)} €/h` : '')
     const distTxt = x.distance_m < 1000 ? `${Math.round(x.distance_m)} m` : `${(x.distance_m / 1000).toFixed(1).replace(".", ",")} km`
@@ -198,7 +198,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
 
   function closePreview() { setPvId(null) }
   // Réserver depuis l'aperçu (audit 19/11, correction 11) : directement l'écran de réservation
-  // (mission/new, prix figé), sans passer par la fiche. Prestataire « sur devis » : la conversation.
+  // (mission/new, prix figé), sans passer par la fiche. Prestataire sans prix (ancien « sur devis », « prix à fixer ») : la conversation.
   // Hors ligne : pas de réservation (on peut lui écrire). Le prix vient de la fiche du prestataire.
   function reserve(p: Pro) {
     const raw = rawPros.find(x => x.id === p.id)
@@ -217,7 +217,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
           {(!mobile || !p.active) && <div className="btn ghost" role="button" style={{ flex: 1, padding: '12px 8px' }} onClick={() => contact(p.id)}>Contacter</div>}
           {p.active && (
             <div className="btn" role="button" style={{ flex: mobile ? 1 : 1.5, padding: '12px 8px' }} onClick={() => reserve(p)}>
-              {devis ? 'Demander un devis' : `Réserver${p.p ? ` · ${p.p}` : ''}`}
+              {devis ? 'Écrire au prestataire' : `Réserver${p.p ? ` · ${p.p}` : ''}`}
             </div>
           )}
         </div>
