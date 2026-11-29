@@ -54,7 +54,7 @@ export function MissionLineRow({ m, first }: { m: MissionLine; first?: boolean }
       </div>
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
         <Action label="Conversation" href={`/mission/${m.id}/chat`} primary />
-        {m.today && <Action label="QR et code" href={`/mission/${m.id}/jour`} primary />}
+        {m.today && <Action label="QR et code" href={`/mission/${m.id}/jour?retour=agenda`} primary />}
         {m.hasInvoice && <Action label="Facture" href={`/mission/${m.id}/facture`} />}
         {!m.today && <Action label="Mission" href={`/mission/${m.id}/commande`} />}
       </div>

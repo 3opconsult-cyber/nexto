@@ -142,15 +142,15 @@ export default function DepartureBar({
             setEta(minPlausibleMin != null && v < minPlausibleMin ? (ETAS.find(x => x >= minPlausibleMin) ?? ETAS[ETAS.length - 1]) : v)
             setDepErr(''); setGpsMsg(''); setFromGps(false); setAsk(true)
           }} style={{
-            width: '100%', border: 'none', borderRadius: 999, padding: '11px 0', cursor: 'pointer',
+            width: '100%', minHeight: 48, border: 'none', borderRadius: 999, padding: '12px 0', cursor: 'pointer',
             background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif',
-            fontWeight: 700, fontSize: 13.5,
+            fontWeight: 700, fontSize: 15,
           }}>Je pars maintenant</button>
-          <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.72)', textAlign: 'center', marginTop: 6 }}>
+          <div style={{ fontSize: 15, color: 'rgba(255,255,255,.8)', textAlign: 'center', marginTop: 6 }}>
             Le client verra votre heure d'arrivée estimée.
           </div>
           <AddressBlock />
-          <button onClick={() => router.push(`/mission/${tx.id}/jour`)} style={{ display: 'block', margin: '10px auto 0', border: 'none', background: 'none', color: 'rgba(255,255,255,.85)', fontSize: 12, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+          <button onClick={() => router.push(`/mission/${tx.id}/jour`)} style={{ display: 'block', margin: '10px auto 0', minHeight: 48, padding: '0 12px', border: 'none', background: 'none', color: 'rgba(255,255,255,.9)', fontSize: 15, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
             Ouvrir la mission du jour
           </button>
         </div>
@@ -208,10 +208,10 @@ export default function DepartureBar({
         <span style={{ width: 9, height: 9, borderRadius: 999, background: '#2FD06E', flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14 }}>Intervention en cours</div>
-          <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,.8)', marginTop: 2 }}>Arrivée validée à {since} · la fin enregistrera la durée réelle.</div>
+          <div style={{ fontSize: 15, color: 'rgba(255,255,255,.85)', marginTop: 2 }}>Arrivée validée à {since} · la fin enregistrera la durée réelle.</div>
           <button onClick={() => router.push(`/mission/${tx.id}/jour${isSeller ? '?scan' : ''}`)} style={{
-            marginTop: 8, border: 'none', borderRadius: 999, padding: '7px 14px', background: '#0B8374', color: '#fff',
-            fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 12.5, cursor: 'pointer',
+            marginTop: 8, minHeight: 48, border: 'none', borderRadius: 999, padding: '10px 18px', background: '#0B8374', color: '#fff',
+            fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer',
           }}>{isSeller ? 'Terminer la mission' : 'Afficher mon QR de fin'}</button>
         </div>
         <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 19, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
