@@ -23,7 +23,9 @@ try {
     await p.evaluate(m => localStorage.setItem('ping_mode', m), mode)
     await p.goto(`${BASE}/mission/${MISSION}/facture`, { waitUntil: 'networkidle' }); await p.waitForTimeout(3500)
     const t = (await p.locator('body').innerText()).replace(/\s+/g, ' ')
-    const heads = await p.locator('section h2').allInnerTexts()
+    // 29/11 : les frais / la commission PING sont une ligne repliée sous la facture (maquette v14, écran 7) : on la déplie.
+    await p.locator('button[aria-expanded]', { hasText: /Frais de service PING|Commission PING/ }).first().click().catch(() => {}); await p.waitForTimeout(400)
+    const heads = await p.locator('section[aria-label]').evaluateAll(l => l.map(e => e.getAttribute('aria-label')))
     const mine = who === 'client' ? ['Prestation', 'Frais de service PING'] : ['Votre facture', 'Commission PING']
     check(`${who} : deux sections empilées dans l'ordre`, heads, JSON.stringify(heads.map(h => h.toLowerCase())) === JSON.stringify(mine.map(h => h.toLowerCase())) || (heads.length === 2 && /prestation|facture|récapitulatif/i.test(heads[0])))
     check(`${who} : en-tête avec flèche retour`, await p.getByRole('button', { name: 'Retour' }).count(), (await p.getByRole('button', { name: 'Retour' }).count()) === 1 && (await p.getByRole('heading', { level: 1 }).count()) >= 1)

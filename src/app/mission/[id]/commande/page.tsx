@@ -10,6 +10,7 @@ import { isTodayMission } from '@/lib/todayMission'
 import { rowHasPresence, type ClientPresence } from '@/lib/presence'
 import PaymentCard from '@/components/PaymentCard'
 import OrderSummary from '@/components/presence/OrderSummary'
+import PaymentSoon from '@/components/PaymentSoon'
 import PresenceChoice from '@/components/presence/PresenceChoice'
 import PresenceTag from '@/components/presence/PresenceTag'
 import BookingCard from '@/components/BookingCard'
@@ -42,6 +43,7 @@ export default function Commande() {
   const [uid, setUid] = useState('')
   const [name, setName] = useState('')
   const [payOn, setPayOn] = useState(false)
+  const [payKnown, setPayKnown] = useState(false)
   const [thr, setThr] = useState(DEFAULT_HOUR_THRESHOLD_MINUTES)
   const [justSet, setJustSet] = useState(false)
   const [invoices, setInvoices] = useState(0)
@@ -70,7 +72,7 @@ export default function Commande() {
       const r = (data ?? [])[0] as any
       if (r?.full_name) setName(r.full_name)
     })
-    paymentsActive().then(setPayOn)
+    paymentsActive().then(v => { setPayOn(v); setPayKnown(true) })
     cancellationAvailable(supabase).then(setCancelAvail)
     getHourThreshold().then(setThr).catch(() => { })
     load()
@@ -229,6 +231,7 @@ export default function Commande() {
       {/* Paiement : récapitulatif, sans cadre. */}
       <div className="a-block"><OrderSummary tx={tx} asSeller={isSeller} counterpart={name || undefined} payOn={payOn} threshold={thr} airy /></div>
       {isBuyer && payOn && accepted && !cancelled && <div className="a-block a-lift"><PaymentCard transactionId={tx.id} /></div>}
+      {isBuyer && payKnown && !payOn && accepted && !cancelled && <div className="a-block a-lift"><PaymentSoon /></div>}
 
 
       {/* Présence du client (048) : modifiable tant que la mission n'a pas commencé. */}
