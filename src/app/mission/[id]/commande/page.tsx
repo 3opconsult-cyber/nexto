@@ -175,6 +175,13 @@ export default function Commande() {
           <span className="a-pill" style={{ color: statusTone, background: '#fff', boxShadow: `inset 0 0 0 1.5px ${statusTone}` }}>{statusLabel}</span>
           <span className="a-pill ok">Tarif validé · prix figé</span>
         </div>
+        {/* Fiche ouverte depuis « Missions » (29/11) : le Chat est visible en haut, sans chercher en bas de page. */}
+        {!ended && (
+          <button type="button" className="a-btn" onClick={back} style={{ marginTop: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+            Chat avec {pn || (isSeller ? 'le client' : 'le prestataire')}
+          </button>
+        )}
         <p className="a-info">Le prix ne se modifie pas ici : il est figé, seul un litige peut le rouvrir.</p>
       </div>
 

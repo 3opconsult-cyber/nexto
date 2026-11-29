@@ -10,7 +10,7 @@ import { useTodayMission } from '@/lib/todayMission'
 
 // Routes "app" qui reçoivent la navigation laterale desktop (sidebar).
 // Auth, presentation, hub, demo, admin : pas de sidebar.
-const APP_PREFIXES = ['/map', '/messages', '/agenda', '/documents', '/litiges', '/support', '/client', '/pro', '/mission']
+const APP_PREFIXES = ['/map', '/messages', '/agenda', '/documents', '/litiges', '/support', '/client', '/pro', '/mission', '/missions']
 
 // Barre d'onglets mobile : sur toutes les pages principales (demande Romain 30/10 : « sur toutes les
 // pages ou pas du tout »), jamais dans un parcours qui a son propre bouton en bas (conversation,
@@ -32,11 +32,12 @@ const CLIENT_NAV2: [string, string][] = [
   ['Support PING', '/support'],
 ]
 const PRO_NAV: [string, string][] = [
-  ['Demandes', '/pro/carte'],
-  ['Messages', '/messages'],
+  ['Accueil', '/pro/dashboard'],
   ['Agenda', '/agenda'],
-  ['Entreprise', '/pro/dashboard'],
+  ['Missions', '/missions'],
+  ['Messages', '/messages'],
 ]
+// Demandes autour de soi : plus dans la barre du pro (29/11), reste dans le menu et l'accueil.
 const PRO_NAV2: [string, string][] = [
   ['Support PING', '/support'],
 ]
@@ -44,6 +45,7 @@ const PRO_NAV2: [string, string][] = [
 function navIcon(label: string) {
   const l = label.toLowerCase()
   const p = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>{d.split('|').map((x, i) => <path key={i} d={x} />)}</svg>
+  if (l === 'accueil') return p('M3 21V9l9-6 9 6v12|M9 21v-6h6v6')
   if (l.includes('mission')) return p('M3 3h7v7H3z|M14 3h7v7h-7z|M3 14h7v7H3z|M14 14h3v3h-3z|M17 20h4v-3')
   // Pictogrammes de la maquette (objet I) : carte, messages, agenda, profil, entreprise.
   if (l.includes('carte') || l === 'demandes') return p('M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z|M9 4v14M15 6v14')
@@ -79,7 +81,7 @@ export default function DesktopShell({ children }: { children: React.ReactNode }
     })
   }, [])
 
-  const isProRoute = /^\/pro\/(carte|dashboard|documents|onboarding|attente|annonce)(\/|$)/.test(pathname)
+  const isProRoute = /^\/(pro\/(carte|dashboard|documents|onboarding|attente|annonce)|missions)(\/|$)/.test(pathname)
   const isClientRoute = pathname.startsWith('/client/profil')
 
   // Une seule fois par onglet : ferme une session dont l'utilisateur avait
