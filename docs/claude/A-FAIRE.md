@@ -43,6 +43,13 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11/2026 : audit annonce `pro/annonce/page.tsx` (code seulement) : (1) aucune alerte si on quitte avec des modifs non enregistrées, photos et « en ligne » s'enregistrent seuls, le reste attend « Enregistrer » ; (2) aperçu caché derrière une bascule sur mobile ; (3) textes 11,5 à 12,5 px (règle d'or 6 : 15 px) ; (4) « Ajouter mon adresse » renvoie à l'inscription ; (5) photos : vignettes 96 px, ni recadrage ni taille conseillée ; (6) page de 9 blocs, peu de hiérarchie, beauté non vérifiée | à faire |
 | 29/11/2026 : audit souscription pro (code seulement) : 13 à 15 écrans avant le tableau de bord (inscription 3, assistant 5 à 7, pièces 3 à 5). GRAVE : changer son adresse relance tout l'assistant et les pièces (`?retour=` jamais lu, `onboarding/page.tsx`) ; GRAVE : IBAN demandé nulle part dans le tunnel, `canPublish` ne l'exige pas, caché derrière « Voir plus » ; assistant en texte 11 à 13 px (mode `aere` seulement sur les pièces) ; champs sous 16 px (zoom iPhone) ; photos de l'annonce écrites par 2 écrans dans 2 dépôts (`avatars`, `listing`) et 2 aperçus ; agenda : choix à ~42 px, `div` sans rôle, tranches fixes 2 h ; virement client à noter « Reçu » : quitter la page, pas de bouton ; coches « ✓ » en texte, `/pro/attente` liste 3 pièces au lieu de toutes | à faire, non vérifié au rendu |
 | 29/11/2026 : audit mission terrain pro (code seulement) : pas de « Un problème ? » côté pro sur Mission du jour (`jour:467` réservé au client) ; bandeau « Litige en cours » mène à `/commande` au lieu de `/litiges/[id]` (`ChatOrderStrip:25`, composant partagé) ; `DepartureBar` ~31 à 39 px et textes 10,5 à 12,5 px ; deux « Je pars » différents et scan impossible avant « Je pars » (3 appuis devant la porte) ; pas de bandeau « intervention en cours » hors chat et jour ; page de scan hors charte, « fait foi » à reformuler (langage déclaratif) ; retour de « jour » mène au chat, pas à l'agenda | à faire, non vérifié au rendu |
+| 29/11 BOGUE : le point vert (point fixe de référence = adresse du profil) retombe sur Grasse ; la carte du pro suit le GPS ou une ville mémorisée avant l'adresse, l'inscription accepte une adresse sans position. À faire : point de référence toujours l'adresse, dessiné à part (halo 50 m), adresse validée avec position obligatoire pour publier (`location.ts`, `pro/carte`, onboarding ; voir aussi Particulier, `useInitialPosition` partagé) | à faire en premier, cause non vérifiée à l'écran |
+| 29/11 Jauge « Profil à X % » sur l'accueil du pro : un pictogramme, un bouton et une phrase par pièce manquante (langage déclaratif) ; accueil à tuiles avec pictogrammes (`AUDIT-ERGONOMIE-2026-11-28.md` B) | à faire, maquette d'abord |
+| 29/11 Inscription en 3 écrans (service et tarif, adresse, présentation) ; statut, SIRET, TVA, CESU, pièces plus tard depuis la jauge (`AUDIT-ERGONOMIE-2026-11-28.md` 1) ; reprend « parcours de publication en 3 étapes » | à faire, maquette d'abord |
+| 29/11 Onglet « Missions » du pro : En cours, À venir, Terminées ; toucher une mission ouvre sa fiche avec le chat ; écran « Mission terminée » (récapitulatif, facture, avis). Vues déjà dans l'Agenda (`agenda/page.tsx` l.33) à rendre visibles. Voir aussi Design (barre du bas) | à faire, maquette d'abord |
+| 29/11 Litiges : contre-offre, annuler son litige, demande de règlement 24 h, phrase « En l'absence de réponse ou de motif, la prestation sera payée » (règle validée, s'ajoute à `INCIDENT_WINDOW_H`) ; migration 067 à écrire, tâche automatique pour « silence = payé » (voir Automatisation) | à faire |
+| 29/11 Supprimer son annonce ; champ taux de TVA du pro (migration 068 : `vat_rate` + recopie dans `legal.tva_taux`) | à faire |
+| 29/11 GPS à « Je pars » : règle 6 mise à jour (position lue une fois, non conservée, sur demande du pro) : à coder dans `DepartureBar.tsx` | à faire |
 
 ## Admin
 | Point | Statut |
@@ -72,6 +79,8 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 28/11/2026 : le hub propose aussi le QR code de PING, partageable par WhatsApp, SMS ou à faire flasher. Voir aussi Particulier, Prestataire | à faire |
 | 28/11/2026 : hub = écran d'accès rapide, rien d'autre : 3 vignettes (Admin, Pro, Client) + ouvrir l'application, sans retaper de code ; QR code et parrainage de son profil ; vidéo de présentation. Le tableau de pilotage reste dans `/admin`, pas dans le hub (Romain, 29/11) | à faire, maquette d'abord |
 | 29/11/2026 : audit du hub actuel `/hub` : index de dev (11 liens), ancien nom « Nexto », liens GitHub / Supabase / Vercel visibles de tous, sans vignettes ni QR ni vidéo ; installé sur le téléphone il ouvrirait `/map` (manifeste global `start_url` /map). À faire pour le nouveau hub : manifeste et icônes à lui (modèle : manifeste admin), QR public (le QR actuel `/client/parrainage` exige une session, 140 px), vidéo (4 mp4 dans `public/brand/files/`), retirer les liens techniques. Service worker : non vérifié | à faire |
+| 29/11 Barre du bas du pro : Accueil · Agenda · bouton vert central toujours présent (scanner le QR, saisir le code, valider) · Missions · Messages ; aujourd'hui Demandes, Messages, Mission (si mission du jour), Agenda, Entreprise (`BottomTabBar.tsx`, composant partagé : lister ses utilisateurs, `AUDIT-ERGONOMIE-2026-11-28.md` C). Voir aussi Prestataire | à faire, maquette d'abord |
+| 29/11 Objectif « 10 sur 10 en fluidité et en usage » pour les écrans pro : images et pictogrammes simples et explicites, comme la régulation des prix (`AUDIT-ERGONOMIE-2026-11-28.md`) | à faire |
 
 ## Règles métier
 | Point | Statut |
@@ -89,6 +98,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 28/11/2026 : parrainage : récompense = remises sur les commissions (déjà décidé selon Romain ; règle exacte à retrouver et vérifier dans REGLES-METIER.md) | non vérifié |
 | 29/11/2026 : IBAN du pro : simple rappel (attente, jauge annonce) ou exigé avant mise en ligne ? | à trancher |
 | 29/11/2026 : adresse du client visible quand les paiements en ligne sont éteints (`!payOn`, `jour:192`) sans prix validé : règle 4 appliquée à la lettre ? `paymentsActive()` en production non vérifié | à trancher |
+| 29/11 Visibilité réglable de 50 m à 3 ou 5 km, pour encourager le pro à se géolocaliser (aujourd'hui : interrupteur Visible/Masqué, position fixe floutée à 50 m) : à trancher d'abord (exception GPS ? portée par intervention ?) puis maquette puis colonne en base. Le pro ne voit pas les autres offres, seulement en mode client | à trancher (nouveau point A-TRANCHER x) |
 
 ## Facturation et paiement
 | Point | Statut |
@@ -104,6 +114,8 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Envoi des factures par e-mail : Resend non posé | attend Romain |
 | Une seule facture visible par partie (Romain, 28/11) : le client voit sa prestation (et ses frais de service), le pro voit sa prestation et sa commission ; jamais la commission de l'autre. Récapitulatif du chat filtré (Design, 28/11) ; vérifier la page Facture et « Mes opérations » avec un compte admin qui est aussi client ou pro | à vérifier |
 | Facture PDF « pas logique » (Romain, 28/11). Constats Design sur FACT-2026-00114 : nom de l'émetteur répété (en-tête et bloc Émetteur) ; ligne de détail illisible (« 14:03 — 14:03 », jargon « code du client saisi sur place ; QR scanné », adresse répétée) ; durée réelle absente ; indemnité de 40 € « clients professionnels » affichée à un particulier ; mentions légales avant tout récapitulatif de paiement. Proposition : en-tête (émetteur, n°, date) / client / tableau Prestation-Date-Durée-Prix / Total / Mode de règlement / mentions adaptées au client | à faire (session Facturation) |
+| 29/11 Facture et récapitulatif allégés comme la maquette v14 écran 7 (une ligne par information, mentions légales repliées, 2 boutons) : `MissionRecap.tsx` (7 sections, 22 lignes), `facture/page.tsx`, `FacturesList.tsx` (`AUDIT-ERGONOMIE-2026-11-28.md` 4) ; voir aussi Prestataire et Particulier | à faire, maquette d'abord |
+| 29/11 Dire clairement dans l'app « paiement en ligne bientôt » tant que le séquestre est éteint (aucune saisie de carte nulle part) | à faire |
 
 ## Données SQL
 | Point | Statut |
@@ -116,6 +128,8 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Resserrer la RLS de `invoices` | décision Romain (A-TRANCHER h) |
 | Profils de démonstration : remplacer « Fictif N » par prénom + nom suivis de « (fictif) », métiers variés (ménage, repassage, nettoyage de fin de chantier) (Romain, 27/11) | à faire |
 | 28/11/2026 : suivi des parrainages (qui a parrainé qui, comptage par compte client et pro) : état de `src/lib/referral.ts` et de la base à vérifier | non vérifié |
+| 29/11 Coller `supabase/a_coller/PING-A-POUSSER-SUPABASE.sql` (061 à 066 dans l'ordre, un seul collage) | attend Romain |
+| 29/11 À écrire ensuite : 067 (litiges : annuler, demande de règlement 24 h), 068 (`vat_rate`), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
 
 ## Prospection et communication
 | Point | Statut |

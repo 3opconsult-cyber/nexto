@@ -27,6 +27,9 @@ Maquette v14 validée par Romain (`docs/maquette/maquette-annonce-v14.html`). Au
 **À rejouer demain de jour :** `scripts/e2e/non-regression.sh` après déploiement (aperçu de carte, fiche, chat des deux côtés).
 **Environnement :** `node_modules` était un lien vers lui-même (suivi par git) ; `npm ci` l'a remplacé par un vrai dossier. Cette suppression n'est PAS commitée.
 
+## Audit d'ergonomie (28/11, complété 29/11)
+`AUDIT-ERGONOMIE-2026-11-28.md`. Ordre : (1) bogue du point vert, (2) barre du bas et onglet Missions (avec Design), (3) accueil et jauge de profil, (4) inscription en 3 écrans, (5) facture allégée (avec Facturation), (6) visibilité réglable (A-TRANCHER x). Maquette d'abord, validation de Romain, puis code. Lignes précises dans `A-FAIRE.md`, section Prestataire.
+
 ## Bilan du profil prestataire au 26/11/2026 (lu dans le code, non vérifié en production)
 **Pièces, en place :** pièce d'identité, assurance RC Pro, justificatif SIRET/Kbis, diplôme (facultatif), SAP, RIB (`src/lib/documents.ts`). Fichiers dans le bucket privé `documents` (lisible par le propriétaire et l'admin). Statut par pièce (en contrôle, valide, refusée avec motif), date de fin de validité, alertes d'expiration et de refus (`pieces.ts`), alerte admin (057). Mise à jour par le pro depuis « Mes pièces ». Le numéro de la carte d'identité n'est pas stocké, seulement la photo : voulu (RGPD).
 **IBAN :** saisi et contrôlé (format) dans `provider_private` (025), pour les virements ; il sert au séquestre plus tard.
