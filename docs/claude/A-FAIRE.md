@@ -49,6 +49,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | File « Nouveaux métiers à valider » (accepter, rattacher, refuser) + liste de mots interdits (Romain, 27/11) | à faire plus tard |
 | Pastille rouge « Litige » sur les lignes du CRM : demande de fusion n°7, non testée | attend Romain |
 | 28/11/2026 : vérifier seulement que `/admin` est responsif sur téléphone ; les défauts éventuels se verront ensuite (Romain, 29/11). Voir aussi Design | non vérifié |
+| 29/11/2026 : audit admin mobile (lu dans le code, aucune capture à 390 px) : gabarit téléphone présent (`public/admin.html` l.392-465, manifeste `/admin-manifest.webmanifest`). Défauts : burger 38 px (l.381), retour 34 px (l.382), boutons icône 30 px (l.114), liens du menu ~38 px (l.29), pilules ~30 px (l.118) ; la règle 44 px (l.455) vise des classes qui n'existent pas ; textes de 9 à 12,5 px (REGRESSIONS règle d'or 6) ; pages `src/app/admin/*` non lues | à faire, non vérifié au rendu |
 
 ## Design
 | Point | Statut |
@@ -65,6 +66,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 28/11/2026 : hub de Romain à mettre sur l'écran d'accueil du téléphone : vignettes avec pictogrammes SVG, une entrée Admin, une Pro, une Client (comme dans un autre projet). Aujourd'hui `/hub` est un index de développement (liens par parcours, 110 lignes), sans sessions. D'abord une maquette (il pense qu'une existe : non retrouvée, non vérifié) | à faire, maquette d'abord |
 | 28/11/2026 : le hub propose aussi le QR code de PING, partageable par WhatsApp, SMS ou à faire flasher. Voir aussi Particulier, Prestataire | à faire |
 | 28/11/2026 : hub = écran d'accès rapide, rien d'autre : 3 vignettes (Admin, Pro, Client) + ouvrir l'application, sans retaper de code ; QR code et parrainage de son profil ; vidéo de présentation. Le tableau de pilotage reste dans `/admin`, pas dans le hub (Romain, 29/11) | à faire, maquette d'abord |
+| 29/11/2026 : audit du hub actuel `/hub` : index de dev (11 liens), ancien nom « Nexto », liens GitHub / Supabase / Vercel visibles de tous, sans vignettes ni QR ni vidéo ; installé sur le téléphone il ouvrirait `/map` (manifeste global `start_url` /map). À faire pour le nouveau hub : manifeste et icônes à lui (modèle : manifeste admin), QR public (le QR actuel `/client/parrainage` exige une session, 140 px), vidéo (4 mp4 dans `public/brand/files/`), retirer les liens techniques. Service worker : non vérifié | à faire |
 
 ## Règles métier
 | Point | Statut |
@@ -131,3 +133,4 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 - 28/11/2026 : rayon de visibilité : maximum 3 km ou 5 km ? Départ à 50 m ? Réglé par le pro ou fixe ? (question à Romain)
 - 28/11/2026 : hub sans retaper de code : comment rester connecté en Admin, Client et Pro sur le téléphone de Romain sans stocker de mot de passe dans un fichier (règle 1) ? Session sécurité à ouvrir avant de construire. Romain : il n'y a rien d'illogique, le hub ne crée aucun accès admin, il ouvre le sien (question technique, session Données SQL / sécurité)
 - 28/11/2026 : parrainage : récompense = remises sur commissions (Romain) ; même QR code pour clients et pros, à confirmer
+- 29/11/2026 : hub, 3 décisions à Romain : (1) le QR porte-t-il un code PING général (public) ou ton code personnel (connecté) ? (2) quelle vidéo des 4 ? (3) hub public (la vignette Admin n'ouvre alors que la connexion, protégée par le middleware) ou protégé ?
