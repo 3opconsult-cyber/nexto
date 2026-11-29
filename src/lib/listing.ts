@@ -31,7 +31,10 @@ export const HIGHLIGHTS: { key: string; label: string }[] = [
 ]
 export const highlightLabel = (k: string) => HIGHLIGHTS.find(h => h.key === k)?.label || k
 
-export const RADIUS_CHOICES = [5, 10, 15, 20, 30, 50]
+// Mêmes crans sur l'annonce et sur la carte pro (29/11/2026). Une valeur déjà enregistrée hors liste reste affichée.
+export const RADIUS_CHOICES = [5, 10, 15, 25, 50]
+export const radiusChoices = (current?: number | null) =>
+  current && !RADIUS_CHOICES.includes(current) ? [...RADIUS_CHOICES, current].sort((a, b) => a - b) : RADIUS_CHOICES
 
 type Cols = { pricing_type?: string | null; base_price_cents?: number | null; hourly_rate_cents?: number | null; price_cents?: number | null }
 // Un tarif « existe » s'il porte un prix, ou s'il est explicitement sur devis.

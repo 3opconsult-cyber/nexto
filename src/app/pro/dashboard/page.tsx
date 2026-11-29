@@ -54,7 +54,6 @@ export default function ProDashboard() {
   const router = useRouter()
   const [firstName, setFirstName] = useState('')
   const [pro, setPro] = useState<any>(null)
-  const [uploading, setUploading] = useState<'cover' | 'logo' | null>(null)
   const [transactions, setTransactions] = useState<any[]>([])
   const [available, setAvailable] = useState(true)
   const [loading, setLoading] = useState(true)
@@ -117,26 +116,7 @@ export default function ProDashboard() {
   })
   const refAddr = useReferenceAddress('pro')
 
-  // Couverture + logo de la fiche établissement (façon fiche Google) : le
-  // bucket `avatars` existait déjà, configuré (public en lecture, upload
-  // restreint à son propre dossier) mais jamais branché. Un seul fichier par
-  // type (upsert) pour ne pas accumuler d'anciennes images orphelines.
-  async function uploadImage(kind: 'cover' | 'logo', file: File) {
-    if (!pro) return
-    setUploading(kind)
-    const supabase = createClient()
-    const ext = file.name.split('.').pop() || 'jpg'
-    const path = `${pro.id}/${kind}.${ext}`
-    const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, cacheControl: '3600' })
-    if (!upErr) {
-      const { data: pub } = supabase.storage.from('avatars').getPublicUrl(path)
-      const col = kind === 'cover' ? 'photo_url' : 'logo_url'
-      const url = `${pub.publicUrl}?v=${Date.now()}` // cache-bust après upsert
-      await supabase.from('provider_profiles').update({ [col]: url }).eq('id', pro.id)
-      setPro((p: any) => ({ ...p, [col]: url }))
-    }
-    setUploading(null)
-  }
+  // Photos : un seul endroit, la page Mon annonce (lien « Modifier mes photos »).
 
   if (loading) {
     return (
@@ -216,16 +196,6 @@ export default function ProDashboard() {
               {idOpen && (
                 <div style={{ borderRadius: 16, overflow: 'hidden', background: '#F3F6F5' }}>
                   <div style={{ height: 110, position: 'relative', background: pro.photo_url ? `url(${pro.photo_url}) center/cover` : 'linear-gradient(160deg,#12B39C,#0B8374)' }}>
-                    <input id="cover-input" type="file" accept="image/*" style={{ display: 'none' }}
-                      onChange={e => { const f = e.target.files?.[0]; if (f) uploadImage('cover', f) }} />
-                    <label htmlFor="cover-input" aria-label="Changer la photo de couverture" style={{
-                      position: 'absolute', right: 8, top: 8, width: 44, height: 44, borderRadius: '50%',
-                      background: 'rgba(18,54,68,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-                    }}>
-                      {uploading === 'cover'
-                        ? <span style={{ color: '#fff', fontSize: 11, fontWeight: 700 }}>…</span>
-                        : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2"><path d="M12 5v14M5 12h14" /></svg>}
-                    </label>
                   </div>
                   <div style={{ padding: '0 16px 16px', marginTop: -32 }}>
                     <div style={{ position: 'relative', width: 64, height: 64 }}>
@@ -236,14 +206,12 @@ export default function ProDashboard() {
                       }}>
                         {!pro.logo_url && (pro.company_name || firstName || '?').charAt(0).toUpperCase()}
                       </div>
-                      <input id="logo-input" type="file" accept="image/*" style={{ display: 'none' }}
-                        onChange={e => { const f = e.target.files?.[0]; if (f) uploadImage('logo', f) }} />
-                      {/* Un seul « + » dans le cadre (celui de la couverture) : le logo se change en touchant le logo. */}
-                      <label htmlFor="logo-input" aria-label="Changer le logo" style={{ position: 'absolute', inset: 0, cursor: 'pointer', borderRadius: 16 }}>
-                        {uploading === 'logo' && <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(18,54,68,.45)', borderRadius: 16, color: '#fff', fontSize: 11, fontWeight: 700 }}>…</span>}
-                      </label>
                     </div>
-                    <div style={{ fontSize: 12.5, color: '#4E6470', marginTop: 8 }}>
+                    <button type="button" onClick={() => router.push('/pro/annonce#ann-photos')}
+                      style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, padding: 0, marginTop: 4, background: 'none', border: 'none', color: '#0B8374', fontWeight: 700, fontSize: 15, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'inherit' }}>
+                      Modifier mes photos
+                    </button>
+                    <div style={{ fontSize: 15, color: '#4E6470', marginTop: 4 }}>
                       {firstName ? `${firstName} · ` : ''}{legalLabel(pro.legal_status)}{city ? ` · ${city}` : ''}
                     </div>
                     <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
@@ -300,7 +268,7 @@ export default function ProDashboard() {
               <HubRow icon={HUB_ICONS.euro} label="Mes services et tarifs" sub="Ajouter, modifier ou retirer un service" onClick={() => router.push('/pro/tarifs')} />
               <HubRow icon={HUB_ICONS.agenda} label="Agenda et disponibilités" onClick={() => router.push('/pro/disponibilites')} />
               <HubRow icon={HUB_ICONS.doc} label="Mes factures" sub="Factures émises et commissions" onClick={() => router.push('/documents')} />
-              <HubRow icon={HUB_ICONS.pin} label="Coordonnées et statut" sub={[legalFormLabel(pro.legal_form) || legalLabel(pro.legal_status), city, pro.website ? String(pro.website).replace(/^https?:\/\//, '').replace(/\/$/, '') : null].filter(Boolean).join(' · ') || 'Adresse, site internet et statut'} onClick={() => router.push('/pro/onboarding')} />
+              <HubRow icon={HUB_ICONS.pin} label="Coordonnées et statut" sub={[legalFormLabel(pro.legal_form) || legalLabel(pro.legal_status), city, pro.website ? String(pro.website).replace(/^https?:\/\//, '').replace(/\/$/, '') : null].filter(Boolean).join(' · ') || 'Adresse, site internet et statut'} onClick={() => router.push(`/pro/onboarding?etape=statut,entreprise,forme,adresse&retour=${encodeURIComponent('/pro/dashboard')}`)} />
               <HubRow icon={HUB_ICONS.chart} label="Mes revenus" onClick={() => router.push('/pro/revenus')} />
               <HubRow icon={HUB_ICONS.id} label="Mes pièces"
                 badge={docAlerts.length ? { text: 'à mettre à jour', tone: 'todo' } : idOk && rcOk ? { text: 'à jour', tone: 'ok' } : { text: 'à compléter', tone: 'todo' }}
