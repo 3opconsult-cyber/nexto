@@ -18,6 +18,7 @@ import { addressUsable, maskAddress } from '@/lib/address'
 import { fetchRequestsNearby, respondToRequest, type RequestNearby } from '@/lib/services'
 import { TRADES } from '@/lib/trades'
 import { fetchProTrades, proRadiusKm, proRequestMatches } from '@/lib/proNearby'
+import { radiusChoices } from '@/lib/listing'
 import { createClient } from '@/lib/supabase/client'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
 import { FALLBACK_POS, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
@@ -554,19 +555,20 @@ export default function ProCartePage() {
           {/* Barre de zone (maquette, .searchbar.pro) : soleil doré, état et rayon, « Zone » */}
           <div className="searchbar map-search" role="button" aria-expanded={zoneOpen} onClick={() => setZoneOpen(o => !o)} style={{ background: '#fff', top: 66, padding: '11px 14px', minHeight: 44 }}>
             <Ic name="sun" size={20} style={{ color: '#F2A93B' }} />
-            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${available ? 'Visible' : 'Masqué'} · ${isDesk ? 'demandes à moins de' : 'à moins de'} ${radiusKm} km${available && zoneCenter ? ' de ' + (zoneCity || 'la ville') : ''}`}</span>
+            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${available ? 'Visible' : 'Masqué'} · demandes à moins de ${radiusKm} km${available && zoneCenter ? ' de ' + (zoneCity || 'la ville') : ''}`}</span>
             <span style={{ color: '#8A6520', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', paddingLeft: 8 }}>Zone</span>
           </div>
 
           {zoneOpen && (
             <div style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, top: isDesk ? 118 : 64, background: '#fff', borderRadius: 16, padding: 14, boxShadow: '0 10px 30px rgba(18,54,68,.25)', border: '1px solid var(--line)' }}>
-              <div style={{ fontFamily: 'Quicksand,sans-serif', fontWeight: 700, fontSize: 14, color: 'var(--ink)', marginBottom: 8 }}>Zone couverte</div>
+              <div style={{ fontFamily: 'Quicksand,sans-serif', fontWeight: 700, fontSize: 15, color: 'var(--ink)', marginBottom: 4 }}>Demandes affichées</div>
+              <div style={{ fontSize: 15, color: 'var(--slate)', marginBottom: 10, lineHeight: 1.5 }}>Ce réglage décide quelles demandes vous voyez, pas où les clients vous voient.</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-                {[5, 10, 15, 25, 50].map(km => (
-                  <div key={km} onClick={() => chooseRadius(km)} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: 999, fontWeight: 700, fontSize: 13, cursor: 'pointer', background: radiusKm === km ? 'var(--ink)' : 'var(--paper)', color: radiusKm === km ? '#fff' : 'var(--ink)' }}>{km} km</div>
+                {radiusChoices(radiusKm).map(km => (
+                  <div key={km} onClick={() => chooseRadius(km)} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: 'pointer', background: radiusKm === km ? 'var(--ink)' : 'var(--paper)', color: radiusKm === km ? '#fff' : 'var(--ink)' }}>{km} km</div>
                 ))}
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--slate)', marginBottom: 6 }}>Centre de la zone</div>
+              <div style={{ fontSize: 15, color: 'var(--slate)', marginBottom: 6 }}>Centre de la zone</div>
               <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
                 <div onClick={() => { setZoneCenter(null); setZoneCity(''); setRecenterTick(t => t + 1); setZoneOpen(false) }} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: 12, fontWeight: 700, fontSize: 13, cursor: 'pointer', background: zoneCenter ? 'var(--paper)' : 'var(--gold)', color: zoneCenter ? 'var(--ink)' : '#fff' }}>Autour de moi</div>
               </div>

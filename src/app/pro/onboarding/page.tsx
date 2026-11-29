@@ -1,12 +1,13 @@
 "use client"
-import { useState, useMemo, useRef, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState, useMemo, useRef, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/tracking'
 import { searchCompany, guessLegalStatus, CompanyMatch } from '@/lib/legalLookup'
 import { geocodeAddress } from '@/lib/geocode'
 import OnboardingStep from '@/components/OnboardingStep'
 import LocationAsk from '@/components/LocationAsk'
+import { Ic } from '@/components/PingIcons'
 import { TRADES, cesuEligible } from '@/lib/trades'
 import { useCatalog, fetchCatalog, catalogView } from '@/lib/catalog'
 import { LEGAL_FORMS, type LegalForm, type VatStatus, VAT_FRANCHISE_MENTION, guessLegalForm, legalStatusFor, cleanVat, vatNumberValid, isMissingColumnError, VAT_RATES, PRO_STATUS_COLUMNS } from '@/lib/proStatus'
@@ -46,8 +47,28 @@ function stepsFor(status: Status) {
     : ['service', 'tarif', 'statut', 'adresse', 'bio']
 }
 
-export default function ProOnboarding() {
+export default function ProOnboardingPage() {
+  // useSearchParams exige une limite Suspense au build.
+  return <Suspense fallback={null}><ProOnboarding /></Suspense>
+}
+
+// Chemin de retour sûr : interne au site seulement (jamais d'adresse externe).
+function safeBack(v: string | null): string | null {
+  return v && v.startsWith('/') && !v.startsWith('//') ? v : null
+}
+const ALL_STEPS = ['service', 'tarif', 'statut', 'entreprise', 'forme', 'adresse', 'bio']
+
+function ProOnboarding() {
   const router = useRouter()
+  // Mode modification (29/11/2026) : ?etape=adresse (ou plusieurs, séparées par une virgule) n'affiche que ces
+  // étapes ; ?retour=/chemin ramène l'appelant à la fin. Sans profil existant, le parcours complet reste.
+  const sp = useSearchParams()
+  const wanted = useMemo(() => {
+    const l = (sp.get('etape') || '').split(',').map(x => x.trim()).filter(x => ALL_STEPS.includes(x))
+    return l.length ? l : null
+  }, [sp])
+  const retour = safeBack(sp.get('retour'))
+  const [loaded, setLoaded] = useState(false)
   // Services proposés au choix : catalogue en base (admin > Catalogue des services), repli trades.ts.
   const catalog = useCatalog()
   const SERVICES = catalog.selectable.map(s => ({ key: s.key, label: s.label }))
@@ -96,9 +117,14 @@ export default function ProOnboarding() {
 
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const visibleSteps = useMemo(() => stepsFor(status), [status])
+  // Profil existant : jamais de retour par les pièces ; l'étape voulue seulement si elle est demandée.
+  const editSteps = wanted && existing ? wanted : null
+  const visibleSteps = useMemo(() => {
+    const all = stepsFor(status)
+    return editSteps ? all.filter(k => editSteps.includes(k)) : all
+  }, [status, editSteps])
   const [stepIndex, setStepIndex] = useState(0)
-  const stepKey = visibleSteps[stepIndex]
+  const stepKey = visibleSteps[Math.min(stepIndex, visibleSteps.length - 1)]
 
   useEffect(() => {
     if (companyQuery.trim().length < 2 || selectedCompany) { setCompanyResults([]); return }
@@ -116,7 +142,7 @@ export default function ProOnboarding() {
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return
+      if (!user) { setLoaded(true); return }
       const { data: pp } = await supabase.from('provider_profiles').select('*').eq('id', user.id).single()
       if (pp) {
         const { data: extra } = await supabase.from('services')
@@ -164,6 +190,7 @@ export default function ProOnboarding() {
         if (prof.phone_enc) setPhone(prof.phone_enc)
         if (prof.address || prof.phone_enc) setPrefilled(true)
       }
+      setLoaded(true)
       if (pp) return
       // Création : reprise du brouillon de ce compte (ou d'une saisie faite juste avant l'inscription).
       const d = readDraft()
@@ -236,11 +263,21 @@ export default function ProOnboarding() {
     else setGeocodeError("Adresse introuvable — précisez-la (numéro, rue, ville) ou réessayez. Vous pouvez aussi continuer sans position exacte : vous pourrez la corriger plus tard.")
   }
 
-  function next() { setError(''); setStepIndex(i => Math.min(i + 1, visibleSteps.length - 1)) }
+  const lastEdit = !!editSteps && stepIndex >= visibleSteps.length - 1
+  function next() {
+    setError('')
+    if (lastEdit) { finish(); return }
+    setStepIndex(i => Math.min(i + 1, visibleSteps.length - 1))
+  }
   function back() { setError(''); setStepIndex(i => Math.max(i - 1, 0)) }
+  // En modification : « Annuler » ramène à l'écran d'origine sans rien enregistrer.
+  const cancelProps = editSteps ? { onLater: () => router.push(retour || '/pro/dashboard'), laterLabel: 'Annuler' } : {}
+  const editCta = lastEdit ? { ctaLabel: 'Enregistrer', ctaLoading: loading } : {}
 
   async function finish() {
-    if (!cgvOk) { setError('Cochez l’acceptation des CGV prestataires et du contrat de commission pour terminer.'); return }
+    // La case CGV n'est demandée qu'à la dernière étape du parcours complet (ou si l'étape « bio » est modifiée).
+    const needCgv = !editSteps || editSteps.includes('bio')
+    if (needCgv && !cgvOk) { setError('Cochez l’acceptation des CGV prestataires et du contrat de commission pour terminer.'); return }
     setLoading(true); setError('')
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -294,7 +331,7 @@ export default function ProOnboarding() {
       included_hours: primaryCols.included_hours,
       bio,
       website: website.trim() || null,
-      ...(cgvAlready ? {} : { cgv_accepted_at: new Date().toISOString(), cgv_version: CGV_VERSION }),
+      ...(cgvAlready || !cgvOk ? {} : { cgv_accepted_at: new Date().toISOString(), cgv_version: CGV_VERSION }),
       // Première inscription : visible tout de suite. Modification : on garde le choix du prestataire.
       is_active: existing ? existing.isActive : true,
       legal_status: legalStatus,
@@ -328,12 +365,13 @@ export default function ProOnboarding() {
     try { localStorage.removeItem(DRAFT_KEY) } catch { }
     setDraftOn(false)
     trackEvent('pro_onboarding_completed', { services, pricing: services.map(k => pricing[k]?.mode), status })
-    router.push('/pro/onboarding/documents')
+    // Profil déjà existant : on ne repasse pas par les pièces, retour à l'écran d'origine.
+    router.push(existing ? (retour || '/pro/dashboard') : '/pro/onboarding/documents')
   }
 
   const inputStyle: React.CSSProperties = {
     display: 'block', width: '100%', border: '1px solid #DCE5E3', borderRadius: 12,
-    padding: '13px 14px', fontSize: 15, fontFamily: 'inherit', color: '#123644',
+    padding: '13px 14px', fontSize: 16, minHeight: 48, fontFamily: 'inherit', color: '#123644',
   }
   const bigChoiceStyle = (active: boolean): React.CSSProperties => ({
     width: '100%', textAlign: 'left', padding: '16px 16px', borderRadius: 14, marginBottom: 10,
@@ -342,9 +380,13 @@ export default function ProOnboarding() {
     fontSize: 15, fontWeight: 700, color: '#123644',
   })
 
+  if (wanted && !loaded) {
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#123644', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontSize: 16 }}>Chargement…</div>
+  }
+
   if (stepKey === 'service') {
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
         title="Quel service proposez-vous ?"
         subtitle="Vous pourrez en ajouter d'autres plus tard."
         onCta={next} ctaDisabled={services.length === 0}>
@@ -362,7 +404,7 @@ export default function ProOnboarding() {
     const draftFor = (k: string) => pricing[k] ?? emptyDraft()
     const allValid = services.every(k => !validateDraft(draftFor(k)))
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
         title={services.length > 1 ? 'Vos tarifs' : 'Votre tarif'}
         subtitle={services.length > 1 ? 'Un prix pour chaque service : forfait, à l’heure, ou forfait avec heures supplémentaires.' : 'Forfait, à l’heure, ou forfait avec heures supplémentaires.'}
         onBack={back}
@@ -377,11 +419,11 @@ export default function ProOnboarding() {
         ))}
         {SERVICES.some(t => !services.includes(t.key)) && (
           <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#4E6470', marginBottom: 8 }}>Ajouter une prestation</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#4E6470', marginBottom: 8 }}>Ajouter une prestation</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {SERVICES.filter(t => !services.includes(t.key)).map(t => (
                 <button key={t.key} type="button" onClick={() => setServices(sv => sv.includes(t.key) ? sv : [...sv, t.key])}
-                  style={{ border: '1.5px dashed #12B39C', background: '#fff', color: '#0B8374', borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+                  style={{ border: '1.5px dashed #12B39C', background: '#fff', color: '#0B8374', borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
                   + {t.label}
                 </button>
               ))}
@@ -390,12 +432,12 @@ export default function ProOnboarding() {
         )}
         {services.length > 1 && (
           <button type="button" onClick={() => setServices(sv => sv.slice(0, -1))}
-            style={{ background: 'none', border: 'none', color: '#4E6470', fontSize: 12.5, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', marginBottom: 10 }}>
+            style={{ background: 'none', border: 'none', color: '#4E6470', fontSize: 15, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', marginBottom: 10 }}>
             Retirer la dernière prestation
           </button>
         )}
         {showPricingErrors && !allValid && (
-          <p style={{ color: 'var(--danger, #B3402F)', fontSize: 12.5, fontWeight: 600 }}>Complétez le tarif de chaque service pour continuer.</p>
+          <p style={{ color: 'var(--danger, #B3402F)', fontSize: 15, fontWeight: 600 }}>Complétez le tarif de chaque service pour continuer.</p>
         )}
       </OnboardingStep>
     )
@@ -403,16 +445,16 @@ export default function ProOnboarding() {
 
   if (stepKey === 'statut') {
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
         title="Vous êtes…"
         onBack={back} onCta={next} ctaDisabled={!status}>
         <button onClick={() => setStatus('particulier')} style={bigChoiceStyle(status === 'particulier')}>
           Un particulier
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Voisin, étudiant… pas de structure déclarée</div>
+          <div style={{ fontSize: 15, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Voisin, étudiant… pas de structure déclarée</div>
         </button>
         <button onClick={() => setStatus('professionnel')} style={bigChoiceStyle(status === 'professionnel')}>
           Un professionnel
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Auto-entrepreneur, société…</div>
+          <div style={{ fontSize: 15, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Auto-entrepreneur, société…</div>
         </button>
       </OnboardingStep>
     )
@@ -420,13 +462,14 @@ export default function ProOnboarding() {
 
   if (stepKey === 'entreprise') {
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
         title="Votre entreprise"
         subtitle="Tapez son nom, on retrouve le SIRET et l'adresse pour vous."
         onBack={back} onCta={next} ctaDisabled={!manualEntry && !selectedCompany && !existing?.hasCompany}>
         <input
           value={companyQuery}
           onChange={e => { setCompanyQuery(e.target.value); setSelectedCompany(null) }}
+          aria-label="Nom de votre entreprise" placeholder="Nom de votre entreprise"
           style={inputStyle}
         />
         {companyResults.length > 0 && (
@@ -434,36 +477,38 @@ export default function ProOnboarding() {
             {companyResults.map(c => (
               <button key={c.siret || c.siren} onClick={() => pickCompany(c)}
                 style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 14px', border: 'none', borderBottom: '1px solid #F3F6F5', background: '#fff' }}>
-                <div style={{ fontWeight: 700, fontSize: 13.5, color: '#123644' }}>{c.name}</div>
-                <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 2 }}>{[c.address, c.postalCode, c.city].filter(Boolean).join(', ') || 'Adresse non communiquée'}</div>
+                <div style={{ fontWeight: 700, fontSize: 15, color: '#123644' }}>{c.name}</div>
+                <div style={{ fontSize: 15, color: '#4E6470', marginTop: 2 }}>{[c.address, c.postalCode, c.city].filter(Boolean).join(', ') || 'Adresse non communiquée'}</div>
               </button>
             ))}
           </div>
         )}
         {selectedCompany && (
-          <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'rgba(18,179,156,.08)', fontSize: 12.5, color: '#0B8374', fontWeight: 600 }}>
+          <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'rgba(18,179,156,.08)', fontSize: 15, color: '#0B8374', fontWeight: 600 }}>
             SIRET {selectedCompany.siret || '—'} · pré-rempli, à valider aux étapes suivantes
           </div>
         )}
-        <button onClick={() => { setManualEntry(m => !m); setSelectedCompany(null) }} style={{ marginTop: 14, background: 'none', border: 'none', color: '#4E6470', fontSize: 12.5, fontWeight: 700, textDecoration: 'underline' }}>
+        <button onClick={() => { setManualEntry(m => !m); setSelectedCompany(null) }} style={{ marginTop: 14, background: 'none', border: 'none', color: '#4E6470', fontSize: 15, fontWeight: 700, textDecoration: 'underline' }}>
           {manualEntry ? 'Revenir à la recherche' : "Je ne trouve pas mon entreprise, saisir le SIRET à la main"}
         </button>
         {manualEntry && (
           <input value={siret} onChange={e => setSiret(e.target.value)}
+            aria-label="Numéro SIRET" placeholder="SIRET (14 chiffres)" inputMode="numeric"
             style={{ ...inputStyle, marginTop: 10 }} />
         )}
         <label style={{ display: 'block', marginTop: 16 }}>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Numéro de déclaration SAP (facultatif)</span>
+          <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>Numéro de déclaration SAP (facultatif)</span>
           <input value={sapNumber} onChange={e => setSapNumber(e.target.value)}
+            aria-label="Numéro de déclaration SAP" placeholder="Ex. SAP123456789"
             style={{ ...inputStyle, marginTop: 6 }} />
-          <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 5 }}>Si vous l'avez, vos clients peuvent bénéficier du crédit d'impôt de 50 %. Pas de déclaration ? Vous pouvez continuer sans, et la renseigner plus tard.</span>
+          <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 5 }}>Si vous l'avez, vos clients peuvent bénéficier du crédit d'impôt de 50 %. Pas de déclaration ? Vous pouvez continuer sans, et la renseigner plus tard.</span>
         </label>
         {services.some(cesuEligible) && (
           <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: 12, borderRadius: 12, border: acceptsCesu ? '1.5px solid #12B39C' : '1.5px solid #DCE5E3', background: acceptsCesu ? 'rgba(18,179,156,.06)' : '#fff', cursor: 'pointer' }}>
             <input type="checkbox" checked={acceptsCesu} onChange={e => setAcceptsCesu(e.target.checked)} style={{ marginTop: 0, width: 24, height: 24, accentColor: '#12B39C', flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: '#123644', lineHeight: 1.5 }}>
+            <span style={{ fontSize: 15, color: '#123644', lineHeight: 1.5 }}>
               <b>J&apos;accepte le CESU préfinancé</b>
-              <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>Titres remis au client par son employeur ou son comité d&apos;entreprise. Il faut être déclaré services à la personne et affilié au CRCESU. Affiché « Accepte le CESU préfinancé » sur votre profil.</span>
+              <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 3 }}>Titres remis au client par son employeur ou son comité d&apos;entreprise. Il faut être déclaré services à la personne et affilié au CRCESU. Affiché « Accepte le CESU préfinancé » sur votre profil.</span>
             </span>
           </label>
         )}
@@ -474,53 +519,53 @@ export default function ProOnboarding() {
   if (stepKey === 'forme') {
     const vatOk = vatStatus === 'franchise' || (vatStatus === 'assujetti' && vatNumberValid(vatNumber) && vatRate != null)
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
         title="Forme juridique et TVA"
         subtitle="Pour que vos factures portent les bonnes mentions."
         onBack={back}
         onCta={() => { setVatTouched(true); if (legalForm && vatOk) next() }}
         ctaDisabled={!legalForm || !vatStatus || (vatTouched && !vatOk)}>
-        <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Forme juridique</span>
+        <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>Forme juridique</span>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 18px' }}>
           {LEGAL_FORMS.map(f => (
             <button key={f.key} type="button" onClick={() => setLegalForm(f.key)}
-              style={{ border: legalForm === f.key ? '2px solid #12B39C' : '2px solid #E7EDEB', background: legalForm === f.key ? 'rgba(18,179,156,.06)' : '#fff', color: '#123644', borderRadius: 999, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+              style={{ border: legalForm === f.key ? '2px solid #12B39C' : '2px solid #E7EDEB', background: legalForm === f.key ? 'rgba(18,179,156,.06)' : '#fff', color: '#123644', borderRadius: 999, padding: '9px 14px', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
               {f.label}
             </button>
           ))}
         </div>
-        <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>TVA</span>
+        <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>TVA</span>
         <button type="button" onClick={() => setVatStatus('franchise')} style={{ ...bigChoiceStyle(vatStatus === 'franchise'), marginTop: 8 }}>
           Je ne facture pas la TVA
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Franchise en base : « {VAT_FRANCHISE_MENTION} » sur vos factures</div>
+          <div style={{ fontSize: 15, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Franchise en base : « {VAT_FRANCHISE_MENTION} » sur vos factures</div>
         </button>
         <button type="button" onClick={() => setVatStatus('assujetti')} style={bigChoiceStyle(vatStatus === 'assujetti')}>
           Je suis assujetti à la TVA
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Votre numéro de TVA intracommunautaire figure sur vos factures</div>
+          <div style={{ fontSize: 15, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Votre numéro de TVA intracommunautaire figure sur vos factures</div>
         </button>
         {vatStatus === 'assujetti' && (
           <label style={{ display: 'block', marginTop: 4 }}>
-            <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>N° de TVA intracommunautaire</span>
+            <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>N° de TVA intracommunautaire</span>
             <input value={vatNumber} onChange={e => setVatNumber(e.target.value)} onBlur={() => vatNumber.trim() && setVatTouched(true)}
               autoCapitalize="characters" aria-invalid={vatTouched && !vatNumberValid(vatNumber)}
               style={{ ...inputStyle, marginTop: 6, borderColor: vatTouched && !vatNumberValid(vatNumber) ? '#B3402F' : '#DCE5E3' }} />
             {vatTouched && !vatNumberValid(vatNumber) && (
-              <span style={{ display: 'block', fontSize: 11.5, color: '#B3402F', marginTop: 5, fontWeight: 600 }}>Numéro invalide : FR suivi de 11 caractères (ex. FR 12 345678901).</span>
+              <span style={{ display: 'block', fontSize: 15, color: '#B3402F', marginTop: 5, fontWeight: 600 }}>Numéro invalide : FR suivi de 11 caractères (ex. FR 12 345678901).</span>
             )}
           </label>
         )}
         {vatStatus === 'assujetti' && (
           <div style={{ marginTop: 12 }}>
-            <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Taux de TVA de vos prestations</span>
+            <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>Taux de TVA de vos prestations</span>
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
               {VAT_RATES.map(r => (
                 <button key={r} type="button" onClick={() => setVatRate(r)} aria-pressed={vatRate === r}
-                  style={{ flex: 1, minHeight: 44, borderRadius: 12, border: vatRate === r ? '1.5px solid #12B39C' : '1px solid #DCE5E3', background: vatRate === r ? '#E6F8F5' : '#fff', color: '#123644', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+                  style={{ flex: 1, minHeight: 44, borderRadius: 12, border: vatRate === r ? '1.5px solid #12B39C' : '1px solid #DCE5E3', background: vatRate === r ? '#E6F8F5' : '#fff', color: '#123644', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
                   {String(r).replace('.', ',')} %
                 </button>
               ))}
             </div>
-            <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 6, lineHeight: 1.45 }}>Vos prix affichés sont TTC : la facture en déduit le hors taxe et la TVA.</span>
+            <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 6, lineHeight: 1.45 }}>Vos prix affichés sont TTC : la facture en déduit le hors taxe et la TVA.</span>
           </div>
         )}
       </OnboardingStep>
@@ -529,17 +574,17 @@ export default function ProOnboarding() {
 
   if (stepKey === 'adresse') {
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
         title="Où intervenez-vous ?"
         subtitle="Pour apparaître au bon endroit sur la carte."
         onBack={back} onCta={() => { setPhoneTouched(true); if (phoneValid(phone) && (!prefilled || confirmedInfo)) next() }}
         ctaDisabled={(!coords && !address.trim()) || (phoneTouched && !phoneValid(phone)) || (prefilled && !confirmedInfo)}>
         {/* Position expliquée avant la fenêtre du navigateur (qc-production B2). */}
         {coords ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 14px', borderRadius: 12, background: 'rgba(18,179,156,.1)', color: '#0B8374', fontWeight: 700, fontSize: 14, marginBottom: 14 }}>
-            <span style={{ flex: 1 }}>✓ Position enregistrée</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 14px', borderRadius: 12, background: 'rgba(18,179,156,.1)', color: '#0B8374', fontWeight: 700, fontSize: 15, marginBottom: 14 }}>
+            <span style={{ flex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}><Ic name="check" size={18} />Position enregistrée</span>
             <button type="button" onClick={() => { setCoords(null); setGeocodeError('') }}
-              style={{ background: 'none', border: 'none', color: '#0B8374', fontWeight: 700, fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>Modifier</button>
+              style={{ background: 'none', border: 'none', color: '#0B8374', fontWeight: 700, fontSize: 15, textDecoration: 'underline', cursor: 'pointer' }}>Modifier</button>
           </div>
         ) : (
           <div style={{ marginBottom: 14 }}>
@@ -549,38 +594,38 @@ export default function ProOnboarding() {
           </div>
         )}
         <label>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Adresse {coords ? '(affichée sur votre profil)' : '— sert aussi à vous localiser si la géolocalisation ne fonctionne pas'}</span>
+          <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>Adresse {coords ? '(affichée sur votre profil)' : '— sert aussi à vous localiser si la géolocalisation ne fonctionne pas'}</span>
           <input value={address} onChange={e => setAddress(e.target.value)} style={{ ...inputStyle, marginTop: 6 }} />
         </label>
         {!coords && (
           <button onClick={searchAddress} disabled={!address.trim() || geocoding}
-            style={{ width: '100%', marginTop: 10, padding: 12, borderRadius: 12, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 13.5, opacity: (!address.trim() || geocoding) ? .5 : 1 }}>
+            style={{ width: '100%', marginTop: 10, padding: 12, borderRadius: 12, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 15, opacity: (!address.trim() || geocoding) ? .5 : 1 }}>
             {geocoding ? 'Recherche…' : 'Retrouver cette adresse sur la carte'}
           </button>
         )}
-        {geocodeError && <p style={{ fontSize: 12, color: '#B3402F', marginTop: 10, lineHeight: 1.5 }}>{geocodeError}</p>}
+        {geocodeError && <p style={{ fontSize: 15, color: '#B3402F', marginTop: 10, lineHeight: 1.5 }}>{geocodeError}</p>}
         {prefilled && (
-          <p style={{ fontSize: 12.5, color: '#8A5A00', background: '#FFF4DD', borderRadius: 12, padding: 10, marginTop: 14, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 15, color: '#8A5A00', background: '#FFF4DD', borderRadius: 12, padding: 10, marginTop: 14, lineHeight: 1.5 }}>
             Ces informations viennent de votre compte. Relisez-les, corrigez-les si besoin, puis confirmez-les pour votre profil prestataire.
           </p>
         )}
         <label style={{ display: 'block', marginTop: 16 }}>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Téléphone</span>
+          <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>Téléphone</span>
           <input value={phone} onChange={e => setPhone(e.target.value)} onBlur={() => phone.trim() && setPhoneTouched(true)}
             type="tel" inputMode="tel" autoComplete="tel" aria-invalid={phoneTouched && !phoneValid(phone)}
             style={{ ...inputStyle, marginTop: 6, borderColor: phoneTouched && !phoneValid(phone) ? '#B3402F' : '#DCE5E3' }} />
           {phoneTouched && !phoneValid(phone)
-            ? <span style={{ display: 'block', fontSize: 11.5, color: '#B3402F', marginTop: 5, fontWeight: 600 }}>Numéro invalide : saisissez 10 chiffres commençant par 0, ou un numéro en +33.</span>
-            : <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 5 }}>Obligatoire. Visible uniquement par PING, jamais publié.</span>}
+            ? <span style={{ display: 'block', fontSize: 15, color: '#B3402F', marginTop: 5, fontWeight: 600 }}>Numéro invalide : saisissez 10 chiffres commençant par 0, ou un numéro en +33.</span>
+            : <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 5 }}>Obligatoire. Visible uniquement par PING, jamais publié.</span>}
         </label>
         {prefilled && (
-          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: '10px 0', minHeight: 44, fontSize: 13.5, color: '#123644', fontWeight: 600, cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: '10px 0', minHeight: 44, fontSize: 15, color: '#123644', fontWeight: 600, cursor: 'pointer' }}>
             <input type="checkbox" checked={confirmedInfo} onChange={e => setConfirmedInfo(e.target.checked)} style={{ width: 24, height: 24, margin: 0, flexShrink: 0, accentColor: '#12B39C' }} />
             <span>Je confirme que mon adresse et mon téléphone sont exacts.</span>
           </label>
         )}
         <label style={{ display: 'block', marginTop: 16 }}>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Site internet (facultatif)</span>
+          <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600 }}>Site internet (facultatif)</span>
           <input value={website} onChange={e => setWebsite(e.target.value)} inputMode="url" style={{ ...inputStyle, marginTop: 6 }} />
         </label>
       </OnboardingStep>
@@ -589,25 +634,31 @@ export default function ProOnboarding() {
 
   // bio — dernière étape
   return (
-    <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+    <OnboardingStep step={stepIndex} total={visibleSteps.length} aere {...laterProps} {...cancelProps} {...editCta}
       title="Un mot pour vous présenter"
       subtitle="Une phrase suffit. Vous pourrez la modifier plus tard."
-      onBack={back} onSkip={finish} skipLabel="Passer et terminer"
-      onCta={finish} ctaLabel="Terminer" ctaLoading={loading} ctaDisabled={!cgvOk}>
+      onBack={stepIndex > 0 ? back : undefined} onSkip={editSteps ? undefined : finish} skipLabel="Passer et terminer"
+      onCta={finish} ctaLabel={editSteps ? 'Enregistrer' : 'Terminer'} ctaLoading={loading} ctaDisabled={!cgvOk}>
       <textarea value={bio} onChange={e => setBio(e.target.value)} rows={4}
         style={{ ...inputStyle, resize: 'vertical' }} />
-      <p style={{ fontSize: 11, color: '#4E6470', marginTop: 8, lineHeight: 1.4 }}>
+      <p style={{ fontSize: 15, color: '#4E6470', marginTop: 8, lineHeight: 1.4 }}>
         Ce texte est public. Pour votre sécurité, n'y indiquez ni numéro de téléphone ni nom d'enseigne —
         les échanges et paiements passent par PING.
       </p>
+      {cgvAlready ? (
+        <p style={{ fontSize: 15, color: '#0B8374', fontWeight: 600, marginTop: 16, lineHeight: 1.5 }}>
+          CGV prestataires et contrat de commission : acceptés (version en vigueur).
+        </p>
+      ) : (
       <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: 12, borderRadius: 12, border: cgvOk ? '1.5px solid #12B39C' : '1.5px solid #DCE5E3', background: cgvOk ? 'rgba(18,179,156,.06)' : '#fff', cursor: 'pointer' }}>
         <input type="checkbox" checked={cgvOk} onChange={e => { setCgvOk(e.target.checked); setError('') }} style={{ marginTop: 0, width: 24, height: 24, accentColor: '#12B39C', flexShrink: 0 }} />
-        <span style={{ fontSize: 12.5, color: '#123644', lineHeight: 1.5 }}>
+        <span style={{ fontSize: 15, color: '#123644', lineHeight: 1.5 }}>
           J&apos;accepte les <a href="/cgu#prestataires" target="_blank" rel="noreferrer" style={{ color: '#0B8374', fontWeight: 700 }}>CGV prestataires et le contrat de commission</a> :
           commission PING retenue sur mes versements, prélèvement SEPA des commissions non retenues, suspension en cas d&apos;impayé.
         </span>
       </label>
-      {error && <p style={{ color: '#B3402F', fontSize: 12.5, marginTop: 10 }}>{error}</p>}
+      )}
+      {error && <p style={{ color: '#B3402F', fontSize: 15, marginTop: 10 }}>{error}</p>}
     </OnboardingStep>
   )
 }
