@@ -26,7 +26,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | D-10 : absence réelle et clôture sur preuve non rejouées | non vérifié |
 | GPS précis iPhone, « Masquer » en écriture réelle, remise en ligne sans tarif ni position | non vérifié |
 | Filtre anti-contournement sur accroche et présentation de l'annonce | fait dans le code (téléphone, e-mail, suite de chiffres), non vérifié en production ; pas de contrôle côté base |
-| Publication en un seul parcours de 3 étapes (onboarding + `/pro/annonce`) | à faire (bloc 3) |
+| Inscription en 3 écrans (29/11, ordre de Romain : produire sans nouvelle validation) : (1) service + prix avec pictogrammes, (2) adresse validée avec position + téléphone, (3) présentation + « Publier » (CGV). Statut, SIRET, forme, TVA, CESU, SAP, site : écran « Mon statut » `/pro/statut` (aussi `/pro/onboarding?etape=statut`), ligne « Mon statut » dans la jauge ; défaut particulier, réservable, documents « Reçu » | FAIT 29/11 (code, tsc + build verts), NON vérifié à l'écran ni en production ; `non-regression.sh` à jouer de jour (Paris) après déploiement ; `capture.mjs` adapté. Limite : « Mon statut » d'un particulier n'est retenu que sur l'appareil (aucune colonne en base : migration à demander à Données SQL) |
 | Résumé d'épingle allégé, bloc Repères de la fiche, bandeau « Ouvrir la commande » dans le chat | fait dans le code (26/11), non vérifié en production |
 | Supprimer son annonce (aujourd'hui : masquer seulement) | non vérifié, à faire |
 | Audit d'ergonomie prestataire (inscription, pièces, carte, visibilité, facture) : 5 propositions | fait le 28/11, voir `AUDIT-ERGONOMIE-2026-11-28.md`, attend réponse de Romain |

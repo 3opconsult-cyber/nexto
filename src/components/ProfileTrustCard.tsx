@@ -1,5 +1,7 @@
 'use client'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { statusConfirmedHere } from '@/lib/proStatusDone'
 import { BIO_MIN } from '@/lib/listing'
 
 // « Rassurez vos clients » (accueil du pro, audit ergonomie 28/11) : plus le profil est rempli, plus le client est
@@ -10,7 +12,7 @@ import { BIO_MIN } from '@/lib/listing'
 const NAVY = '#123644', SLATE = '#4E6470', TEAL = '#0B8374'
 const RET = `?retour=${encodeURIComponent('/pro/dashboard')}`
 
-type Item = { key: string; label: string; gain: string; done: boolean; href: string; icon: 'id' | 'shield' | 'doc' | 'photo' | 'text' | 'card' }
+type Item = { key: string; label: string; gain: string; done: boolean; href: string; icon: 'id' | 'shield' | 'doc' | 'photo' | 'text' | 'card' | 'status' }
 
 function Pic({ name, color }: { name: Item['icon']; color: string }) {
   const p = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
@@ -20,15 +22,21 @@ function Pic({ name, color }: { name: Item['icon']; color: string }) {
     case 'doc': return <svg {...p}><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></svg>
     case 'photo': return <svg {...p}><rect x="3" y="6" width="18" height="14" rx="2" /><circle cx="12" cy="13" r="3.2" /><path d="M8 6l1.5-2h5L16 6" /></svg>
     case 'text': return <svg {...p}><path d="M4 6h16M4 11h16M4 16h10" /></svg>
+    case 'status': return <svg {...p}><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5h6v2M3 13h18" /></svg>
     default: return <svg {...p}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 15h3" /></svg>
   }
 }
 
 export default function ProfileTrustCard({ pro, docs }: { pro: any; docs: Record<string, { status: string } | undefined> }) {
   const router = useRouter()
+  // « Mon statut » : renseigné si le profil porte une forme juridique / une TVA / un SIRET, ou si le prestataire
+  // a confirmé « particulier » sur cet appareil (pas de colonne en base pour le retenir ailleurs).
+  const [statusSeen, setStatusSeen] = useState(false)
+  useEffect(() => { setStatusSeen(statusConfirmedHere(pro?.id)) }, [pro?.id])
   const has = (k: string) => docs[k]?.status === 'valid' || docs[k]?.status === 'pending'
   const professional = !!(pro?.siret || (pro?.legal_status && pro.legal_status !== 'particulier'))
   const items: Item[] = [
+    { key: 'statut', label: 'Mon statut', gain: 'Particulier ou professionnel, TVA, SIRET : affiché sur votre profil et vos documents.', done: !!(pro?.legal_form || pro?.vat_status || pro?.siret || statusSeen), href: `/pro/statut${RET}`, icon: 'status' },
     { key: 'id', label: 'Pièce d’identité', gain: 'Les clients voient « pièce d’identité fournie ».', done: has('identite'), href: `/pro/documents${RET}`, icon: 'id' },
     { key: 'rc', label: 'Assurance RC Pro', gain: 'Les clients voient « assurance renseignée ».', done: has('rcpro'), href: `/pro/documents${RET}`, icon: 'shield' },
     ...(professional ? [{ key: 'kbis', label: 'Justificatif SIRET ou Kbis', gain: 'Montre que votre activité est déclarée.', done: has('kbis'), href: `/pro/documents${RET}`, icon: 'doc' } as Item] : []),
