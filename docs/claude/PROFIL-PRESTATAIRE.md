@@ -16,6 +16,12 @@ Renvoi : `REGLES-METIER.md` (Prix et facturation, Litige) ; sa facture et sa com
 ## Si ton sujet touche une rubrique
 Même tableau que `PROFIL-PARTICULIER.md` (Design, Facturation, Règles métier, Données SQL, Prospection et communication).
 
+## État au 30/11/2026 (fin du bloc 2 bis, ordre de Romain : produire, pas d'attente)
+**Fait dans le code, tsc et build verts, poussé, NON vérifié en production (de jour, Paris, à rejouer : `non-regression.sh`) :** point vert = adresse du profil avant GPS et ville mémorisée (`location.ts`), adresse validée avec position obligatoire à l'inscription ; carte « Rassurez vos clients » sur l'accueil du pro (`ProfileTrustCard.tsx`) ; « Supprimer mon annonce » avec confirmation (`pro/annonce`, efface texte et photos, garde missions, factures, tarifs, pièces) ; aperçu d'épingle (étoiles, avis, prestations réalisées) ; bandeau « Ouvrir la commande ». Faits par d'autres sessions : taux de TVA (067), GPS à « Je pars ».
+**Sessions lancées le 29/11 (chacune lit son brief et ses lignes de A-FAIRE.md) :** Design (barre du bas du pro, page `/missions`, écran « Mission terminée »), Facturation (facture et récapitulatif allégés, « paiement en ligne bientôt »), Règles métier (litiges : contre-offre, annuler, règlement 24 h ; migration **068**), Prestataire (inscription en 3 écrans).
+**SQL à coller par Romain :** `supabase/a_coller/PING-A-POUSSER-SUPABASE.sql` (061 à 067 dans l'ordre) ; 068 sera ajoutée par la session litiges.
+**Reste pour la session suivante :** visibilité réglable 50 m à 5 km (A-TRANCHER x, décision Romain d'abord), vérification de jour de tout ce qui précède.
+
 ## État au 26/11/2026 (fin du bloc 2)
 Maquette v14 validée par Romain (`docs/maquette/maquette-annonce-v14.html`). Audit : `AUDIT-ANNONCE-CARTE.md`.
 **Bloc 1, poussé (non vérifié en production) :** carte vers `providers_nearby_public` avec repli ; filtre téléphone/e-mail/chiffres sur l'annonce ; facture « Reçu », indemnité 40 € aux seuls clients professionnels, lignes HT/TVA si `legal.tva_taux`, référence au pied.
