@@ -149,6 +149,9 @@ export default function MissionRecap({ tx, userId, counterpart, address, refresh
 
           <Section title={done ? 'Montant final' : 'Montant prévu'}>
             <Row label="Prestation" value={EUR(tx.subtotal_cents)} />
+            {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && (
+              <Row label={`Dont dépassement d’horaire (au-delà de ${String(tx.included_hours).replace('.', ',')} h)`} value={EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents))} />
+            )}
             {isBuyer ? (
               <>
                 <Row label="Frais de service PING" value={EUR(tx.buyer_fee_cents)} />

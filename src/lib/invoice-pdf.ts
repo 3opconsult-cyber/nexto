@@ -137,10 +137,14 @@ export function prestationSous(l: Record<string, any>): string {
   const tarif = l.forfait_cents != null && l.taux_horaire_cents
     ? `forfait ${EUR(Number(l.forfait_cents))}${l.heures_incluses != null ? ` (${String(l.heures_incluses).replace('.', ',')} h incluses)` : ''}, puis ${EUR(Number(l.taux_horaire_cents))} de l'heure`
     : l.taux_horaire_cents ? `${EUR(Number(l.taux_horaire_cents))} de l'heure` : null
+  // Dépassement d'horaire : part du montant au-delà du forfait (affichage seul, le montant facturé ne change pas).
+  const depasse = l.forfait_cents != null && l.heures_incluses != null && Number(l.montant_cents) > Number(l.forfait_cents)
+    ? `dont dépassement d'horaire ${EUR(Number(l.montant_cents) - Number(l.forfait_cents))}` : null
   return [
     l.date && `Le ${l.date}`,
     presenceSentence(l.arrivee, l.depart, l.preuve_arrivee, l.preuve_depart, !!l.photo_arrivee),
     tarif,
+    depasse,
   ].filter(Boolean).join('  ·  ')
 }
 
