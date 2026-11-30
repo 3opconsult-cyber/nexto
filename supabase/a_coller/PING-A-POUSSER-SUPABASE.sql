@@ -2,6 +2,7 @@
 -- PING : TOUT CE QU'IL RESTE À COLLER DANS SUPABASE, EN UN SEUL FICHIER (27/11/2026)
 -- Lien : https://supabase.com/dashboard/project/wmiawwaxwlvascyflpba/sql/new
 -- Comment faire : ouvrir le lien, coller TOUT ce fichier, appuyer sur « Run ». Une seule fois suffit.
+-- 067 litige : DÉJÀ POUSSÉE en base par Claude le 30/11/2026 (rejouable, ne rien refaire pour elle).
 -- Ordre : 061, 062, 063, 064, 065, 066, 067 TVA puis 067 litige (déjà dans le bon ordre ci-dessous). Rejouable sans risque : rien n'est supprimé.
 -- À éviter : ne pas coller un morceau seul, ni dans un autre ordre.
 -- Supposé : les migrations jusqu'à 060 sont déjà collées. Si une erreur apparaît, ne rien refaire : me la copier.

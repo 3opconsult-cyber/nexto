@@ -11,7 +11,12 @@ import { sendMissionEmail } from '@/lib/notifyServer'
 export async function sweepSilentDisputes(db: SupabaseClient) {
   const { data, error } = await db.rpc('settle_silent_disputes')
   if (error) return { actif: false, raison: error.message }
-  const ids: string[] = Array.isArray(data?.dispute_ids) ? data.dispute_ids : []
+  const ids: string[] = Array.isArray(data?.dispute_ids) ? [...data.dispute_ids] : []
+  // La passe horaire de la base (pg_cron) peut clore un litige avant ce cron : on reprend aussi ceux clos par silence
+  // ces 3 derniers jours ; l'e-mail et la répartition de l'argent sont dédoublonnés (notification_log, money_applied_at).
+  const { data: recent } = await db.from('disputes').select('id').not('silence_applied_at', 'is', null)
+    .gte('silence_applied_at', new Date(Date.now() - 3 * 86400_000).toISOString()).neq('status', 'open').limit(100)
+  for (const r of recent ?? []) if (!ids.includes(r.id)) ids.push(r.id)
   const litiges: unknown[] = []
   for (const id of ids) {
     const out: Record<string, unknown> = { id }

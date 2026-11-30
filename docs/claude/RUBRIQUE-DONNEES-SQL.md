@@ -1,5 +1,5 @@
 # Rubrique Données SQL : base, migrations, RLS (créé le 25/11/2026)
-Session « PING · Données SQL ». Agents : securite-donnees, continuite-reprise. Claude n'a pas l'écriture Supabase : Romain colle le SQL.
+Session « PING · Données SQL ». Agents : securite-donnees, continuite-reprise. Depuis le 30/11/2026 (décision de Romain) Claude pousse le SQL lui-même, projet `wmiawwaxwlvascyflpba` seulement.
 
 ## Ce qui est propre
 Migrations (`supabase/migrations/`, copie dans `supabase/a_coller/`, ordre dans son README), sondes de détection, droits RLS, fonctions `security definer`, données de test et leur nettoyage, avoirs, sauvegardes.

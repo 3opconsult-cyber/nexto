@@ -17,7 +17,7 @@
 - `npx tsc --noEmit` puis `npm run build` avant toute livraison ; la validation du rendu se fait sur nexto-eta.vercel.app (décision 17/09).
 - Vercel déploie `main` automatiquement ; un workflow GitHub `deploy.yml` existe aussi -> `.github/workflows/deploy.yml`.
 - `db-migrate.yml` est NEUTRALISÉ (il faisait DROP SCHEMA) : ne jamais le réactiver.
-- Le dépôt est source de vérité en lecture ; Romain colle le SQL (`supabase/a_coller/`), l'ordre est dans `supabase/a_coller/README.md`.
+- Le dépôt est source de vérité en lecture. DÉCISION DE ROMAIN du 30/11/2026 : Claude pousse lui-même le SQL dans Supabase (outil Supabase, projet `wmiawwaxwlvascyflpba` seulement, jamais Jeffrey-crm), après avoir vérifié les prérequis en base ; il n'y a plus à demander à Romain de coller. Migration rejouable, sans DROP ni DELETE, copie dans `supabase/a_coller/` ; tests de scénarios dans une transaction annulée (aucune donnée laissée).
 
 ## Base de données
 - Tables réelles : `transactions` (pas missions), `disputes` (pas litiges), `profiles`, `provider_profiles`, `requests`, `messages`, `invoices`, `reviews`, `documents`, `favorites`, `referrals`.
