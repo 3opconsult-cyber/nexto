@@ -43,7 +43,7 @@ export default function Hub() {
   const [note, setNote] = useState('')
 
   useEffect(() => {
-    setLink(window.location.origin + '/')
+    setLink(window.location.origin + '/auth/signup') // le QR code et le lien mènent à l'inscription
     // Lien privé /hub?cle=… : la clé est gardée sur l'appareil, puis retirée de l'adresse.
     const k = new URLSearchParams(window.location.search).get('cle')
     if (k) {
@@ -88,7 +88,7 @@ export default function Hub() {
   }
   async function share() {
     try {
-      if (navigator.share) await navigator.share({ title: 'PING', text: 'Essaie PING, services de proximité sur la Côte d’Azur :', url: link })
+      if (navigator.share) await navigator.share({ title: 'PING', text: 'Inscris-toi sur PING, services de proximité sur la Côte d’Azur :', url: link })
       else await copy()
     } catch { /* partage annulé */ }
   }
