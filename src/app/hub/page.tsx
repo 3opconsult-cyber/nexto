@@ -16,6 +16,8 @@ const ROLES: { key: Role; label: string; sub: string; dest: string; email?: stri
   { key: 'client', label: 'Client', sub: 'Compte de test', dest: '/map', email: 'audit.client.claude@ping-demo.invalid' },
   { key: 'pro', label: 'Prestataire', sub: 'Compte de test', dest: '/pro/carte', email: 'audit.pro.claude@ping-demo.invalid' },
 ]
+// Mot de passe des deux comptes de test `.invalid` (déjà celui des scripts de test du dépôt). Jamais celui d'un vrai compte.
+const TEST_PWD = 'AuditPing2026!'
 type Slot = { access_token: string; refresh_token: string; uid: string }
 type Slots = Partial<Record<Role, Slot>>
 const STORE = 'ping_hub_acces'
@@ -80,7 +82,18 @@ export default function Hub() {
 
   async function open(r: (typeof ROLES)[number]) {
     const slot = slots[r.key]
-    if (!slot) { window.location.href = login(r.key, r.email); return }
+    if (!slot) {
+      // Comptes de test (demande Romain 30/11) : ouverture directe, sans rien taper. Accès provisoire, à retirer ensuite.
+      if (r.email) {
+        setBusy(r.key); setNote('')
+        try {
+          const { data, error } = await createClient().auth.signInWithPassword({ email: r.email, password: TEST_PWD })
+          if (!error && data.session) { writeSlots({ ...readSlots(), [r.key]: pack(data.session) }); window.location.href = r.dest; return }
+        } catch { /* on retombe sur la connexion */ }
+        setBusy(null)
+      }
+      window.location.href = login(r.key, r.email); return
+    }
     setBusy(r.key); setNote('')
     try { localStorage.removeItem('ping_forget_me_owner') } catch { /* ignore */ }
     try {
@@ -145,7 +158,7 @@ export default function Hub() {
           {ROLES.map(r => (
             <button key={r.key} type="button" onClick={() => open(r)} disabled={busy !== null} style={tile(r.key)}>
               <Tile g={r.key} icon={ICON[r.key]} label={r.label}
-                sub={busy === r.key ? 'Ouverture…' : slots[r.key] ? (r.key === 'admin' ? 'Gérer l’application' : r.key === 'client' ? 'L’app, comme un client' : 'L’espace prestataire') : 'Première fois : une connexion'} />
+                sub={busy === r.key ? 'Ouverture…' : slots[r.key] ? (r.key === 'admin' ? 'Gérer l’application' : r.key === 'client' ? 'L’app, comme un client' : 'L’espace prestataire') : r.email ? 'Compte de test, accès direct' : 'Première fois : une connexion'} />
             </button>
           ))}
           <a href="#inviter" style={tile('invite')}><Tile g="invite" icon={ICON.share} label="Inviter" sub="QR code, lien, WhatsApp" /></a>
