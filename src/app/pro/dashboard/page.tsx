@@ -271,7 +271,7 @@ export default function ProDashboard() {
             <HubGroup>
               <HubRow icon={HUB_ICONS.euro} label="Mes services et tarifs" sub="Ajouter, modifier ou retirer un service" onClick={() => router.push('/pro/tarifs')} />
               <HubRow icon={HUB_ICONS.doc} label="Mes factures" sub="Factures émises et commissions" onClick={() => router.push('/documents')} />
-              <HubRow icon={HUB_ICONS.pin} label="Coordonnées et statut" sub={[legalFormLabel(pro.legal_form) || legalLabel(pro.legal_status), city, pro.website ? String(pro.website).replace(/^https?:\/\//, '').replace(/\/$/, '') : null].filter(Boolean).join(' · ') || 'Adresse, site internet et statut'} onClick={() => router.push(`/pro/onboarding?etape=statut,entreprise,forme,adresse&retour=${encodeURIComponent('/pro/dashboard')}`)} />
+              <HubRow icon={HUB_ICONS.pin} label="Coordonnées et statut" sub={[legalFormLabel(pro.legal_form) || legalLabel(pro.legal_status), city].filter(Boolean).join(' · ') || 'Adresse et statut'} onClick={() => router.push(`/pro/onboarding?etape=statut,entreprise,forme,adresse&retour=${encodeURIComponent('/pro/dashboard')}`)} />
               <HubRow icon={HUB_ICONS.chart} label="Mes revenus" onClick={() => router.push('/pro/revenus')} />
               <HubRow icon={HUB_ICONS.id} label="Mes pièces"
                 badge={docAlerts.length ? { text: 'à mettre à jour', tone: 'todo' } : idOk && rcOk ? { text: 'à jour', tone: 'ok' } : { text: 'à compléter', tone: 'todo' }}
