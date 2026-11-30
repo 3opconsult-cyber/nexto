@@ -114,7 +114,11 @@ export async function currentMissionId(supabase: SupabaseClient, uid: string): P
 export async function sectorLabel(lat: number, lng: number): Promise<string | null> {
   try {
     const q = (n: number) => n.toFixed(2)
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&lat=${q(lat)}&lon=${q(lng)}`, { headers: { 'Accept-Language': 'fr' } })
+    // Délai de 4 s : le nom du quartier est un confort. Sans réponse, l'activation continue sans nom
+    // (sinon le bouton « Je suis en intervention ici » restait bloqué, audit du 30/11).
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 4000)
+    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=13&lat=${q(lat)}&lon=${q(lng)}`, { headers: { 'Accept-Language': 'fr' }, signal: ctl.signal }).finally(() => clearTimeout(timer))
     if (!res.ok) return null
     const a = (await res.json())?.address || {}
     return a.suburb || a.neighbourhood || a.city_district || a.village || a.town || a.city || null
