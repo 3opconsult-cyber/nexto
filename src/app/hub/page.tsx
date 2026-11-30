@@ -3,102 +3,78 @@ import { useEffect, useState } from 'react'
 import QrCode from '@/components/QrCode'
 import { createClient } from '@/lib/supabase/client'
 
-// Hub PING (30/11/2026) : trois vignettes (Admin, Client, Prestataire) et l'invitation à tester.
-// Accès sans mot de passe : la PREMIÈRE fois, on se connecte normalement (une seule fois) ; le hub retient alors la
-// session de ce compte SUR CET APPAREIL seulement (stockage du navigateur, comme le fait déjà l'application).
-// Ensuite la vignette rouvre le compte d'un toucher. Aucun mot de passe ni jeton dans le code (règle 1),
-// aucun accès admin créé : le hub rouvre le compte admin de Romain, il n'en fabrique pas.
-// Les e-mails pré-remplis pour Client et Prestataire sont ceux des comptes de test existants (@ping-demo.invalid, « QA »).
+// Hub PING (30/11/2026) : trois vignettes côte à côte (Admin, Client, Prestataire) + invitation à tester. Un seul écran, sans défilement.
+// Un toucher ouvre la session : le hub envoie la clé privée de l'appareil à /api/hub/ouvrir, qui connecte le compte
+// (identifiants dans les variables Vercel, jamais dans le code), puis le navigateur installe la session.
+// Première fois sur un appareil : ouvrir le lien privé /hub?cle=… une seule fois ; la clé est gardée dans le navigateur.
 type Role = 'admin' | 'client' | 'pro'
-const ROLES: { key: Role; label: string; sub: string; dest: string; email?: string }[] = [
-  { key: 'admin', label: 'Admin', sub: 'Tableau de pilotage', dest: '/admin' },
-  { key: 'client', label: 'Client', sub: 'Compte de test', dest: '/map', email: 'audit.client.claude@ping-demo.invalid' },
-  { key: 'pro', label: 'Prestataire', sub: 'Compte de test', dest: '/pro/carte', email: 'audit.pro.claude@ping-demo.invalid' },
+const ROLES: { key: Role; label: string; dest: string }[] = [
+  { key: 'admin', label: 'Admin', dest: '/admin' },
+  { key: 'client', label: 'Client', dest: '/map' },
+  { key: 'pro', label: 'Prestataire', dest: '/pro/carte' },
 ]
-type Slot = { access_token: string; refresh_token: string; uid: string }
-type Slots = Partial<Record<Role, Slot>>
-const STORE = 'ping_hub_acces'
-const readSlots = (): Slots => { try { return JSON.parse(localStorage.getItem(STORE) || '{}') } catch { return {} } }
-const writeSlots = (v: Slots) => { try { localStorage.setItem(STORE, JSON.stringify(v)) } catch { /* stockage indisponible */ } }
-const pack = (s: { access_token: string; refresh_token: string; user: { id: string } }): Slot => ({ access_token: s.access_token, refresh_token: s.refresh_token, uid: s.user.id })
+const CLE = 'ping_hub_cle'
+const getCle = () => { try { return localStorage.getItem(CLE) } catch { return null } }
 
-const login = (role: Role, email?: string) =>
-  `/auth/login?${email ? `email=${encodeURIComponent(email)}&` : ''}next=${encodeURIComponent('/hub?retenir=' + role)}`
-
-const ICON = {
+const ICON: Record<Role, JSX.Element> = {
   admin: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></>,
   client: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   pro: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></>,
-  copy: <><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
-  share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" /></>,
 }
-const Pic = ({ d }: { d: JSX.Element }) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+const SHARE = <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" /></>
+const COPY = <><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>
+const Svg = ({ d, s }: { d: JSX.Element; s: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 )
 
-const door: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 16, minHeight: 72, padding: '14px 18px', borderRadius: 16,
-  background: '#fff', border: '1px solid #E7EDEB', color: '#123644', textDecoration: 'none',
-}
-const round: React.CSSProperties = {
-  width: 48, height: 48, borderRadius: 14, background: 'rgba(18,179,156,.12)', color: '#0B8374',
-  display: 'grid', placeItems: 'center', flex: '0 0 auto',
+const tile: React.CSSProperties = {
+  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 124, padding: '14px 6px',
+  borderRadius: 18, background: '#fff', border: '1px solid #E7EDEB', color: '#123644', fontFamily: 'Inter, sans-serif', cursor: 'pointer',
 }
 const pill: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 48, padding: '12px 20px',
-  borderRadius: 999, border: '1px solid #CFDAD7', background: '#fff', color: '#123644', fontSize: 16, fontWeight: 700,
-  fontFamily: 'Inter, sans-serif', cursor: 'pointer',
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, padding: '10px 18px', borderRadius: 999,
+  border: '1px solid #CFDAD7', background: '#fff', color: '#123644', fontSize: 16, fontWeight: 700, fontFamily: 'Inter, sans-serif', cursor: 'pointer',
 }
 
 export default function Hub() {
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
-  const [slots, setSlots] = useState<Slots>({})
   const [busy, setBusy] = useState<Role | null>(null)
   const [note, setNote] = useState('')
 
   useEffect(() => {
     setLink(window.location.origin + '/')
-    ;(async () => {
-      const slots = readSlots()
-      try {
-        const supabase = createClient()
-        const { data: { session } } = await supabase.auth.getSession()
-        const want = new URLSearchParams(window.location.search).get('retenir') as Role | null
-        if (session) {
-          if (want && ROLES.some(r => r.key === want)) {
-            const { data: p } = await supabase.from('profiles').select('is_admin, is_pro').eq('id', session.user.id).maybeSingle()
-            const ok = want === 'admin' ? !!p?.is_admin : want === 'pro' ? !!p?.is_pro : (!p?.is_admin && !p?.is_pro)
-            const name = ROLES.find(r => r.key === want)!.label
-            if (ok) { slots[want] = pack(session); setNote(`Compte ${name} retenu sur cet appareil.`) }
-            else setNote(`Ce compte n’est pas un compte ${name}. Rien n’a été retenu.`)
-            window.history.replaceState(null, '', '/hub')
-          }
-          // garde à jour la session retenue du compte actuellement ouvert (les jetons se renouvellent)
-          for (const r of ROLES) { const sl = slots[r.key]; if (sl && sl.uid === session.user.id) slots[r.key] = pack(session) }
-          writeSlots(slots)
-        }
-      } catch { /* hors ligne : on affiche les vignettes telles quelles */ }
-      setSlots(slots)
-    })()
+    // Lien privé /hub?cle=… : la clé est gardée sur l'appareil, puis retirée de l'adresse.
+    const k = new URLSearchParams(window.location.search).get('cle')
+    if (k) {
+      try { localStorage.setItem(CLE, k) } catch { /* stockage indisponible */ }
+      window.history.replaceState(null, '', '/hub')
+      setNote('Appareil enregistré. Touchez une vignette.')
+    }
   }, [])
 
   async function open(r: (typeof ROLES)[number]) {
-    const slot = slots[r.key]
-    if (!slot) { window.location.href = login(r.key, r.email); return }
+    const cle = getCle()
+    if (!cle) { setNote('Appareil non enregistré : ouvrez une fois votre lien privé du hub.'); return }
     setBusy(r.key); setNote('')
-    try { localStorage.removeItem('ping_forget_me_owner') } catch { /* ignore */ }
     try {
-      const { data, error } = await createClient().auth.setSession({ access_token: slot.access_token, refresh_token: slot.refresh_token })
-      if (error || !data.session) throw new Error('expirée')
-      writeSlots({ ...readSlots(), [r.key]: pack(data.session) })
+      const res = await fetch('/api/hub/ouvrir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: r.key, cle }) })
+      if (!res.ok) throw new Error(String(res.status))
+      const t = await res.json()
+      try { localStorage.removeItem('ping_forget_me_owner') } catch { /* ignore */ }
+      const sb = createClient()
+      await sb.auth.signOut({ scope: 'local' }) // ferme la session précédente (changement de vignette) avant d'installer la nouvelle
+      const { error } = await sb.auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token })
+      if (error) throw error
+      const { data: chk } = await sb.auth.getSession()
+      if (chk.session?.access_token !== t.access_token) throw new Error('session')
+      await new Promise(ok => setTimeout(ok, 250)) // laisse le navigateur écrire la session avant de changer de page
       window.location.href = r.dest
-    } catch {
-      const rest = { ...readSlots() }; delete rest[r.key]; writeSlots(rest); setSlots(rest); setBusy(null)
-      window.location.href = login(r.key, r.email) // session expirée : une nouvelle connexion, puis c'est de nouveau d'un toucher
+    } catch (e) {
+      setBusy(null)
+      setNote((e as Error)?.message === '401' ? 'Clé refusée : rouvrez votre lien privé du hub.' : 'Ouverture impossible, réessayez.')
     }
   }
-  function forgetAll() { try { localStorage.removeItem(STORE) } catch { /* ignore */ } setSlots({}); setNote('Accès retirés de cet appareil.') }
 
   async function copy() {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* copie impossible */ }
@@ -111,49 +87,33 @@ export default function Hub() {
   }
 
   return (
-    <main style={{ minHeight: '100vh', background: '#F3F6F5', fontFamily: 'Inter, sans-serif', color: '#123644' }}>
-      <div style={{ maxWidth: 520, margin: '0 auto', padding: '32px 20px calc(40px + env(safe-area-inset-bottom))' }}>
-        <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 30, margin: 0 }}>PING</h1>
-        <p style={{ fontSize: 16, color: '#4E6470', margin: '6px 0 28px' }}>Accès rapide</p>
+    <main style={{ minHeight: '100dvh', background: '#F3F6F5', fontFamily: 'Inter, sans-serif', color: '#123644' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto', padding: '20px 16px calc(20px + env(safe-area-inset-bottom))' }}>
+        <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 28, margin: '0 0 16px' }}>PING</h1>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           {ROLES.map(r => (
-            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy !== null} style={{ ...door, width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
-              <span style={round}><Pic d={ICON[r.key]} /></span>
-              <span style={{ flex: 1 }}>
-                <b style={{ display: 'block', fontSize: 18 }}>{r.label}</b>
-                <span style={{ fontSize: 15, color: '#4E6470' }}>
-                  {busy === r.key ? 'Ouverture…' : slots[r.key] ? 'Ouvert sur cet appareil' : 'Première fois : une connexion, puis d’un toucher'}
-                </span>
+            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy !== null} style={tile}>
+              <span style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(18,179,156,.12)', color: '#0B8374', display: 'grid', placeItems: 'center' }}>
+                <Svg d={ICON[r.key]} s={28} />
               </span>
+              <b style={{ fontSize: 16 }}>{busy === r.key ? '…' : r.label}</b>
             </button>
           ))}
         </div>
-        {note && <p role="status" style={{ fontSize: 16, fontWeight: 600, color: '#0B8374', margin: '20px 0 0' }}>{note}</p>}
-        {Object.keys(slots).length > 0 && (
-          <button type="button" onClick={forgetAll} style={{ ...pill, marginTop: 20, minHeight: 48, border: 'none', background: 'transparent', color: '#4E6470', fontWeight: 600, textDecoration: 'underline' }}>
-            Retirer les accès de cet appareil
-          </button>
-        )}
+        <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B8374', margin: note ? '12px 0 0' : 0, minHeight: note ? undefined : 0 }}>{note}</p>
 
-        <section style={{ marginTop: 36, padding: 24, borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
-          <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, margin: 0 }}>Inviter à tester PING</h2>
-          <p style={{ fontSize: 16, color: '#4E6470', margin: '8px 0 20px' }}>Faites scanner le code ou envoyez le lien.</p>
+        <section style={{ marginTop: 16, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
+          <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Inviter à tester PING</h2>
           {link && (
-            <div style={{ display: 'inline-block', padding: 14, background: '#fff', borderRadius: 14, border: '1px solid #E7EDEB' }}>
-              <QrCode data={link} size={220} />
+            <div style={{ display: 'inline-block', padding: 10, background: '#fff', borderRadius: 14, border: '1px solid #E7EDEB' }}>
+              <QrCode data={link} size={168} />
             </div>
           )}
-          <p style={{ fontSize: 16, fontWeight: 600, margin: '20px 0', wordBreak: 'break-all' }}>{link}</p>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button type="button" style={pill} onClick={copy}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON.copy}</svg>
-              {copied ? 'Lien copié' : 'Copier le lien'}
-            </button>
-            <button type="button" style={pill} onClick={share}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON.share}</svg>
-              Envoyer
-            </button>
+          <p style={{ fontSize: 15, fontWeight: 600, margin: '10px 0 12px', wordBreak: 'break-all' }}>{link}</p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" style={pill} onClick={copy}><Svg d={COPY} s={18} />{copied ? 'Copié' : 'Copier'}</button>
+            <button type="button" style={pill} onClick={share}><Svg d={SHARE} s={18} />Envoyer</button>
           </div>
         </section>
       </div>
