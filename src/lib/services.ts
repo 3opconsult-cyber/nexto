@@ -16,6 +16,7 @@ export interface ProviderNearby {
   bio: string
   lat: number
   lng: number
+  /** 'devis' : ancienne valeur possible en base, lue comme « prix à fixer ». */
   pricing_type: 'forfait' | 'horaire' | 'devis'
   hourly_rate_cents: number | null
   full_name: string | null
@@ -222,17 +223,20 @@ export async function openConversation(
 
   const { data: pro } = await supabase
     .from('provider_profiles')
-    .select('trade, base_price_cents, hourly_rate_cents, pricing_type, included_hours')
+    .select('*')
     .eq('id', proId).single()
   if (!pro) return { missionId: null, error: 'pro_not_found' }
+  // Prix par vêtement / au m² (colonne `price_unit`, migration 068) : le montant dépend de la quantité, pas de
+  // départ indicatif de la conversation ; la quantité se fixe à la réservation (ou dans la proposition de tarif du chat).
+  const unitPriced = pro.price_unit === 'vetement' || pro.price_unit === 'm2'
 
   // Prix indicatif de départ (le vrai se fixe dans le chat) ; base à 0 pour un pro horaire = pas de
   // prix, on prend alors son tarif horaire. Taux de commission : réglage courant (pas 5 %/11 % figés).
-  const subtotal = devis ? 0 : (pro.base_price_cents ?? 0) > 0 ? pro.base_price_cents : (pro.hourly_rate_cents ?? 0)
+  const subtotal = devis || unitPriced ? 0 : (pro.base_price_cents ?? 0) > 0 ? pro.base_price_cents : (pro.hourly_rate_cents ?? 0)
   const rates = await getRates()
   const buyerFee = Math.round(subtotal * rates.buyer)
   const sellerFee = Math.round(subtotal * rates.seller)
-  const hasOvertime = !devis && pro.pricing_type === 'forfait' && pro.included_hours != null && pro.hourly_rate_cents != null
+  const hasOvertime = !devis && !unitPriced && pro.pricing_type === 'forfait' && pro.included_hours != null && pro.hourly_rate_cents != null
 
   // description est NOT NULL en base (aucun defaut) : sans elle cet insert
   // echouait silencieusement a chaque "Contacter" depuis la carte/fiche pro —

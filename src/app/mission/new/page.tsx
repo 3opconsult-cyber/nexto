@@ -19,7 +19,7 @@ import { systemSender } from '@/lib/systemMessage'
 import { notifyOther } from '@/lib/notify'
 import { fetchPrestations, prestationName, prestationPhotoUrl, type Prestation } from '@/lib/prestations'
 import { openConversation } from '@/lib/services'
-import { pricingShort, pricingSummary } from '@/lib/servicePricing'
+import { PRICE_TO_SET_LABEL, UNIT_META, priceToSet, pricingShort, pricingSummary, quantityError, unitOf, unitSubtotalCents } from '@/lib/servicePricing'
 import { markFirstAction } from '@/lib/firstAction'
 import { bookingAvailable } from '@/lib/booking'
 import '../../aere.css'
@@ -70,7 +70,9 @@ function MissionForm() {
   // principal, provider_profiles). Le client choisit ici ; ?service= présélectionne depuis la fiche.
   const [catalog, setCatalog] = useState<Prestation[] | null>(null)
   const [selId, setSelId] = useState<string | null>(serviceParam)
-  const [devisBusy, setDevisBusy] = useState(false)
+  const [contactBusy, setContactBusy] = useState(false)
+  // Quantité saisie par le client pour un prix unitaire : nombre de vêtements (repassage) ou m² (vitres).
+  const [quantity, setQuantity] = useState('')
   // Étapes déjà connues (carte, profil) : repliées sur une ligne, « Modifier » les rouvre.
   const [openSvc, setOpenSvc] = useState(false)
   const [openWhen, setOpenWhen] = useState(false)
@@ -100,7 +102,7 @@ function MissionForm() {
   const [error, setError] = useState('')
   // Erreur rattachée à un champ (adresse, date, créneau, durée) : affichée à côté de lui, AVANT
   // d'ouvrir la fenêtre de paiement (audit ergonomie 18/11, amélioration 5).
-  const [fieldErr, setFieldErr] = useState<{ field: 'addr' | 'date' | 'slot' | 'hours'; msg: string } | null>(null)
+  const [fieldErr, setFieldErr] = useState<{ field: 'addr' | 'date' | 'slot' | 'hours' | 'qty'; msg: string } | null>(null)
   // « Payer en CESU préfinancé » : service éligible ET prestataire qui l'accepte (colonne de la migration 039 ;
   // absente = undefined = option masquée). Phase 1 : le client règle le pro avec ses titres, PING n'encaisse rien.
   const [payCesu, setPayCesu] = useState(false)
@@ -159,30 +161,34 @@ function MissionForm() {
   // Prestation demandée introuvable (masquée ou retirée entre-temps) : on le dit, plutôt que de
   // réserver en silence le métier principal à un autre prix.
   const missingService = !!selId && catalog !== null && !article
-  // Arrivée sans ?service= sur un métier principal « sur devis » : on présélectionne la première
-  // prestation à prix fixe s'il y en a une.
+  // Arrivée sans ?service= sur un métier principal sans prix (ancien « sur devis », « prix à fixer ») : on
+  // présélectionne la première prestation qui a un prix s'il y en a une.
   useEffect(() => {
     if (!pro || catalog === null || selId) return
     // Métier demandé depuis la carte : le métier principal du prestataire s'il correspond, sinon sa première prestation à prix fixe de ce métier.
     if (tradeParam && pro.trade !== tradeParam) {
-      const t = catalog.find(c => c.trade === tradeParam && c.pricing_type !== 'devis')
+      const t = catalog.find(c => c.trade === tradeParam && !priceToSet(c))
       if (t) { setSelId(t.id); return }
     }
-    if (pro.pricing_type === 'devis') {
-      const first = catalog.find(c => c.pricing_type !== 'devis')
+    if (priceToSet(pro)) {
+      const first = catalog.find(c => !priceToSet(c))
       if (first) setSelId(first.id)
     }
   }, [pro, catalog]) // eslint-disable-line react-hooks/exhaustive-deps
   const selected = options.find(o => o.id === (article ? article.id : null)) ?? null
-  const isDevis = !missingService && !!pricing && pricing.pricing_type === 'devis'
+  // Prestation sans prix exploitable (ancien « sur devis » conservé en base, ou prix jamais saisi) : état « prix à fixer », pas de réservation.
+  const toFix = !missingService && !!pricing && priceToSet(pricing)
+  // Prix unitaire (par vêtement, au m²) : le montant se calcule avec la quantité saisie.
+  const unit = pricing ? unitOf(pricing) : null
   const serviceTrade: string | null = (article?.trade as string | null) ?? pro?.trade ?? null
 
-  async function askQuote() {
+  // Prix pas encore fixé : le client peut écrire au prestataire (conversation ordinaire, sans réservation).
+  async function contactPro() {
     if (!pro || !selected) return
-    setDevisBusy(true); setError('')
-    const { missionId, error: e } = await openConversation(pro.id, { name: selected.name, trade: selected.trade })
-    setDevisBusy(false)
-    if (missionId) { router.push(`/mission/${missionId}/chat?devis=${encodeURIComponent(selected.name)}`); return }
+    setContactBusy(true); setError('')
+    const { missionId, error: e } = await openConversation(pro.id)
+    setContactBusy(false)
+    if (missionId) { router.push(`/mission/${missionId}/chat`); return }
     if (e === 'not_authenticated') { router.push(`/auth/login?next=${encodeURIComponent(`/pro/${pro.id}`)}`); return }
     if (e === 'own_profile') { setError('Vous ne pouvez pas réserver vos propres services.'); return }
     setError('La conversation n’a pas pu s’ouvrir. Réessayez dans un instant.')
@@ -201,8 +207,11 @@ function MissionForm() {
   // s'applique qu'au-dela des heures incluses — le client ne choisit pas entre
   // les deux, il n'y a qu'un seul prix de depart (le forfait).
   const hasOvertime = hasFlat && hasHourly && pricing?.included_hours != null
+  const qtyNum = Number(String(quantity).replace(',', '.'))
+  const qtyErr = unit ? quantityError(unit, qtyNum) : null
   const subtotalCents = pricing
-    ? (hasOvertime ? pricing.base_price_cents
+    ? (unit ? (qtyErr ? 0 : unitSubtotalCents(pricing.base_price_cents, qtyNum))
+      : hasOvertime ? pricing.base_price_cents
         : mode === 'horaire' ? Math.round((pricing.hourly_rate_cents || 0) * Number(estimatedHours || 0))
         : pricing.base_price_cents)
     : 0
@@ -217,12 +226,13 @@ function MissionForm() {
   // Contrôle complet du formulaire, sans rien envoyer : l'erreur va à côté du champ et l'écran y défile.
   function validate(): boolean {
     const chosenAddr = resolveAddress(profileAddress, addr)
-    const fe: { field: 'addr' | 'date' | 'slot' | 'hours'; msg: string } | null =
+    const fe: { field: 'addr' | 'date' | 'slot' | 'hours' | 'qty'; msg: string } | null =
       'error' in chosenAddr ? { field: 'addr', msg: chosenAddr.error as string }
         : needsSlot && !chosen ? { field: 'slot', msg: 'Choisissez un créneau.' }
           : !needsSlot && !wantedAt ? { field: 'date', msg: 'Indiquez la date et l\u2019heure souhaitées.' }
             : !needsSlot && new Date(wantedAt).getTime() < Date.now() ? { field: 'date', msg: 'Choisissez une date à venir.' }
-              : !(subtotalCents > 0) ? { field: 'hours', msg: 'Indiquez une durée estimée.' }
+              : unit && qtyErr ? { field: 'qty', msg: qtyErr }
+                : !(subtotalCents > 0) ? { field: 'hours', msg: 'Indiquez une durée estimée.' }
                 : null
     setFieldErr(fe)
     if (fe) {
@@ -294,12 +304,14 @@ function MissionForm() {
       p_lat: c.pos?.lat ?? null,
       p_lng: c.pos?.lng ?? null,
       p_payment_pref: payCesu && cesuOk ? 'cesu' : null,
+      // Prix unitaire : la base recalcule le montant (prix du prestataire x quantité) ; envoyé seulement dans ce cas.
+      ...(unit ? { p_quantity: qtyNum } : {}),
     })
     if (!bookErr && booked && (booked as any).transaction_id) {
       tx = { id: (booked as any).transaction_id as string }
       awaiting = (booked as any).booking_status === 'en_attente'
     } else if (bookErr && !missingRpc(bookErr)) {
-      // Refus explicite de la base (prestation masquée, sur devis, adresse…) : message en français.
+      // Refus explicite de la base (prestation masquée, prix à fixer, quantité, adresse…) : message en français.
       return { error: bookErr.message || 'Impossible de créer la réservation.' }
     } else {
       const { data: req, error: reqErr } = await supabase.from('requests').insert({
@@ -339,7 +351,8 @@ function MissionForm() {
     // Sans ça, le chat s'ouvrait totalement vide malgré un prix déjà validé
     // (règle suprême du tarif) — rien ne rappelait ce qui avait été réservé.
     const label = article ? prestationName(article) : (TRADES[pro.trade] || pro.trade)
-    const priceLabel = hasOvertime
+    const priceLabel = unit ? `${pricingShort(pricing)} × ${qtyNum} ${qtyNum > 1 ? UNIT_META[unit].plural : UNIT_META[unit].singular} = ${(subtotalCents / 100).toFixed(2).replace('.', ',')} €`
+      : hasOvertime
       ? `${(pricing.base_price_cents / 100).toFixed(0)} € (${pricing.included_hours} h incluse${pricing.included_hours > 1 ? 's' : ''}, puis ${(pricing.hourly_rate_cents / 100).toFixed(0)} €/h au-delà)`
       : mode === 'horaire' ? `${(pricing.hourly_rate_cents / 100).toFixed(0)} €/h`
         : `${(pricing.base_price_cents / 100).toFixed(0)} €`
@@ -384,7 +397,7 @@ function MissionForm() {
     if (!validate()) return
     const chosenAddr = resolveAddress(profileAddress, addr)
     if ('error' in chosenAddr) return
-    if (!pro || !mode || isDevis || missingService) return
+    if (!pro || !mode || toFix || missingService) return
     const items = buildPlan()
     if (!items.length) return
     setError(''); setResults(null)
@@ -477,13 +490,13 @@ function MissionForm() {
             Cette prestation n&apos;est plus proposée par ce prestataire.{options.length > 1 ? ' Choisissez-en une autre ci-dessous.' : ''}
           </div>
         )}
-        {svcFolded ? folded(`${svcLabel}${pricing ? ` · ${isDevis ? 'sur devis' : (pricingShort(pricing) ?? '')}` : ''}`, options.length > 1 ? () => setOpenSvc(true) : null, 'prestation') : (
+        {svcFolded ? folded(`${svcLabel}${pricing ? ` · ${toFix ? PRICE_TO_SET_LABEL.toLowerCase() : (pricingShort(pricing) ?? '')}` : ''}`, options.length > 1 ? () => setOpenSvc(true) : null, 'prestation') : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {options.map(o => {
               const on = !missingService && (o.id ?? null) === (article ? article.id : null)
               const photo = prestationPhotoUrl(o.photo_path)
               return (
-                <button key={o.id ?? 'primary'} type="button" aria-pressed={on} onClick={() => { setSelId(o.id); setError('') }}
+                <button key={o.id ?? 'primary'} type="button" aria-pressed={on} onClick={() => { setSelId(o.id); setError(''); setQuantity('') }}
                   style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', minHeight: 64, textAlign: 'left', padding: '14px 14px', borderRadius: 14, cursor: 'pointer', border: on ? '2px solid #12B39C' : '2px solid transparent', background: on ? 'rgba(18,179,156,.07)' : '#F6F9F8' }}>
                   {photo && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -494,24 +507,23 @@ function MissionForm() {
                     <span style={{ display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644' }}>{o.name}</span>
                     <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 2 }}>{pricingSummary(o.cols)}</span>
                   </span>
-                  <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(o.cols) ?? ''}</span>
+                  <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(o.cols) ?? PRICE_TO_SET_LABEL}</span>
                 </button>
               )
             })}
           </div>
         )}
 
-        {isDevis ? (
+        {toFix ? (
           <div style={{ marginTop: 16, marginBottom: 16 }}>
             <div style={{ padding: 18, borderRadius: 14, background: '#F6F9F8', fontSize: 16, color: '#123644', lineHeight: 1.6, marginBottom: 20 }}>
-              <b>Prestation sur devis.</b> Pas de prix à l&apos;avance : décrivez votre besoin dans la conversation,
-              le prestataire vous envoie un tarif que vous acceptez ou non. Rien n&apos;est réservé tant que vous
-              n&apos;avez pas accepté son tarif.
+              <b>Prix à fixer.</b> Ce prestataire n&apos;a pas encore indiqué son prix pour cette prestation, elle n&apos;est donc
+              pas réservable pour l&apos;instant. Vous pouvez lui écrire : rien n&apos;est réservé tant qu&apos;un prix n&apos;est pas accepté.
             </div>
             {error && <p style={{ color: '#B3402F', fontSize: 15, marginBottom: 12 }}>{error}</p>}
-            <button onClick={askQuote} disabled={devisBusy}
-              style={{ width: '100%', minHeight: 54, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 15, borderRadius: 16, opacity: devisBusy ? 0.7 : 1 }}>
-              {devisBusy ? 'Ouverture…' : 'Demander un devis'}
+            <button onClick={contactPro} disabled={contactBusy}
+              style={{ width: '100%', minHeight: 54, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 15, borderRadius: 16, opacity: contactBusy ? 0.7 : 1 }}>
+              {contactBusy ? 'Ouverture…' : 'Écrire au prestataire'}
             </button>
           </div>
         ) : (<>
@@ -597,6 +609,17 @@ function MissionForm() {
             Forfait de {EUR(pricing.base_price_cents)} incluant {pricing.included_hours} h. Au-delà,
             {' '}{EUR(pricing.hourly_rate_cents)}/h supplémentaire — ajusté automatiquement au scan de sortie selon la durée réelle.
           </div>
+        )}
+
+        {unit && (
+          <label id="mn-qty" style={{ display: 'block', marginBottom: 24 }}>
+            <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>{UNIT_META[unit].qtyLabel}</span>
+            <input type="number" inputMode={unit === 'vetement' ? 'numeric' : 'decimal'} value={quantity} min={UNIT_META[unit].min} max={UNIT_META[unit].max} step={UNIT_META[unit].step}
+              onChange={e => { setQuantity(e.target.value); if (fieldErr?.field === 'qty') setFieldErr(null) }}
+              style={{ display: 'block', width: '100%', minHeight: 52, marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '12px 16px', fontSize: 16, boxSizing: 'border-box' }} />
+            <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 6 }}>Prix du prestataire : {pricingShort(pricing)}. Le montant est calculé avec cette quantité et reste figé à la réservation.</span>
+            {fieldErr?.field === 'qty' && <span role="alert" style={{ display: 'block', color: '#B3402F', fontSize: 15, fontWeight: 600, marginTop: 6 }}>{fieldErr.msg}</span>}
+          </label>
         )}
 
         {mode === 'horaire' && !hasOvertime && (

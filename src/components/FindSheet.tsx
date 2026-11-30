@@ -25,7 +25,7 @@ const distLabel = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000
 export const priceOf = (p: ProviderNearby, trade: string | null) => {
   // Le prix de la fiche vaut pour le métier principal du prestataire ; pour un autre service, il est annoncé sur l'écran de réservation.
   if (trade && p.trade !== trade) return ''
-  if (p.pricing_type === 'devis') return 'Sur devis'
+  if (p.pricing_type === 'devis') return 'Prix à fixer'
   if (p.base_price_cents > 0) return `${Math.round(p.base_price_cents / 100)} €`
   if (p.hourly_rate_cents) return `${Math.round(p.hourly_rate_cents / 100)} €/h`
   return ''
@@ -230,7 +230,7 @@ export default function FindSheet({ open, onClose, services, pros, acts, newIds,
                 </div>
                 </div>
                 <div>
-                <button type="button" data-find-reserve style={{ ...bigBtn, marginTop: 20 }} onClick={() => reserve(best)}>{bestDevis ? 'Demander un devis' : `Réserver${bestPrice ? ` · ${bestPrice}` : ''}`}</button>
+                <button type="button" data-find-reserve style={{ ...bigBtn, marginTop: 20 }} onClick={() => reserve(best)}>{bestDevis ? 'Écrire au prestataire' : `Réserver${bestPrice ? ` · ${bestPrice}` : ''}`}</button>
                 {others.length > 0 && <button type="button" style={{ ...ghostBtn, marginTop: 12 }} onClick={() => setStep('list')}>Voir les autres ({others.length})</button>}
                 <button type="button" onClick={onDeposit} style={{ display: 'block', width: '100%', minHeight: 52, marginTop: 16, border: 0, background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' }}>Déposer une demande à la place</button>
                 </div>

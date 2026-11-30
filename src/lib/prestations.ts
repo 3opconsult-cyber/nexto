@@ -1,7 +1,7 @@
 // Prestations du catalogue d'un prestataire (table `services`, écran « Mes tarifs »).
 //
 // Demande Romain 18/11 : plusieurs prestations, chacune avec son métier, son nom, sa manière de
-// tarifer (forfait, forfait + heures incluses, à l'heure, sur devis), son prix, une description
+// tarifer (forfait, forfait + heures incluses, à l'heure, par vêtement, au m² pour les vitres), son prix, une description
 // courte, une photo facultative, et masquable.
 //
 // Colonnes `trade`, `photo_path`, `hidden` : migration 041 (supabase/migrations/041_prestations_photos.sql),
@@ -16,12 +16,15 @@ export const SERVICE_PHOTO_MAX_BYTES = 5 * 1024 * 1024
 
 const BASE_COLS = 'id, provider_id, name, description, pricing_type, base_price_cents, included_hours, hourly_rate_cents, price_cents, created_at'
 const EXT_COLS = `${BASE_COLS}, trade, photo_path, hidden`
+// Colonne `price_unit` (migration 068, prix par vêtement / au m²) : essayée en premier, retombe sur EXT_COLS si absente.
+const UNIT_COLS = `${EXT_COLS}, price_unit`
 
 export type Prestation = {
   id: string
   provider_id: string
   name: string
   description: string | null
+  /** 'devis' : ancienne valeur encore possible en base, lue comme « prix à fixer » (jamais proposée à la saisie). */
   pricing_type: 'forfait' | 'horaire' | 'devis'
   base_price_cents: number
   included_hours: number | null
@@ -31,6 +34,8 @@ export type Prestation = {
   trade: string | null
   photo_path: string | null
   hidden: boolean
+  /** Unité du prix de base : 'vetement' | 'm2' (migration 068) ; null = forfait, heure ou colonne absente. */
+  price_unit?: 'vetement' | 'm2' | null
 }
 
 function normalize(r: any): Prestation {
@@ -46,23 +51,29 @@ function normalize(r: any): Prestation {
 // Erreur PostgREST « colonne inconnue » (migration 041 absente) : 42703 côté Postgres, PGRST204 côté cache.
 const missingColumn = (e: any) => !!e && (e.code === '42703' || e.code === 'PGRST204' || /column .* does not exist|Could not find the/i.test(e.message || ''))
 
-/** `ext` : vrai si la migration 041 est en base (métier, photo et « masquée » enregistrables). */
+/** `ext` : vrai si la migration 041 est en base (métier, photo et « masquée » enregistrables) ; `unitCol` : vrai si la 068 l'est (prix par vêtement / au m²). */
 export async function fetchPrestations(
   supabase: any, providerId: string, opts: { visibleOnly?: boolean } = {},
-): Promise<{ rows: Prestation[]; ext: boolean; error: boolean }> {
+): Promise<{ rows: Prestation[]; ext: boolean; unitCol: boolean; error: boolean }> {
   let ext = true
-  let { data, error } = await supabase.from('services').select(EXT_COLS).eq('provider_id', providerId).order('created_at')
+  let unitCol = true
+  let { data, error } = await supabase.from('services').select(UNIT_COLS).eq('provider_id', providerId).order('created_at')
+  if (missingColumn(error)) {
+    unitCol = false
+    ;({ data, error } = await supabase.from('services').select(EXT_COLS).eq('provider_id', providerId).order('created_at'))
+  }
   if (missingColumn(error)) {
     ext = false
     ;({ data, error } = await supabase.from('services').select(BASE_COLS).eq('provider_id', providerId).order('created_at'))
   }
   let rows = ((data as any[]) ?? []).map(normalize)
   if (opts.visibleOnly) rows = rows.filter(r => !r.hidden)
-  return { rows, ext, error: !!error }
+  return { rows, ext, unitCol, error: !!error }
 }
 
 export async function fetchPrestation(supabase: any, id: string): Promise<Prestation | null> {
-  let { data, error } = await supabase.from('services').select(EXT_COLS).eq('id', id).maybeSingle()
+  let { data, error } = await supabase.from('services').select(UNIT_COLS).eq('id', id).maybeSingle()
+  if (missingColumn(error)) ({ data, error } = await supabase.from('services').select(EXT_COLS).eq('id', id).maybeSingle())
   if (missingColumn(error)) ({ data } = await supabase.from('services').select(BASE_COLS).eq('id', id).maybeSingle())
   return data ? normalize(data) : null
 }

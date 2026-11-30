@@ -12,6 +12,10 @@ export const TRADES: Record<string, string> = {
   // Présent en base chez certains prestataires (cf. CLAUDE.md « + vitres en base ») : libellé
   // nécessaire à l'affichage, mais pas proposé au choix tant que l'offre reste aux 3 services.
   vitres: 'Vitres',
+  // Ajoutés au catalogue le 29/11/2026 (décision Romain) : libellés seulement ici (affichage, historique) ;
+  // c'est la table `service_catalog` (migration 068) qui les propose au choix, jamais ce repli.
+  fin_chantier: 'Nettoyage fin de chantier',
+  remise_blanc: 'Remise en blanc',
 }
 
 // Services proposés au choix (inscription pro, demande client) : les 3 du lancement.
@@ -41,8 +45,10 @@ export function tradeOfServiceName(name: string | null | undefined): string | nu
 
 // Services éligibles au paiement en CESU préfinancé (décision Romain du 18/11/2026) : ménage,
 // repassage, vitres et nettoyage du domicile relèvent de « l'entretien de la maison » (services à la
-// personne). Un futur service hors domicile (fin de chantier, nettoyage de bureaux…) ne s'ajoute PAS
-// ici : l'option « Payer en CESU préfinancé » reste alors masquée. Phase 1 : le client gère lui-même
+// personne). Un service hors domicile (nettoyage de fin de chantier, remise en blanc, bureaux…) ne
+// s'ajoute PAS ici : l'option « Payer en CESU préfinancé » reste alors masquée. Le 29/11/2026, Romain a
+// demandé d'ajouter « Nettoyage fin de chantier » et « Remise en blanc » au catalogue : ils y sont
+// (non éligibles CESU), l'ancienne consigne « la fin de chantier ne s'ajoute pas » est levée. Phase 1 : le client gère lui-même
 // son crédit d'impôt, PING n'encaisse rien (voir docs/cesu-ce-qui-manque.md).
 const CESU_ELIGIBLE = ['menage', 'repassage', 'nettoyage', 'vitres']
 // Remplacé par l'attribut `cesu_eligible` du catalogue en base dès qu'il est chargé (src/lib/catalog.ts).

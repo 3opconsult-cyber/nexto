@@ -6,15 +6,17 @@ import { loadProDetail, openConversation, readProDetailCache, type ProDetail } f
 import { sessionUserId } from '@/lib/screenCache'
 import { createClient } from '@/lib/supabase/client'
 import { TRADES } from '@/lib/trades'
-import { pricingLabel, pricingShort } from '@/lib/servicePricing'
+import { PRICE_TO_SET_LABEL, priceToSet, pricingLabel, pricingShort, unitOf } from '@/lib/servicePricing'
 import ListingExtras from '@/components/ListingExtras'
 import { prestationName, prestationPhotoUrl, type Prestation } from '@/lib/prestations'
 import { Ic, Stars, r1 } from '@/components/PingIcons'
 import { legalFormLabel, VAT_FRANCHISE_MENTION } from '@/lib/proStatus'
 
-// Unité d'une prestation, comme la maquette (« Ménage · Forfait », « Par heure », « Sur devis »).
-function unitTxt(a: { pricing_type?: string | null; included_hours?: number | null; hourly_rate_cents?: number | null; base_price_cents?: number | null }) {
-  if (a.pricing_type === 'devis') return 'Sur devis'
+// Unité d'une prestation, comme la maquette (« Ménage · Forfait », « Par heure », « Par vêtement »).
+function unitTxt(a: { pricing_type?: string | null; included_hours?: number | null; hourly_rate_cents?: number | null; base_price_cents?: number | null; price_unit?: string | null }) {
+  if (a.pricing_type === 'devis') return PRICE_TO_SET_LABEL
+  const u = unitOf(a)
+  if (u) return u === 'vetement' ? 'Par vêtement' : 'Au m²'
   if ((a.base_price_cents ?? 0) > 0 && a.included_hours && a.hourly_rate_cents) return `Forfait ${String(a.included_hours).replace('.', ',')} h, puis à l’heure`
   if (a.pricing_type === 'horaire' || (!(a.base_price_cents ?? 0) && a.hourly_rate_cents)) return 'Par heure'
   return 'Forfait'
@@ -61,12 +63,11 @@ export default function ProDetailPage() {
     return () => { cancelled = true }
   }, [proId])
 
-  // `devis` : « Demander un devis » pour une prestation précise — la conversation s'ouvre avec la
-  // demande préremplie (le client l'envoie lui-même), le prestataire chiffre avec « + Proposer un tarif ».
-  async function contact(devis?: { name: string; trade?: string | null }) {
+  // Conversation ordinaire avec le prestataire (la proposition de tarif dans le chat reste telle quelle).
+  async function contact() {
     setActionErr('')
-    const { missionId, error } = await openConversation(proId, devis)
-    if (missionId) { router.push(`/mission/${missionId}/chat${devis ? `?devis=${encodeURIComponent(devis.name)}` : ''}`); return }
+    const { missionId, error } = await openConversation(proId)
+    if (missionId) { router.push(`/mission/${missionId}/chat`); return }
     // Sa propre fiche : on ne se contacte pas soi-même, on renvoie vers son espace pro.
     if (error === 'own_profile') { router.push('/pro/dashboard'); return }
     if (error === 'not_authenticated') { router.push(`/auth/login?next=${encodeURIComponent(`/pro/${proId}`)}`); return }
@@ -89,12 +90,12 @@ export default function ProDetailPage() {
   // "Réserver" doit passer par l'écran de choix forfait/horaire + récap de prix
   // (mission/new) qui fixe le prix au paramétrage initial (règle suprême du
   // tarif) et permet une vraie confirmation — pas juste ouvrir une conversation.
-  // Pour un pro (ou un article) "sur devis", il n'y a pas de prix à fixer :
+  // Un pro (ou un article) sans prix (ancien « sur devis » : « prix à fixer ») n'est pas réservable :
   // ça reste le chat. `serviceId` : réserver un article précis du catalogue
   // (services) plutôt que le métier principal (provider_profiles) — chaque
   // article a sa propre fiche de prix depuis la migration 008.
   function reserve(a?: { id: string | null; name: string; trade?: string | null; pricing_type?: string | null }) {
-    if (a ? a.pricing_type === 'devis' : (isDevis && !bookable)) { contact({ name: a?.name || articles[0].name, trade: a?.trade ?? pro.trade }); return }
+    if (a ? priceToSet(a as any) : !bookable) { contact(); return }
     router.push(`/mission/new?pro=${proId}${a?.id ? `&service=${a.id}` : ''}`)
   }
 
@@ -117,14 +118,13 @@ export default function ProDetailPage() {
   const initial = name.charAt(0).toUpperCase()
   const dist = pro.distance_m != null ? (pro.distance_m < 1000 ? `${Math.round(pro.distance_m)} m` : `${(pro.distance_m / 1000).toFixed(1).replace(".", ",")} km`) : null
   const ratingTxt = pro.rating > 0 ? `${pro.rating.toFixed(1)} (${pro.reviews_count} avis)` : 'Nouveau'
-  const isDevis = (pro as any).pricing_type === 'devis'
   const priceLabel = pricingShort(pro as any)
   // Le métier principal (pro.trade) n'est jamais dans `services` (services.slice(1)
   // à l'onboarding) — l'oublier ici faisait disparaître la première prestation de la
   // fiche dès qu'un pro en avait déclaré d'autres. Chaque article de `services` a
   // maintenant sa propre fiche de prix (migration 008) : réservable individuellement,
   // pas juste une étiquette décorative.
-  const articles: { id: string | null; name: string; trade: string | null; description: string | null; photo_path: string | null; pricing_type: any; base_price_cents: number; included_hours: number | null; hourly_rate_cents: number | null }[] = [
+  const articles: { id: string | null; name: string; trade: string | null; description: string | null; photo_path: string | null; pricing_type: any; base_price_cents: number; included_hours: number | null; hourly_rate_cents: number | null; price_unit?: string | null }[] = [
     {
       id: null as string | null,
       name: TRADES[pro.trade] || pro.trade,
@@ -136,11 +136,12 @@ export default function ProDetailPage() {
       base_price_cents: pro.base_price_cents,
       included_hours: (pro as any).included_hours,
       hourly_rate_cents: pro.hourly_rate_cents,
+      price_unit: (pro as any).price_unit ?? null,
     },
     ...extraServices.map(s => ({ ...s, name: prestationName(s) })),
   ]
-  // Au moins une prestation à prix fixe : « Réserver » mène au choix de la prestation (mission/new).
-  const bookable = articles.some(a => a.pricing_type !== 'devis')
+  // Au moins une prestation avec un prix : « Réserver » mène au choix de la prestation (mission/new).
+  const bookable = articles.some(a => !priceToSet(a as any))
   const photoOf = (path: string | null) => prestationPhotoUrl(path)
 
   // Statut et paiement (migration 039) : rien d'affiché pour une colonne absente.
@@ -199,8 +200,8 @@ export default function ProDetailPage() {
 
           <div className="mq-sect">Prestations</div>
           {articles.map(a => {
-            const devis = a.pricing_type === 'devis'
-            const px = devis ? 'Sur devis' : (pricingShort(a as any) || articlePriceLabel(a) || '')
+            const devis = priceToSet(a as any)
+            const px = devis ? PRICE_TO_SET_LABEL : (pricingShort(a as any) || articlePriceLabel(a) || '')
             const photo = photoOf(a.photo_path)
             return (
               <div key={a.id ?? 'primary'} className="mq-prest">
@@ -216,7 +217,7 @@ export default function ProDetailPage() {
                 </span>
                 <span className="px">
                   {px}
-                  {(articles.length > 1 || devis || !bookable) && <button type="button" onClick={() => reserve(a)}>{devis ? 'Demander un devis' : 'Réserver'}</button>}
+                  {(articles.length > 1 || devis || !bookable) && <button type="button" onClick={() => reserve(a)}>{devis ? 'Écrire au prestataire' : 'Réserver'}</button>}
                 </span>
               </div>
             )
@@ -271,7 +272,7 @@ export default function ProDetailPage() {
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="ping-btn ghost" style={{ flex: 1 }} onClick={() => contact()}>Contacter</button>
           <button className="ping-btn" style={{ flex: 1.4 }} onClick={() => reserve()}>
-            {!bookable ? 'Demander un devis' : articles.length > 1 ? 'Réserver une prestation' : `Réserver${priceLabel ? ` · ${priceLabel}` : ''}`}
+            {!bookable ? 'Écrire au prestataire' : articles.length > 1 ? 'Réserver une prestation' : `Réserver${priceLabel ? ` · ${priceLabel}` : ''}`}
           </button>
         </div>
       </div>

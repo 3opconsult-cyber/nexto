@@ -20,6 +20,8 @@ run reservation-etapes "node reservation-etapes.mjs"
 run facture-sections "node facture-sections.mjs"
 run prestataire-ecrans "node prestataire-ecrans.mjs"
 run carte-identite "node carte-identite.mjs"
+run tarifs-calcul "node ../tests/tarifs-unites/calcul.cjs"   # calcul par vêtement / m² (local, sans production)
+run tarifs-migration-068 "node ../tests/tarifs-unites/run.cjs"   # migration 068 + retour arrière sur PostgreSQL 16 jetable
 if [ "$HEURE" -lt 17 ]; then
   run hors-ligne "node hors-ligne.mjs"
   run parcours-A-B "node parcours.mjs"
