@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { addressUsable } from '@/lib/address'
 import { paymentsActive } from '@/lib/paymentsClient'
 import { systemSender } from '@/lib/systemMessage'
-import { readLastEta, saveLastEta, DEFAULT_ETA } from '@/lib/lastEta'
+import DepartureBar from '@/components/DepartureBar'
 import { EUR } from '@/lib/invoice-pdf'
 import { TRADES } from '@/lib/trades'
 import {
@@ -25,6 +25,7 @@ import ClientAbsentAction from '@/components/presence/ClientAbsentAction'
 import BookingCard from '@/components/BookingCard'
 import MissionActions from '@/components/MissionActions'
 import { bookingAccepted } from '@/lib/booking'
+import { incidentOpen, incidentDeadlineLabel } from '@/lib/incident'
 import '../../../aere.css'
 
 /**
@@ -34,7 +35,6 @@ import '../../../aere.css'
  * Avec la migration 038, chaque validation est vérifiée en base (preuve du client) ; sans elle, l'écran retombe
  * sur l'ancien fonctionnement (QR de la mission, scan direct).
  */
-const ETAS = [5, 10, 15, 20, 30, 45]
 const hhmm = (d?: string | null) => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null
 const rdvLabel = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
@@ -54,15 +54,13 @@ export default function MissionDuJour() {
   const [scanKey, setScanKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
-  const [eta, setEta] = useState(DEFAULT_ETA)
-  const [askEta, setAskEta] = useState(false)
   const [legacyCode, setLegacyCode] = useState<{ code: string; expires_at: string } | null>(null)
   const autoOpened = useRef(false)
 
   const load = useCallback(async () => {
     const supabase = createClient()
     const { data: t, error: loadError } = await supabase.from('transactions')
-      .select('*, requests(address, category, title)').eq('id', txId).maybeSingle()
+      .select('*, requests(address, category, title, lat, lng)').eq('id', txId).maybeSingle()
     // Coupure réseau : on garde l'écran et l'état local tels quels, la relecture suivante (5 s) réessaie.
     if (loadError) return
     if (!t) { setMissing(true); return }
@@ -164,19 +162,6 @@ export default function MissionDuJour() {
     setMsg({ kind: 'err', text: 'Scannez le QR affiché dans l’application du client.' }); setScanKey(k => k + 1)
   }
 
-  async function declareDeparture() {
-    if (!tx) return
-    setBusy(true); setMsg(null)
-    const supabase = createClient()
-    const { data, error } = await supabase.from('transactions')
-      .update({ en_route_at: new Date().toISOString(), eta_minutes: eta }).eq('id', tx.id).select().maybeSingle()
-    setBusy(false); setAskEta(false)
-    if (error || !data) { setMsg({ kind: 'err', text: error?.message?.includes('jour même') ? error.message : 'Départ non enregistré — vérifiez votre connexion et réessayez.' }); return }
-    saveLastEta(eta)
-    await supabase.from('messages').insert({ transaction_id: tx.id, ...(await systemSender(supabase)), body: `→ En route — arrivée estimée dans ${eta} min` })
-    load()
-  }
-
   if (missing) return (
     <Shell onBack={() => router.push('/agenda')} title="Mission">
       <p style={{ color: '#4E6470', fontSize: 13.5 }}>Mission introuvable pour ce compte.</p>
@@ -223,6 +208,7 @@ export default function MissionDuJour() {
   // Liens texte à 44 px de haut (Itinéraire, Comment ça marche, Noter le client…), audit ergonomie 19/11.
   const link: React.CSSProperties = { border: 'none', background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 16, textDecoration: 'underline', cursor: 'pointer', minHeight: 48, padding: '0 8px' }
   const block: React.CSSProperties = { marginTop: 20 }
+  const sec: React.CSSProperties = { width: '100%', minHeight: 52, borderRadius: 16, border: '1.5px solid #0B8374', background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer', padding: '10px 14px' }
 
   return (
     <Shell onBack={back} title="Mission du jour" onMessage={() => router.push(`/mission/${tx.id}/chat`)}>
@@ -268,23 +254,7 @@ export default function MissionDuJour() {
         <>
           {!tx.en_route_at && !tx.arrived_at && (
             <div style={block}>
-              {!askEta ? (
-                <button style={primary} onClick={() => { setEta(readLastEta(ETAS)); setAskEta(true) }}>Je pars</button>
-              ) : (
-                <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14 }}>
-                  <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, color: '#123644' }}>Dans combien de temps arrivez-vous ?</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                    {ETAS.map(m => (
-                      <button key={m} onClick={() => setEta(m)} aria-pressed={eta === m} style={{
-                        flex: '1 0 28%', minHeight: 44, padding: '11px 0', borderRadius: 12, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 14,
-                        background: eta === m ? '#12B39C' : '#F3F6F5', color: eta === m ? '#fff' : '#123644',
-                      }}>{m} min</button>
-                    ))}
-                  </div>
-                  <button style={{ ...primary, marginTop: 12 }} disabled={busy} onClick={declareDeparture}>{busy ? 'Envoi…' : `Prévenir le client — ${eta} min`}</button>
-                  <button style={{ ...link, display: 'block', margin: '8px auto 0' }} onClick={() => setAskEta(false)}>Annuler</button>
-                </div>
-              )}
+              <DepartureBar surface="jour" tx={tx} userId={uid} confirmed={!!tx.price_confirmed} onChange={() => load()} />
               <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 8 }}>
                 Le client voit votre heure d&apos;arrivée estimée.{' '}
                 {!v48 || presence === 'sur_place' ? 'La mission démarre au scan de son QR.'
@@ -371,10 +341,18 @@ export default function MissionDuJour() {
           {done && (
             <div style={block}>
               <Recap tx={tx} seller aProof={aProof} fProof={fProof} />
-              <button style={{ ...primary, marginTop: 12 }} onClick={() => router.push(`/mission/${tx.id}/facture`)}>Voir mes factures</button>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 18, marginTop: 10 }}>
-                <button style={link} onClick={() => router.push(`/mission/${tx.id}/chat`)}>Noter le client</button>
-                <button style={link} onClick={() => router.push('/pro/paiements')}>Commission à virer à PING</button>
+              {/* Fin de mission : tout ce qui reste à faire, au même endroit, un appui chacun. */}
+              <p style={{ fontSize: 15, fontWeight: 700, color: '#123644', margin: '20px 0 8px', fontFamily: 'Quicksand, sans-serif' }}>Ce qu&apos;il vous reste à faire</p>
+              <button style={primary} onClick={() => router.push(`/mission/${tx.id}/facture`)}>Voir ma facture</button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
+                {!payOn && <button style={sec} onClick={() => router.push('/pro/paiements')}>Suivre le virement du client</button>}
+                <button style={sec} onClick={() => router.push('/pro/paiements')}>Régler ma commission à PING</button>
+                <button style={sec} onClick={() => router.push(`/mission/${tx.id}/chat`)}>Noter le client</button>
+                {incidentOpen(tx) && (
+                  <button style={{ ...sec, borderColor: '#F2A93B', color: '#8a6520', background: '#FFF7ED' }} onClick={() => router.push(`/mission/${tx.id}/chat?signaler`)}>
+                    Un problème ? Signaler{incidentDeadlineLabel(tx) ? ` (${incidentDeadlineLabel(tx)})` : ''}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -547,6 +525,7 @@ function Recap({ tx, seller, aProof, fProof }: { tx: any; seller?: boolean; aPro
       {tx.duration_minutes != null && row('Durée sur place', durLabel(tx.duration_minutes))}
       {hourly && tx.base_forfait_cents != null && tx.included_hours != null && row('Tarif', `forfait ${EUR(tx.base_forfait_cents)} (${String(tx.included_hours).replace('.', ',')} h incluses), puis ${EUR(tx.hourly_rate_cents)}/h`)}
       {hourly && tx.base_forfait_cents == null && row('Tarif', `${EUR(tx.hourly_rate_cents)}/h, heure entamée due au-delà du seuil`)}
+      {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && row('Dont dépassement d’horaire', EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents)))}
       {row('Prestation', EUR(tx.subtotal_cents))}
       {seller ? (
         <>

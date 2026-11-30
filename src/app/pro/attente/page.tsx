@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { DOC_TYPES } from '@/lib/documents'
+import { useCatalog, docsForServices } from '@/lib/catalog'
+import { fetchProviderActivities } from '@/lib/services'
+import { Ic } from '@/components/PingIcons'
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'Reçu — en cours de traitement',
@@ -18,6 +21,8 @@ export default function ProAttente() {
   const [placed, setPlaced] = useState(true)
   const [particulier, setParticulier] = useState(false)
   const [docs, setDocs] = useState<Record<string, string>>({})
+  const catalog = useCatalog()
+  const [myTrades, setMyTrades] = useState<string[]>([])
 
   useEffect(() => {
     const supabase = createClient()
@@ -25,11 +30,12 @@ export default function ProAttente() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/auth/login'); return }
 
-      const { data: pp } = await supabase.from('provider_profiles').select('is_active, lat, lng, legal_status').eq('id', user.id).single()
+      const { data: pp } = await supabase.from('provider_profiles').select('is_active, lat, lng, legal_status, trade').eq('id', user.id).single()
       if (!pp) { router.push('/pro/onboarding'); return }
       setIsActive(pp.is_active)
       setParticulier(pp.legal_status === 'particulier')
       setPlaced(pp.lat != null && pp.lng != null)
+      fetchProviderActivities([{ id: user.id, trade: pp.trade || '' }]).then(a => setMyTrades(a[user.id] ?? []), () => {})
 
       const { data: documents } = await supabase.from('documents').select('kind, status').eq('owner_id', user.id)
       const map: Record<string, string> = {}
@@ -61,7 +67,7 @@ export default function ProAttente() {
             : "Votre annonce est en pause : remettez-la en ligne depuis Mon annonce pour apparaître sur la carte."}
       </p>
       {!placed && (
-        <button onClick={() => router.push('/pro/onboarding')}
+        <button onClick={() => router.push(`/pro/onboarding?etape=adresse&retour=${encodeURIComponent('/pro/attente')}`)}
           style={{ marginTop: -14, marginBottom: 24, background: 'none', border: 'none', color: '#12B39C', fontWeight: 700, fontSize: 13.5, textDecoration: 'underline', cursor: 'pointer' }}>
           Corriger mon adresse
         </button>
@@ -71,16 +77,20 @@ export default function ProAttente() {
         <div style={{ padding: 16, borderRadius: 16, textAlign: 'left', background: 'rgba(255,255,255,.08)' }}>
           <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.03em', color: 'rgba(255,255,255,.72)', marginBottom: 10 }}>Documents</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {DOC_TYPES.filter(d => !(particulier && d.key === 'kbis')).map(doc => {
+            {/* Mêmes pièces que le tunnel (/pro/onboarding/documents) : pièces de base, puis celles que le catalogue demande pour ses services. */}
+            {[
+              ...DOC_TYPES.filter(d => !(particulier && d.key === 'kbis')).map(d => ({ key: d.key, label: d.label })),
+              ...docsForServices(catalog, myTrades).map(a => ({ key: a.kind, label: a.label })),
+            ].filter((d, i, all) => all.findIndex(x => x.key === d.key && x.label === d.label) === i).map(doc => {
               const status = docs[doc.key]
               return (
                 <div key={doc.key} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{
-                    width: 18, height: 18, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11,
+                    width: 22, height: 22, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11,
                     background: status === 'valid' ? '#12B39C' : status ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.08)',
                     color: '#fff',
                   }}>
-                    {status === 'valid' ? '✓' : ''}
+                    {status === 'valid' ? <Ic name="check" size={13} /> : null}
                   </div>
                   <span style={{ fontSize: 13, fontWeight: 600, color: status ? '#fff' : 'rgba(255,255,255,.4)' }}>{doc.label}</span>
                   <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,.72)' }}>

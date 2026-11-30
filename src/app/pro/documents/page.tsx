@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/tracking'
 import NavDrawer from '@/components/NavDrawer'
 import RetourLink from '@/components/RetourLink'
+import { Ic } from '@/components/PingIcons'
 import Modal from '@/components/Modal'
 import ConfirmSheet from '@/components/ConfirmSheet'
 import DocCaptureSheet from '@/components/DocCaptureSheet'
@@ -76,7 +77,7 @@ function StatusLine({ label, ok, okText, missing }: { label: string; ok: boolean
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12, lineHeight: 1.45 }}>
       <span style={{ fontWeight: 700, color: '#123644', minWidth: 128 }}>{label}</span>
-      <span style={{ color: ok ? '#0B8374' : '#4E6470', fontWeight: ok ? 700 : 500 }}>{ok ? <>✓ {okText}</> : missing}</span>
+      <span style={{ color: ok ? '#0B8374' : '#4E6470', fontWeight: ok ? 700 : 500 }}>{ok ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Ic name="check" size={15} />{okText}</span> : missing}</span>
     </div>
   )
 }

@@ -22,12 +22,16 @@ import { ZONE_ATTEMPTS, geoMessage, isGeoFail, readPositionOnce } from '@/lib/po
  * absent) — c'est elle qui fait foi, pas ce compte à rebours. Scanner, « client absent » et fin de mission sont
  * sur l'écran « Mission du jour » (/mission/[id]/jour) ; les boutons « client absent » n'apparaissent qu'après
  * « Je pars » (audit 18/11 : l'ancienne voie « photo + GPS » validait l'arrivée sans le client, supprimée).
+ *
+ * Un seul « Je pars » côté prestataire (29/11/2026). `surface="chat"` : barre complète sous l'en-tête du chat.
+ * `surface="jour"` : seul le bouton « Je pars » (et sa fenêtre de durée) s'affiche sur « Mission du jour », qui
+ * porte déjà ses propres écrans pour la suite (scan, client absent, fin). Même écriture dans les deux cas.
  */
 const ETAS = [5, 10, 15, 20, 30, 45]
 
 export default function DepartureBar({
-  tx, userId, onChange, address, confirmed,
-}: { tx: any; userId: string; onChange: (t: any) => void; address?: string | null; confirmed?: boolean }) {
+  tx, userId, onChange, address, confirmed, surface = 'chat',
+}: { tx: any; userId: string; onChange: (t: any) => void; address?: string | null; confirmed?: boolean; surface?: 'chat' | 'jour' }) {
   const router = useRouter()
   const [ask, setAsk] = useState(false)
   const [depErr, setDepErr] = useState('')
@@ -122,7 +126,7 @@ export default function DepartureBar({
     </div>
   ) : address ? (
     <div style={{ marginTop: 10, background: 'rgba(255,255,255,.08)', borderRadius: 12, padding: '10px 12px' }}>
-      <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.72)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Adresse du rendez-vous</div>
+      <div style={{ fontSize: 15, color: 'rgba(255,255,255,.85)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>Adresse du rendez-vous</div>
       <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 3, color: '#fff' }}>{address}</div>
       {maps && <a href={maps} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, marginTop: 9, background: '#0B8374', color: '#fff', textDecoration: 'none', padding: '8px 14px', borderRadius: 999, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 12.5 }}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
@@ -131,28 +135,37 @@ export default function DepartureBar({
     </div>
   ) : null
 
+  const jour = surface === 'jour'
+  // Sur « Mission du jour », seul le départ du prestataire est proposé ici.
+  if (jour && !(isSeller && bookable && !tx.en_route_at)) return null
+
   // ---------- côté prestataire : annoncer le départ ----------
   if (isSeller && bookable && !tx.en_route_at) {
     return (
       <>
-        <div style={{ padding: '12px 16px', background: '#123644', color: '#fff' }}>
+        <div style={jour ? undefined : { padding: '12px 16px', background: '#123644', color: '#fff' }}>
           <button onClick={() => {
             // Dernière durée choisie présélectionnée (correction 5 du 19/11 ter), relevée si la distance l'exige.
             const v = readLastEta(ETAS)
             setEta(minPlausibleMin != null && v < minPlausibleMin ? (ETAS.find(x => x >= minPlausibleMin) ?? ETAS[ETAS.length - 1]) : v)
             setDepErr(''); setGpsMsg(''); setFromGps(false); setAsk(true)
-          }} style={{
-            width: '100%', minHeight: 48, border: 'none', borderRadius: 999, padding: '12px 0', cursor: 'pointer',
+          }} style={jour ? {
+            width: '100%', border: 'none', borderRadius: 16, padding: '16px 0', minHeight: 54, cursor: 'pointer',
+            background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17,
+          } : {
+            width: '100%', minHeight: 48, border: 'none', borderRadius: 999, padding: '11px 0', cursor: 'pointer',
             background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif',
             fontWeight: 700, fontSize: 15,
-          }}>Je pars maintenant</button>
-          <div style={{ fontSize: 15, color: 'rgba(255,255,255,.8)', textAlign: 'center', marginTop: 6 }}>
-            Le client verra votre heure d'arrivée estimée.
-          </div>
-          <AddressBlock />
-          <button onClick={() => router.push(`/mission/${tx.id}/jour`)} style={{ display: 'block', margin: '10px auto 0', minHeight: 48, padding: '0 12px', border: 'none', background: 'none', color: 'rgba(255,255,255,.9)', fontSize: 15, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
-            Ouvrir la mission du jour
-          </button>
+          }}>{jour ? 'Je pars' : 'Je pars maintenant'}</button>
+          {!jour && <>
+            <div style={{ fontSize: 15, color: 'rgba(255,255,255,.85)', textAlign: 'center', marginTop: 6 }}>
+              Le client verra votre heure d'arrivée estimée.
+            </div>
+            <AddressBlock />
+            <button onClick={() => router.push(`/mission/${tx.id}/jour`)} style={{ display: 'block', margin: '10px auto 0', minHeight: 48, padding: '0 12px', border: 'none', background: 'none', color: 'rgba(255,255,255,.9)', fontSize: 15, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+              Ouvrir la mission du jour
+            </button>
+          </>}
         </div>
 
         <Modal open={ask} onClose={() => setAsk(false)} title="Dans combien de temps arrivez-vous ?">

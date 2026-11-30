@@ -1,21 +1,17 @@
 "use client"
-import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/tracking'
-import { searchCompany, guessLegalStatus, CompanyMatch } from '@/lib/legalLookup'
 import { geocodeAddress } from '@/lib/geocode'
 import OnboardingStep from '@/components/OnboardingStep'
 import LocationAsk from '@/components/LocationAsk'
-import { TRADES, cesuEligible } from '@/lib/trades'
+import { TRADES } from '@/lib/trades'
 import { useCatalog, fetchCatalog, catalogView } from '@/lib/catalog'
-import { LEGAL_FORMS, type LegalForm, type VatStatus, VAT_FRANCHISE_MENTION, guessLegalForm, legalStatusFor, cleanVat, vatNumberValid, isMissingColumnError, VAT_RATES, PRO_STATUS_COLUMNS } from '@/lib/proStatus'
 import PricingEditor from '@/components/PricingEditor'
 import { CGV_VERSION } from '@/lib/cgv'
 import { type PricingDraft, draftFromColumns, emptyDraft, toColumns, validateDraft } from '@/lib/servicePricing'
 import { writeMode } from '@/lib/mode'
-
-type Status = 'particulier' | 'professionnel' | null
 
 // Numéro français : 10 chiffres commençant par 0, ou +33 / 0033 suivi de 9 chiffres (espaces, points, tirets tolérés).
 function cleanPhone(v: string) { return v.replace(/[\s.\-()]/g, '') }
@@ -25,14 +21,16 @@ function phoneValid(v: string) { return /^(0\d{9}|\+33\d{9}|0033\d{9})$/.test(cl
 // prestataire modifie un profil existant, qui se recharge depuis la base). Lié au compte (uid), repris à la
 // même étape ; « Plus tard » ou un retour par « Espace prestataire » ne perdent rien. Effacé à « Terminer ».
 const DRAFT_KEY = 'ping_pro_draft'
+// Trois écrans (bloc 3, 29/11/2026) : (1) service et tarif ; (2) adresse validée AVEC position + téléphone ;
+// (3) présentation + « Publier ». Le statut, l'entreprise, la TVA, le CESU et le SAP se complètent ensuite
+// dans « Mon statut » (/pro/statut). Un brouillon plus ancien (7 étapes) se relit : ses champs de statut sont ignorés.
+const STEPS = ['service', 'adresse', 'bio'] as const
+const OLD_STEP: Record<string, typeof STEPS[number]> = { service: 'service', tarif: 'service', statut: 'adresse', entreprise: 'adresse', forme: 'adresse', adresse: 'adresse', bio: 'bio' }
 type ProDraft = {
   v: 1; uid: string | null; stepKey: string
-  services: string[]; pricing: Record<string, PricingDraft>; status: Status
-  companyQuery: string; selectedCompany: CompanyMatch | null; manualEntry: boolean
-  siret: string; sapNumber: string; address: string; coords: { lat: number; lng: number } | null
-  phone: string; confirmedInfo: boolean; bio: string; website: string
-  // Ajoutés le 18/11/2026 (facultatifs : un brouillon plus ancien se relit sans eux).
-  legalForm?: LegalForm | null; vatStatus?: VatStatus | null; vatNumber?: string; acceptsCesu?: boolean
+  services: string[]; pricing: Record<string, PricingDraft>
+  address: string; coords: { lat: number; lng: number } | null
+  phone: string; confirmedInfo: boolean; bio: string
 }
 function readDraft(): ProDraft | null {
   try {
@@ -40,10 +38,27 @@ function readDraft(): ProDraft | null {
     return d && d.v === 1 && Array.isArray(d.services) ? d as ProDraft : null
   } catch { return null }
 }
-function stepsFor(status: Status) {
-  return status === 'professionnel'
-    ? ['service', 'tarif', 'statut', 'entreprise', 'forme', 'adresse', 'bio']
-    : ['service', 'tarif', 'statut', 'adresse', 'bio']
+
+const NAVY = '#123644', SLATE = '#4E6470', TEAL = '#0B8374', GREEN = '#12B39C'
+
+// Pictogrammes SVG des services (repli : étincelle). Aucun emoji.
+function ServicePic({ k, color }: { k: string; color: string }) {
+  const p = { width: 30, height: 30, viewBox: '0 0 24 24', fill: 'none', stroke: color, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
+  switch (k) {
+    case 'menage': return <svg {...p}><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-5h4v5" /></svg>
+    case 'repassage': return <svg {...p}><path d="M3 17c0-5 4-9 9-9h3c3 0 6 2 6 5v4H3z" /><path d="M3 20h18M9 13h4" /></svg>
+    case 'nettoyage': return <svg {...p}><path d="M9 3h5v4H9zM11 7v3M8 10h9l-1 11H9z" /><path d="M5 5l-2-1M5 8H3" /></svg>
+    case 'vitres': return <svg {...p}><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M12 3v18M4 12h16" /></svg>
+    default: return <svg {...p}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>
+  }
+}
+
+function Check({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden style={{ width: 24, height: 24, borderRadius: '50%', flex: '0 0 auto', display: 'grid', placeItems: 'center', background: on ? GREEN : '#fff', border: on ? `2px solid ${GREEN}` : '2px solid #CBD7D4' }}>
+      {on && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}
+    </span>
+  )
 }
 
 export default function ProOnboarding() {
@@ -56,64 +71,42 @@ export default function ProOnboarding() {
   // Un tarif par service (ménage, repassage, nettoyage) : chacun son mode et ses prix.
   const [pricing, setPricing] = useState<Record<string, PricingDraft>>({})
   const [showPricingErrors, setShowPricingErrors] = useState(false)
-  const [status, setStatus] = useState<Status>(null)
-  const [companyQuery, setCompanyQuery] = useState('')
-  const [companyResults, setCompanyResults] = useState<CompanyMatch[]>([])
-  const [selectedCompany, setSelectedCompany] = useState<CompanyMatch | null>(null)
-  const [manualEntry, setManualEntry] = useState(false)
-  const [siret, setSiret] = useState('')
-  const [sapNumber, setSapNumber] = useState('')
-  // Statut juridique et fiscal (18/11/2026, migration 039) : forme juridique, TVA, CESU préfinancé.
-  const [legalForm, setLegalForm] = useState<LegalForm | null>(null)
-  const [vatStatus, setVatStatus] = useState<VatStatus | null>(null)
-  const [vatNumber, setVatNumber] = useState('')
-  const [vatRate, setVatRate] = useState<number | null>(null)
-  const [vatTouched, setVatTouched] = useState(false)
-  const [acceptsCesu, setAcceptsCesu] = useState(false)
   const [address, setAddress] = useState('')
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null)
   const [geocoding, setGeocoding] = useState(false)
   const [geocodeError, setGeocodeError] = useState('')
   const [phone, setPhone] = useState('')
   const [phoneTouched, setPhoneTouched] = useState(false)
-  const [prefilled, setPrefilled] = useState(false)   // infos reprises du compte : a confirmer
+  const [prefilled, setPrefilled] = useState(false)   // infos reprises du compte : à confirmer
   const [confirmedInfo, setConfirmedInfo] = useState(false)
   const [bio, setBio] = useState('')
-  const [website, setWebsite] = useState('')
-  // CGV prestataires + contrat de commission : case obligatoire à la dernière étape (déjà cochée si la
+  // CGV prestataires + contrat de commission : case obligatoire au dernier écran (déjà cochée si la
   // version en vigueur a été acceptée, la date d'origine est alors conservée).
   const [cgvOk, setCgvOk] = useState(false)
   const [cgvAlready, setCgvAlready] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  // Profil déjà existant (« Modifier ») : on garde la visibilité, le statut et l'entreprise déjà
-  // renseignés, et on ne recrée pas les services déjà présents.
-  const [existing, setExisting] = useState<{ isActive: boolean; legalStatus: string | null; hasCompany: boolean; serviceIds: Record<string, string> } | null>(null)
+  // Profil déjà existant (« Modifier ») : on garde la visibilité et le statut déjà renseignés (jamais
+  // réécrits ici : ils se modifient dans « Mon statut »), et on ne recrée pas les services déjà présents.
+  const [existing, setExisting] = useState<{ isActive: boolean; serviceIds: Record<string, string> } | null>(null)
 
   // Brouillon actif (création d'activité, compte connu) : sauvegarde à chaque saisie.
   const [draftOn, setDraftOn] = useState(false)
   const uidRef = useRef<string | null>(null)
+  const backTo = useRef<string | null>(null)
 
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const visibleSteps = useMemo(() => stepsFor(status), [status])
   const [stepIndex, setStepIndex] = useState(0)
-  const stepKey = visibleSteps[stepIndex]
+  const stepKey = STEPS[stepIndex]
 
+  // Pré-remplissage si un profil existe déjà : « Modifier mes informations » doit éditer les vraies valeurs.
   useEffect(() => {
-    if (companyQuery.trim().length < 2 || selectedCompany) { setCompanyResults([]); return }
-    if (searchTimer.current) clearTimeout(searchTimer.current)
-    searchTimer.current = setTimeout(async () => {
-      const results = await searchCompany(companyQuery)
-      setCompanyResults(results)
-    }, 400)
-    return () => { if (searchTimer.current) clearTimeout(searchTimer.current) }
-  }, [companyQuery, selectedCompany])
-
-  // Pré-remplissage si un profil existe déjà : "Modifier mes informations" doit
-  // éditer les vraies valeurs, pas repartir d'un formulaire vide qui écraserait
-  // ce qui a déjà été renseigné (SIRET, tarif, bio...) au moment de valider.
-  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search)
+      // Ancien lien vers le statut : l'écran « Mon statut » a sa propre page.
+      if (q.get('etape') === 'statut') { router.replace('/pro/statut' + (q.get('retour') ? `?retour=${encodeURIComponent(q.get('retour')!)}` : '')); return }
+      const r = q.get('retour')
+      if (r && r.startsWith('/') && !r.startsWith('//')) backTo.current = r
+    } catch { }
     const supabase = createClient()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
@@ -140,22 +133,9 @@ export default function ProOnboarding() {
           drafts[pp.trade] = pp.pricing_type === 'devis' ? emptyDraft() : draftFromColumns(pp)
         }
         setPricing(drafts)
-        setExisting({ isActive: pp.is_active !== false, legalStatus: pp.legal_status ?? null, hasCompany: !!(pp.company_name || pp.siret), serviceIds })
-        setStatus(pp.legal_status === 'particulier' ? 'particulier' : 'professionnel')
-        setSiret(pp.siret || '')
-        setSapNumber(pp.sap_number || '')
-        // Colonnes de la migration 039 : absentes (undefined) tant qu'elle n'est pas appliquée.
-        if (pp.legal_form) setLegalForm(pp.legal_form)
-        else if (pp.legal_status === 'auto_entrepreneur') setLegalForm('micro')
-        else if (['eurl', 'sasu', 'sarl'].includes(pp.legal_status)) setLegalForm(pp.legal_status)
-        if (pp.vat_status) setVatStatus(pp.vat_status)
-        if (pp.vat_number) setVatNumber(pp.vat_number)
-        if (pp.vat_rate != null) setVatRate(Number(pp.vat_rate))
-        if (pp.accepts_cesu_prefinance) setAcceptsCesu(true)
-        if (pp.company_name) setCompanyQuery(pp.company_name)
+        setExisting({ isActive: pp.is_active !== false, serviceIds })
         if (pp.lat != null && pp.lng != null) setCoords({ lat: pp.lat, lng: pp.lng })
         setBio(pp.bio || '')
-        setWebsite(pp.website || '')
         if (pp.cgv_version === CGV_VERSION) { setCgvOk(true); setCgvAlready(true) }
       }
       const { data: prof } = await supabase.from('profiles').select('address, phone_enc').eq('id', user.id).single()
@@ -170,40 +150,25 @@ export default function ProOnboarding() {
       if (d && (d.uid === null || d.uid === user.id)) {
         setServices(d.services)
         setPricing(d.pricing || {})
-        setStatus(d.status ?? null)
-        setCompanyQuery(d.companyQuery || '')
-        setSelectedCompany(d.selectedCompany ?? null)
-        setManualEntry(!!d.manualEntry)
-        setSiret(d.siret || '')
-        setSapNumber(d.sapNumber || '')
-        setLegalForm(d.legalForm ?? null)
-        setVatStatus(d.vatStatus ?? null)
-        setVatNumber(d.vatNumber || '')
-        setAcceptsCesu(!!d.acceptsCesu)
         if (d.address) setAddress(d.address)
         if (d.coords) setCoords(d.coords)
         if (d.phone) setPhone(d.phone)
         setConfirmedInfo(!!d.confirmedInfo)
         setBio(d.bio || '')
-        setWebsite(d.website || '')
-        const i = stepsFor(d.status ?? null).indexOf(d.stepKey)
-        // Une étape n'est reprise que si les précédentes sont remplies (au moins un service choisi).
+        const i = STEPS.indexOf(OLD_STEP[d.stepKey])
+        // Un écran n'est repris que si les précédents sont remplis (au moins un service choisi).
         if (i > 0 && d.services.length > 0) setStepIndex(i)
       }
       uidRef.current = user.id
       setDraftOn(true)
     })
-  }, [])
+  }, [router])
 
   useEffect(() => {
     if (!draftOn) return
-    const d: ProDraft = {
-      v: 1, uid: uidRef.current, stepKey, services, pricing, status, companyQuery, selectedCompany, manualEntry,
-      siret, sapNumber, address, coords, phone, confirmedInfo, bio, website,
-      legalForm, vatStatus, vatNumber, acceptsCesu,
-    }
+    const d: ProDraft = { v: 1, uid: uidRef.current, stepKey, services, pricing, address, coords, phone, confirmedInfo, bio }
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)) } catch { }
-  }, [draftOn, stepKey, services, pricing, status, companyQuery, selectedCompany, manualEntry, siret, sapNumber, address, coords, phone, confirmedInfo, bio, website, legalForm, vatStatus, vatNumber, acceptsCesu])
+  }, [draftOn, stepKey, services, pricing, address, coords, phone, confirmedInfo, bio])
 
   // « Plus tard » : retour à l'espace particulier, le brouillon reste (repris par « Devenir prestataire »).
   function later() {
@@ -212,20 +177,7 @@ export default function ProOnboarding() {
   }
   const laterProps = draftOn ? { onLater: later, laterNote: 'Brouillon enregistré' } : {}
 
-  function pickCompany(c: CompanyMatch) {
-    setSelectedCompany(c)
-    setCompanyQuery(c.name)
-    setCompanyResults([])
-    setSiret(c.siret)
-    if (c.address) setAddress([c.address, c.postalCode, c.city].filter(Boolean).join(', '))
-    if (c.lat != null && c.lng != null) setCoords({ lat: c.lat, lng: c.lng })
-    const g = guessLegalForm(c.natureJuridique)
-    if (g) setLegalForm(g)
-  }
-
-  // Repli quand la geolocalisation echoue/est refusee (poste fixe, permission
-  // bloquee) : sans ca, cette etape n'avait aucune issue de secours et
-  // bloquait la simulation pour un testeur qui refuse l'autorisation navigateur.
+  // Repli quand la géolocalisation échoue ou est refusée (poste fixe, permission bloquée).
   async function searchAddress() {
     if (!address.trim()) return
     setGeocoding(true)
@@ -233,14 +185,15 @@ export default function ProOnboarding() {
     const result = await geocodeAddress(address)
     setGeocoding(false)
     if (result) setCoords(result)
-    else setGeocodeError("Adresse introuvable — précisez-la (numéro, rue, ville) ou réessayez. Vous pouvez aussi continuer sans position exacte : vous pourrez la corriger plus tard.")
+    else setGeocodeError("Adresse introuvable : précisez-la (numéro, rue, ville) ou réessayez. Une adresse reconnue est nécessaire pour apparaître au bon endroit sur la carte.")
   }
 
-  function next() { setError(''); setStepIndex(i => Math.min(i + 1, visibleSteps.length - 1)) }
+  function next() { setError(''); setStepIndex(i => Math.min(i + 1, STEPS.length - 1)) }
   function back() { setError(''); setStepIndex(i => Math.max(i - 1, 0)) }
 
   async function finish() {
-    if (!cgvOk) { setError('Cochez l’acceptation des CGV prestataires et du contrat de commission pour terminer.'); return }
+    if (!cgvOk) { setError('Cochez l’acceptation des CGV prestataires et du contrat de commission pour publier.'); return }
+    if (!coords) { setError('Une adresse validée avec position est nécessaire : revenez à l’écran précédent.'); return }
     setLoading(true); setError('')
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
@@ -256,27 +209,7 @@ export default function ProOnboarding() {
     }
 
     const primaryCols = toColumns(pricing[services[0]] ?? emptyDraft())
-    const legalStatus = status === 'particulier'
-      ? 'particulier'
-      : legalStatusFor(legalForm, selectedCompany ? guessLegalStatus(selectedCompany.natureJuridique)
-        : (existing?.legalStatus && existing.legalStatus !== 'particulier' ? existing.legalStatus : 'auto_entrepreneur'))
-    const isPro = status === 'professionnel'
-    const offersCesu = services.some(cesuEligible)
-    // Champs de la migration 039 : envoyés, puis retirés si la base ne les connaît pas encore.
-    const statusCols: Record<string, any> = {
-      legal_form: isPro ? legalForm : null,
-      vat_status: isPro ? vatStatus : null,
-      vat_number: isPro && vatStatus === 'assujetti' && vatNumber.trim() ? cleanVat(vatNumber) : null,
-      vat_rate: isPro && vatStatus === 'assujetti' ? vatRate : null,
-      accepts_cesu_prefinance: isPro && offersCesu && acceptsCesu,
-    }
-
-    // Adresse saisie sans position : on la géolocalise ici, sinon le profil n'apparaît pas sur la carte.
-    let position = coords
-    if (!position && address.trim()) {
-      position = await geocodeAddress(address)
-      if (position) setCoords(position)
-    }
+    const position = coords
 
     const { error: profileErr } = await supabase.from('profiles').update({
       phone_enc: phone.trim() ? cleanPhone(phone) : null,
@@ -285,6 +218,8 @@ export default function ProOnboarding() {
     }).eq('id', user.id)
     if (profileErr) { setError("L'enregistrement de vos coordonnées a échoué. Vérifiez votre connexion et réessayez."); setLoading(false); return }
 
+    // Statut juridique, SIRET, entreprise, TVA, CESU, SAP et site : jamais écrits ici (« Mon statut »).
+    // À la création : particulier par défaut ; en modification : colonnes non envoyées, donc conservées.
     const baseRow = {
       id: user.id,
       trade: services[0],
@@ -293,25 +228,15 @@ export default function ProOnboarding() {
       hourly_rate_cents: primaryCols.hourly_rate_cents,
       included_hours: primaryCols.included_hours,
       bio,
-      website: website.trim() || null,
       ...(cgvAlready ? {} : { cgv_accepted_at: new Date().toISOString(), cgv_version: CGV_VERSION }),
       // Première inscription : visible tout de suite. Modification : on garde le choix du prestataire.
       is_active: existing ? existing.isActive : true,
-      legal_status: legalStatus,
-      siret: status === 'professionnel' ? (siret || null) : null,
-      sap_number: status === 'professionnel' ? (sapNumber.trim() || null) : null,
-      company_name: status === 'professionnel' ? (selectedCompany?.name || companyQuery || null) : null,
-      lat: position?.lat ?? null,
-      lng: position?.lng ?? null,
-      location: position ? `SRID=4326;POINT(${position.lng} ${position.lat})` : null,
+      ...(existing ? {} : { legal_status: 'particulier' }),
+      lat: position.lat,
+      lng: position.lng,
+      location: `SRID=4326;POINT(${position.lng} ${position.lat})`,
     }
-    let { error: dbError } = await supabase.from('provider_profiles').upsert({ ...baseRow, ...statusCols })
-    if (dbError && isMissingColumnError(dbError)) {
-      // Migration 039 pas encore appliquée : on enregistre le profil sans le statut détaillé.
-      const row: Record<string, any> = { ...baseRow, ...statusCols }
-      for (const c of PRO_STATUS_COLUMNS) delete row[c]
-      ;({ error: dbError } = await supabase.from('provider_profiles').upsert(row))
-    }
+    const { error: dbError } = await supabase.from('provider_profiles').upsert(baseRow)
     if (dbError) { setError("L'enregistrement de votre profil a échoué. Vérifiez votre connexion et réessayez."); setLoading(false); return }
 
     // Services supplémentaires : chacun son propre tarif, une ligne par service dans « Mes tarifs ».
@@ -327,201 +252,54 @@ export default function ProOnboarding() {
 
     try { localStorage.removeItem(DRAFT_KEY) } catch { }
     setDraftOn(false)
-    trackEvent('pro_onboarding_completed', { services, pricing: services.map(k => pricing[k]?.mode), status })
-    router.push('/pro/onboarding/documents')
+    trackEvent('pro_onboarding_completed', { services, pricing: services.map(k => pricing[k]?.mode), screens: STEPS.length })
+    router.push(existing && backTo.current ? backTo.current : '/pro/onboarding/documents')
   }
 
   const inputStyle: React.CSSProperties = {
     display: 'block', width: '100%', border: '1px solid #DCE5E3', borderRadius: 12,
-    padding: '13px 14px', fontSize: 15, fontFamily: 'inherit', color: '#123644',
+    padding: '14px 14px', fontSize: 16, fontFamily: 'inherit', color: NAVY, minHeight: 48,
   }
-  const bigChoiceStyle = (active: boolean): React.CSSProperties => ({
-    width: '100%', textAlign: 'left', padding: '16px 16px', borderRadius: 14, marginBottom: 10,
-    border: active ? '2px solid #12B39C' : '2px solid #E7EDEB',
-    background: active ? 'rgba(18,179,156,.06)' : '#fff',
-    fontSize: 15, fontWeight: 700, color: '#123644',
-  })
+  const labelStyle: React.CSSProperties = { fontSize: 15, color: SLATE, fontWeight: 600 }
+  const noteStyle: React.CSSProperties = { display: 'block', fontSize: 14, color: SLATE, marginTop: 5, lineHeight: 1.45 }
 
   if (stepKey === 'service') {
-    return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
-        title="Quel service proposez-vous ?"
-        subtitle="Vous pourrez en ajouter d'autres plus tard."
-        onCta={next} ctaDisabled={services.length === 0}>
-        {SERVICES.map(s => (
-          <button key={s.key} onClick={() => setServices(x => x.includes(s.key) ? x.filter(v => v !== s.key) : [...x, s.key])}
-            style={bigChoiceStyle(services.includes(s.key))}>
-            {s.label}
-          </button>
-        ))}
-      </OnboardingStep>
-    )
-  }
-
-  if (stepKey === 'tarif') {
     const draftFor = (k: string) => pricing[k] ?? emptyDraft()
-    const allValid = services.every(k => !validateDraft(draftFor(k)))
+    const allValid = services.length > 0 && services.every(k => !validateDraft(draftFor(k)))
+    const toggle = (k: string) => setServices(x => x.includes(k) ? x.filter(v => v !== k) : [...x, k])
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
-        title={services.length > 1 ? 'Vos tarifs' : 'Votre tarif'}
-        subtitle={services.length > 1 ? 'Un prix pour chaque service : forfait, à l’heure, ou forfait avec heures supplémentaires.' : 'Forfait, à l’heure, ou forfait avec heures supplémentaires.'}
-        onBack={back}
-        onCta={() => { if (allValid) { setShowPricingErrors(false); next() } else setShowPricingErrors(true) }}>
+      <OnboardingStep step={stepIndex} total={STEPS.length} {...laterProps}
+        title="Votre service et votre prix"
+        subtitle="Touchez un service, puis fixez votre prix. Vous pourrez le modifier plus tard."
+        onCta={() => { if (allValid) { setShowPricingErrors(false); next() } else setShowPricingErrors(true) }}
+        ctaDisabled={services.length === 0}>
+        <div role="group" aria-label="Services proposés" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+          {SERVICES.map(s => {
+            const on = services.includes(s.key)
+            return (
+              <button key={s.key} type="button" onClick={() => toggle(s.key)} aria-pressed={on}
+                style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '18px 10px 14px', minHeight: 112, borderRadius: 16, cursor: 'pointer', fontFamily: 'inherit',
+                  border: on ? `2px solid ${GREEN}` : '2px solid #E7EDEB', background: on ? 'rgba(18,179,156,.06)' : '#fff', color: NAVY }}>
+                <span aria-hidden style={{ width: 52, height: 52, borderRadius: 14, background: on ? 'rgba(18,179,156,.14)' : '#F3F6F5', display: 'grid', placeItems: 'center' }}><ServicePic k={s.key} color={on ? TEAL : SLATE} /></span>
+                <b style={{ fontSize: 16, fontFamily: 'Quicksand, sans-serif' }}>{s.label}</b>
+                <span style={{ position: 'absolute', top: 10, right: 10 }}><Check on={on} /></span>
+              </button>
+            )
+          })}
+        </div>
         {services.map(k => (
-          <div key={k} style={{ border: '1px solid #E7EDEB', borderRadius: 16, padding: 14, marginBottom: 12, background: '#fff' }}>
-            <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644', marginBottom: 10 }}>{TRADES[k] || k}</div>
+          <div key={k} style={{ border: '1px solid #E7EDEB', borderRadius: 16, padding: 14, marginTop: 14, background: '#fff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <ServicePic k={k} color={TEAL} />
+              <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: NAVY }}>Prix · {TRADES[k] || k}</span>
+            </div>
             <PricingEditor value={draftFor(k)} showError={showPricingErrors}
               allowedModes={catalog.get(k)?.pricing_modes}
               onChange={d => setPricing(p => ({ ...p, [k]: d }))} />
           </div>
         ))}
-        {SERVICES.some(t => !services.includes(t.key)) && (
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#4E6470', marginBottom: 8 }}>Ajouter une prestation</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {SERVICES.filter(t => !services.includes(t.key)).map(t => (
-                <button key={t.key} type="button" onClick={() => setServices(sv => sv.includes(t.key) ? sv : [...sv, t.key])}
-                  style={{ border: '1.5px dashed #12B39C', background: '#fff', color: '#0B8374', borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-                  + {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {services.length > 1 && (
-          <button type="button" onClick={() => setServices(sv => sv.slice(0, -1))}
-            style={{ background: 'none', border: 'none', color: '#4E6470', fontSize: 12.5, fontWeight: 600, textDecoration: 'underline', cursor: 'pointer', marginBottom: 10 }}>
-            Retirer la dernière prestation
-          </button>
-        )}
         {showPricingErrors && !allValid && (
-          <p style={{ color: 'var(--danger, #B3402F)', fontSize: 12.5, fontWeight: 600 }}>Complétez le tarif de chaque service pour continuer.</p>
-        )}
-      </OnboardingStep>
-    )
-  }
-
-  if (stepKey === 'statut') {
-    return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
-        title="Vous êtes…"
-        onBack={back} onCta={next} ctaDisabled={!status}>
-        <button onClick={() => setStatus('particulier')} style={bigChoiceStyle(status === 'particulier')}>
-          Un particulier
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Voisin, étudiant… pas de structure déclarée</div>
-        </button>
-        <button onClick={() => setStatus('professionnel')} style={bigChoiceStyle(status === 'professionnel')}>
-          Un professionnel
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Auto-entrepreneur, société…</div>
-        </button>
-      </OnboardingStep>
-    )
-  }
-
-  if (stepKey === 'entreprise') {
-    return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
-        title="Votre entreprise"
-        subtitle="Tapez son nom, on retrouve le SIRET et l'adresse pour vous."
-        onBack={back} onCta={next} ctaDisabled={!manualEntry && !selectedCompany && !existing?.hasCompany}>
-        <input
-          value={companyQuery}
-          onChange={e => { setCompanyQuery(e.target.value); setSelectedCompany(null) }}
-          style={inputStyle}
-        />
-        {companyResults.length > 0 && (
-          <div style={{ marginTop: 8, border: '1px solid #E7EDEB', borderRadius: 12, overflow: 'hidden' }}>
-            {companyResults.map(c => (
-              <button key={c.siret || c.siren} onClick={() => pickCompany(c)}
-                style={{ display: 'block', width: '100%', textAlign: 'left', padding: '11px 14px', border: 'none', borderBottom: '1px solid #F3F6F5', background: '#fff' }}>
-                <div style={{ fontWeight: 700, fontSize: 13.5, color: '#123644' }}>{c.name}</div>
-                <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 2 }}>{[c.address, c.postalCode, c.city].filter(Boolean).join(', ') || 'Adresse non communiquée'}</div>
-              </button>
-            ))}
-          </div>
-        )}
-        {selectedCompany && (
-          <div style={{ marginTop: 12, padding: 12, borderRadius: 12, background: 'rgba(18,179,156,.08)', fontSize: 12.5, color: '#0B8374', fontWeight: 600 }}>
-            SIRET {selectedCompany.siret || '—'} · pré-rempli, à valider aux étapes suivantes
-          </div>
-        )}
-        <button onClick={() => { setManualEntry(m => !m); setSelectedCompany(null) }} style={{ marginTop: 14, background: 'none', border: 'none', color: '#4E6470', fontSize: 12.5, fontWeight: 700, textDecoration: 'underline' }}>
-          {manualEntry ? 'Revenir à la recherche' : "Je ne trouve pas mon entreprise, saisir le SIRET à la main"}
-        </button>
-        {manualEntry && (
-          <input value={siret} onChange={e => setSiret(e.target.value)}
-            style={{ ...inputStyle, marginTop: 10 }} />
-        )}
-        <label style={{ display: 'block', marginTop: 16 }}>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Numéro de déclaration SAP (facultatif)</span>
-          <input value={sapNumber} onChange={e => setSapNumber(e.target.value)}
-            style={{ ...inputStyle, marginTop: 6 }} />
-          <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 5 }}>Si vous l'avez, vos clients peuvent bénéficier du crédit d'impôt de 50 %. Pas de déclaration ? Vous pouvez continuer sans, et la renseigner plus tard.</span>
-        </label>
-        {services.some(cesuEligible) && (
-          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: 12, borderRadius: 12, border: acceptsCesu ? '1.5px solid #12B39C' : '1.5px solid #DCE5E3', background: acceptsCesu ? 'rgba(18,179,156,.06)' : '#fff', cursor: 'pointer' }}>
-            <input type="checkbox" checked={acceptsCesu} onChange={e => setAcceptsCesu(e.target.checked)} style={{ marginTop: 0, width: 24, height: 24, accentColor: '#12B39C', flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: '#123644', lineHeight: 1.5 }}>
-              <b>J&apos;accepte le CESU préfinancé</b>
-              <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>Titres remis au client par son employeur ou son comité d&apos;entreprise. Il faut être déclaré services à la personne et affilié au CRCESU. Affiché « Accepte le CESU préfinancé » sur votre profil.</span>
-            </span>
-          </label>
-        )}
-      </OnboardingStep>
-    )
-  }
-
-  if (stepKey === 'forme') {
-    const vatOk = vatStatus === 'franchise' || (vatStatus === 'assujetti' && vatNumberValid(vatNumber) && vatRate != null)
-    return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
-        title="Forme juridique et TVA"
-        subtitle="Pour que vos factures portent les bonnes mentions."
-        onBack={back}
-        onCta={() => { setVatTouched(true); if (legalForm && vatOk) next() }}
-        ctaDisabled={!legalForm || !vatStatus || (vatTouched && !vatOk)}>
-        <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Forme juridique</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '8px 0 18px' }}>
-          {LEGAL_FORMS.map(f => (
-            <button key={f.key} type="button" onClick={() => setLegalForm(f.key)}
-              style={{ border: legalForm === f.key ? '2px solid #12B39C' : '2px solid #E7EDEB', background: legalForm === f.key ? 'rgba(18,179,156,.06)' : '#fff', color: '#123644', borderRadius: 999, padding: '9px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>TVA</span>
-        <button type="button" onClick={() => setVatStatus('franchise')} style={{ ...bigChoiceStyle(vatStatus === 'franchise'), marginTop: 8 }}>
-          Je ne facture pas la TVA
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Franchise en base : « {VAT_FRANCHISE_MENTION} » sur vos factures</div>
-        </button>
-        <button type="button" onClick={() => setVatStatus('assujetti')} style={bigChoiceStyle(vatStatus === 'assujetti')}>
-          Je suis assujetti à la TVA
-          <div style={{ fontSize: 12, fontWeight: 500, color: '#4E6470', marginTop: 3 }}>Votre numéro de TVA intracommunautaire figure sur vos factures</div>
-        </button>
-        {vatStatus === 'assujetti' && (
-          <label style={{ display: 'block', marginTop: 4 }}>
-            <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>N° de TVA intracommunautaire</span>
-            <input value={vatNumber} onChange={e => setVatNumber(e.target.value)} onBlur={() => vatNumber.trim() && setVatTouched(true)}
-              autoCapitalize="characters" aria-invalid={vatTouched && !vatNumberValid(vatNumber)}
-              style={{ ...inputStyle, marginTop: 6, borderColor: vatTouched && !vatNumberValid(vatNumber) ? '#B3402F' : '#DCE5E3' }} />
-            {vatTouched && !vatNumberValid(vatNumber) && (
-              <span style={{ display: 'block', fontSize: 11.5, color: '#B3402F', marginTop: 5, fontWeight: 600 }}>Numéro invalide : FR suivi de 11 caractères (ex. FR 12 345678901).</span>
-            )}
-          </label>
-        )}
-        {vatStatus === 'assujetti' && (
-          <div style={{ marginTop: 12 }}>
-            <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Taux de TVA de vos prestations</span>
-            <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-              {VAT_RATES.map(r => (
-                <button key={r} type="button" onClick={() => setVatRate(r)} aria-pressed={vatRate === r}
-                  style={{ flex: 1, minHeight: 44, borderRadius: 12, border: vatRate === r ? '1.5px solid #12B39C' : '1px solid #DCE5E3', background: vatRate === r ? '#E6F8F5' : '#fff', color: '#123644', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
-                  {String(r).replace('.', ',')} %
-                </button>
-              ))}
-            </div>
-            <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 6, lineHeight: 1.45 }}>Vos prix affichés sont TTC : la facture en déduit le hors taxe et la TVA.</span>
-          </div>
+          <p role="alert" style={{ color: 'var(--danger, #B3402F)', fontSize: 15, fontWeight: 600, marginTop: 12 }}>Complétez le prix de chaque service pour continuer.</p>
         )}
       </OnboardingStep>
     )
@@ -529,17 +307,24 @@ export default function ProOnboarding() {
 
   if (stepKey === 'adresse') {
     return (
-      <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+      <OnboardingStep step={stepIndex} total={STEPS.length} {...laterProps}
         title="Où intervenez-vous ?"
-        subtitle="Pour apparaître au bon endroit sur la carte."
-        onBack={back} onCta={() => { setPhoneTouched(true); if (phoneValid(phone) && (!prefilled || confirmedInfo)) next() }}
+        subtitle="Votre adresse est le point vert de la carte : c’est là que vos clients vous voient."
+        onBack={back} onCta={async () => {
+          setPhoneTouched(true)
+          if (!phoneValid(phone) || (prefilled && !confirmedInfo)) return
+          // Adresse validée AVEC position obligatoire : c'est le point de référence de la carte (jamais Grasse par défaut).
+          if (!coords) { await searchAddress(); return }
+          next()
+        }}
         ctaDisabled={(!coords && !address.trim()) || (phoneTouched && !phoneValid(phone)) || (prefilled && !confirmedInfo)}>
         {/* Position expliquée avant la fenêtre du navigateur (qc-production B2). */}
         {coords ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 14px', borderRadius: 12, background: 'rgba(18,179,156,.1)', color: '#0B8374', fontWeight: 700, fontSize: 14, marginBottom: 14 }}>
-            <span style={{ flex: 1 }}>✓ Position enregistrée</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 14px', borderRadius: 14, background: 'rgba(18,179,156,.1)', color: TEAL, fontWeight: 700, fontSize: 16, marginBottom: 14 }}>
+            <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={TEAL} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>
+            <span style={{ flex: 1 }}>Position enregistrée</span>
             <button type="button" onClick={() => { setCoords(null); setGeocodeError('') }}
-              style={{ background: 'none', border: 'none', color: '#0B8374', fontWeight: 700, fontSize: 13, textDecoration: 'underline', cursor: 'pointer' }}>Modifier</button>
+              style={{ minHeight: 44, background: 'none', border: 'none', color: TEAL, fontWeight: 700, fontSize: 15, textDecoration: 'underline', cursor: 'pointer' }}>Modifier</button>
           </div>
         ) : (
           <div style={{ marginBottom: 14 }}>
@@ -549,65 +334,62 @@ export default function ProOnboarding() {
           </div>
         )}
         <label>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Adresse {coords ? '(affichée sur votre profil)' : '— sert aussi à vous localiser si la géolocalisation ne fonctionne pas'}</span>
-          <input value={address} onChange={e => setAddress(e.target.value)} style={{ ...inputStyle, marginTop: 6 }} />
+          <span style={labelStyle}>Adresse {coords ? '(affichée sur votre profil)' : '— sert aussi à vous localiser si la géolocalisation ne fonctionne pas'}</span>
+          <input value={address} onChange={e => setAddress(e.target.value)} autoComplete="street-address" style={{ ...inputStyle, marginTop: 6 }} />
         </label>
         {!coords && (
-          <button onClick={searchAddress} disabled={!address.trim() || geocoding}
-            style={{ width: '100%', marginTop: 10, padding: 12, borderRadius: 12, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 13.5, opacity: (!address.trim() || geocoding) ? .5 : 1 }}>
+          <button type="button" onClick={searchAddress} disabled={!address.trim() || geocoding}
+            style={{ width: '100%', marginTop: 10, minHeight: 48, padding: 12, borderRadius: 12, border: `1.5px solid ${GREEN}`, background: '#fff', color: TEAL, fontWeight: 700, fontSize: 16, opacity: (!address.trim() || geocoding) ? .5 : 1 }}>
             {geocoding ? 'Recherche…' : 'Retrouver cette adresse sur la carte'}
           </button>
         )}
-        {geocodeError && <p style={{ fontSize: 12, color: '#B3402F', marginTop: 10, lineHeight: 1.5 }}>{geocodeError}</p>}
+        {geocodeError && <p role="alert" style={{ fontSize: 15, color: '#B3402F', marginTop: 10, lineHeight: 1.5 }}>{geocodeError}</p>}
         {prefilled && (
-          <p style={{ fontSize: 12.5, color: '#8A5A00', background: '#FFF4DD', borderRadius: 12, padding: 10, marginTop: 14, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 15, color: '#8A5A00', background: '#FFF4DD', borderRadius: 12, padding: 12, marginTop: 14, lineHeight: 1.5 }}>
             Ces informations viennent de votre compte. Relisez-les, corrigez-les si besoin, puis confirmez-les pour votre profil prestataire.
           </p>
         )}
         <label style={{ display: 'block', marginTop: 16 }}>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Téléphone</span>
+          <span style={labelStyle}>Téléphone</span>
           <input value={phone} onChange={e => setPhone(e.target.value)} onBlur={() => phone.trim() && setPhoneTouched(true)}
             type="tel" inputMode="tel" autoComplete="tel" aria-invalid={phoneTouched && !phoneValid(phone)}
             style={{ ...inputStyle, marginTop: 6, borderColor: phoneTouched && !phoneValid(phone) ? '#B3402F' : '#DCE5E3' }} />
           {phoneTouched && !phoneValid(phone)
-            ? <span style={{ display: 'block', fontSize: 11.5, color: '#B3402F', marginTop: 5, fontWeight: 600 }}>Numéro invalide : saisissez 10 chiffres commençant par 0, ou un numéro en +33.</span>
-            : <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', marginTop: 5 }}>Obligatoire. Visible uniquement par PING, jamais publié.</span>}
+            ? <span style={{ ...noteStyle, color: '#B3402F', fontWeight: 600 }}>Numéro invalide : saisissez 10 chiffres commençant par 0, ou un numéro en +33.</span>
+            : <span style={noteStyle}>Obligatoire. Visible uniquement par PING, jamais publié.</span>}
         </label>
         {prefilled && (
-          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: '10px 0', minHeight: 44, fontSize: 13.5, color: '#123644', fontWeight: 600, cursor: 'pointer' }}>
-            <input type="checkbox" checked={confirmedInfo} onChange={e => setConfirmedInfo(e.target.checked)} style={{ width: 24, height: 24, margin: 0, flexShrink: 0, accentColor: '#12B39C' }} />
+          <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 16, padding: '10px 0', minHeight: 44, fontSize: 15, color: NAVY, fontWeight: 600, cursor: 'pointer' }}>
+            <input type="checkbox" checked={confirmedInfo} onChange={e => setConfirmedInfo(e.target.checked)} style={{ width: 24, height: 24, margin: 0, flexShrink: 0, accentColor: GREEN }} />
             <span>Je confirme que mon adresse et mon téléphone sont exacts.</span>
           </label>
         )}
-        <label style={{ display: 'block', marginTop: 16 }}>
-          <span style={{ fontSize: 12.5, color: '#4E6470', fontWeight: 600 }}>Site internet (facultatif)</span>
-          <input value={website} onChange={e => setWebsite(e.target.value)} inputMode="url" style={{ ...inputStyle, marginTop: 6 }} />
-        </label>
       </OnboardingStep>
     )
   }
 
-  // bio — dernière étape
+  // bio — dernier écran
   return (
-    <OnboardingStep step={stepIndex} total={visibleSteps.length} {...laterProps}
+    <OnboardingStep step={stepIndex} total={STEPS.length} {...laterProps}
       title="Un mot pour vous présenter"
       subtitle="Une phrase suffit. Vous pourrez la modifier plus tard."
-      onBack={back} onSkip={finish} skipLabel="Passer et terminer"
-      onCta={finish} ctaLabel="Terminer" ctaLoading={loading} ctaDisabled={!cgvOk}>
-      <textarea value={bio} onChange={e => setBio(e.target.value)} rows={4}
+      onBack={back}
+      onCta={finish} ctaLabel="Publier" ctaLoading={loading} ctaDisabled={!cgvOk}>
+      <textarea value={bio} onChange={e => setBio(e.target.value)} rows={4} aria-label="Votre présentation"
         style={{ ...inputStyle, resize: 'vertical' }} />
-      <p style={{ fontSize: 11, color: '#4E6470', marginTop: 8, lineHeight: 1.4 }}>
-        Ce texte est public. Pour votre sécurité, n'y indiquez ni numéro de téléphone ni nom d'enseigne —
+      <p style={{ fontSize: 14, color: SLATE, marginTop: 8, lineHeight: 1.45 }}>
+        Ce texte est public. Pour votre sécurité, n’y indiquez ni numéro de téléphone ni nom d’enseigne :
         les échanges et paiements passent par PING.
       </p>
-      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 16, padding: 12, borderRadius: 12, border: cgvOk ? '1.5px solid #12B39C' : '1.5px solid #DCE5E3', background: cgvOk ? 'rgba(18,179,156,.06)' : '#fff', cursor: 'pointer' }}>
-        <input type="checkbox" checked={cgvOk} onChange={e => { setCgvOk(e.target.checked); setError('') }} style={{ marginTop: 0, width: 24, height: 24, accentColor: '#12B39C', flexShrink: 0 }} />
-        <span style={{ fontSize: 12.5, color: '#123644', lineHeight: 1.5 }}>
-          J&apos;accepte les <a href="/cgu#prestataires" target="_blank" rel="noreferrer" style={{ color: '#0B8374', fontWeight: 700 }}>CGV prestataires et le contrat de commission</a> :
+      <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 16, padding: 14, borderRadius: 12, border: cgvOk ? `1.5px solid ${GREEN}` : '1.5px solid #DCE5E3', background: cgvOk ? 'rgba(18,179,156,.06)' : '#fff', cursor: 'pointer' }}>
+        <input type="checkbox" checked={cgvOk} onChange={e => { setCgvOk(e.target.checked); setError('') }} style={{ marginTop: 0, width: 24, height: 24, accentColor: GREEN, flexShrink: 0 }} />
+        <span style={{ fontSize: 15, color: NAVY, lineHeight: 1.5 }}>
+          J&apos;accepte les <a href="/cgu#prestataires" target="_blank" rel="noreferrer" style={{ color: TEAL, fontWeight: 700 }}>CGV prestataires et le contrat de commission</a> :
           commission PING retenue sur mes versements, prélèvement SEPA des commissions non retenues, suspension en cas d&apos;impayé.
         </span>
       </label>
-      {error && <p style={{ color: '#B3402F', fontSize: 12.5, marginTop: 10 }}>{error}</p>}
+      <p style={{ ...noteStyle, marginTop: 14 }}>Statut, entreprise, TVA : à compléter ensuite depuis votre accueil (« Mon statut »). Vous êtes déjà réservable.</p>
+      {error && <p role="alert" style={{ color: '#B3402F', fontSize: 15, marginTop: 10 }}>{error}</p>}
     </OnboardingStep>
   )
 }
