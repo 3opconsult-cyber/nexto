@@ -1,110 +1,109 @@
 "use client"
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import QrCode from '@/components/QrCode'
 
-// Pictogrammes SVG, pas d'emoji (règle du design system) — même logique
-// d'icônes que NavDrawer, simplifiée pour cet index de dev.
-const ICONS: Record<string, JSX.Element> = {
-  wow: <><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" /></>,
-  play: <path d="M8 5v14l11-7z" />,
-  map: <><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" /><path d="M9 4v14M15 6v14" /></>,
-  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
-  doc: <><path d="M6 2h9l3 3v17H6z" /><path d="M9 9h6M9 13h6M9 17h4" /></>,
-  grid: <><path d="M4 4h7v7H4zM13 4h7v7h-7zM13 13h7v7h-7zM4 13h7v7H4z" /></>,
-  list: <><path d="M4 6h16M4 12h16M4 18h10" /></>,
-  settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></>,
-  key: <><circle cx="8" cy="15" r="4" /><path d="M10.85 12.15 19 4m-3 3 2 2m-6 2 2 2" /></>,
-  edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>,
-  link: <><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></>,
+// Hub PING (30/11/2026) : trois portes d'entrée et l'invitation à tester. Rien d'autre.
+// Aucun mot de passe ici (règle 1) : les boutons de test ouvrent la connexion avec l'e-mail du compte de test
+// déjà rempli ; le mot de passe est celui du compte de test, que le téléphone peut retenir.
+// Comptes de test existants (e-mails @ping-demo.invalid, données « QA »), voir ACCES.md.
+const CLIENT_TEST = 'audit.client.claude@ping-demo.invalid'
+const PRO_TEST = 'audit.pro.claude@ping-demo.invalid'
+
+const login = (email: string, next: string) =>
+  `/auth/login?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+
+const ICON = {
+  admin: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></>,
+  client: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  pro: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></>,
+  copy: <><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
+  share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" /></>,
+}
+const Pic = ({ d }: { d: JSX.Element }) => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+)
+
+const door: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: 16, minHeight: 72, padding: '14px 18px', borderRadius: 16,
+  background: '#fff', border: '1px solid #E7EDEB', color: '#123644', textDecoration: 'none',
+}
+const round: React.CSSProperties = {
+  width: 48, height: 48, borderRadius: 14, background: 'rgba(18,179,156,.12)', color: '#0B8374',
+  display: 'grid', placeItems: 'center', flex: '0 0 auto',
+}
+const pill: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 48, padding: '12px 20px',
+  borderRadius: 999, border: '1px solid #CFDAD7', background: '#fff', color: '#123644', fontSize: 16, fontWeight: 700,
+  fontFamily: 'Inter, sans-serif', cursor: 'pointer',
 }
 
 export default function Hub() {
-  const sections = [
-    {
-      title: 'Présentation',
-      desc: 'Le pitch complet, vue client et pro',
-      items: [
-        {icon:'wow',label:'Animation présentation',href:'/presentation',tag:'Wow'},
-        {icon:'play',label:'Démo interactive end-to-end',href:'/demo',tag:'Sans inscription'},
-      ]
-    },
-    {
-      title: 'Parcours Client',
-      desc: 'Trouver et réserver un pro',
-      items: [
-        {icon:'map',label:'Carte géolocalisée',href:'/map'},
-        {icon:'user',label:'Mon profil & historique',href:'/client/profil'},
-        {icon:'doc',label:'Nouvelle demande',href:'/mission/new'},
-      ]
-    },
-    {
-      title: 'Parcours Pro',
-      desc: 'Gérer son activité',
-      items: [
-        {icon:'grid',label:'Dashboard pro',href:'/pro/dashboard'},
-        {icon:'list',label:'Inscription pro (7 étapes)',href:'/pro/onboarding'},
-        {icon:'doc',label:'Documents',href:'/pro/onboarding/documents'},
-      ]
-    },
-    {
-      title: 'Administration',
-      desc: 'Supervision plateforme',
-      items: [
-        {icon:'settings',label:'Admin dashboard',href:'/admin',tag:'Super-admin'},
-      ]
-    },
-    {
-      title: 'Comptes',
-      desc: 'Connexion',
-      items: [
-        {icon:'key',label:'Connexion',href:'/auth/login'},
-        {icon:'edit',label:'Inscription',href:'/auth/signup'},
-      ]
-    },
-  ]
+  const [link, setLink] = useState('')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => { setLink(window.location.origin + '/') }, [])
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* copie impossible */ }
+  }
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: 'PING', text: 'Essaie PING, services de proximité sur la Côte d’Azur :', url: link })
+      else await copy()
+    } catch { /* partage annulé */ }
+  }
 
   return (
-    <div className="min-h-screen" style={{background:'var(--navy)'}}>
-      <div className="px-6 pt-12 pb-8 text-center">
-        <div className="font-fredoka text-4xl text-white mb-2">Nexto</div>
-        <div className="text-sm font-bold" style={{color:'rgba(255,255,255,.72)'}}>Hub — toutes les portes d'entrée</div>
-        <div className="inline-block mt-3 px-3 py-1 rounded-full text-xs font-black" style={{background:'#DCFCE7',color:'#15803D'}}>
-          ● En production
-        </div>
-      </div>
+    <main style={{ minHeight: '100vh', background: '#F3F6F5', fontFamily: 'Inter, sans-serif', color: '#123644' }}>
+      <div style={{ maxWidth: 520, margin: '0 auto', padding: '32px 20px calc(40px + env(safe-area-inset-bottom))' }}>
+        <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 30, margin: 0 }}>PING</h1>
+        <p style={{ fontSize: 16, color: '#4E6470', margin: '6px 0 28px' }}>Accès rapide</p>
 
-      <div className="bg-white rounded-t-3xl px-5 py-6 min-h-screen">
-        {sections.map(section=>(
-          <div key={section.title} className="mb-6">
-            <div className="font-fredoka text-lg text-navy">{section.title}</div>
-            <div className="text-xs font-bold text-gray-400 mb-3">{section.desc}</div>
-            <div className="space-y-2">
-              {section.items.map(item=>(
-                <Link key={item.href} href={item.href}
-                  className="flex items-center gap-3 p-4 rounded-2xl border-2 border-gray-100 hover:border-accent transition-all">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{background:'var(--accent-l)'}}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-d)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[item.icon]}</svg>
-                  </div>
-                  <span className="flex-1 font-black text-sm text-navy">{item.label}</span>
-                  {item.tag && <span className="text-xs font-black px-2 py-0.5 rounded-full" style={{background:'var(--accent-l)',color:'var(--accent-d)'}}>{item.tag}</span>}
-                  <span className="text-gray-300">→</span>
-                </Link>
-              ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <Link href="/admin" style={door}>
+            <span style={round}><Pic d={ICON.admin} /></span>
+            <span style={{ flex: 1 }}>
+              <b style={{ display: 'block', fontSize: 18 }}>Admin</b>
+              <span style={{ fontSize: 15, color: '#4E6470' }}>Tableau de pilotage</span>
+            </span>
+          </Link>
+          <Link href={login(CLIENT_TEST, '/client/profil')} style={door}>
+            <span style={round}><Pic d={ICON.client} /></span>
+            <span style={{ flex: 1 }}>
+              <b style={{ display: 'block', fontSize: 18 }}>Particulier de test</b>
+              <span style={{ fontSize: 15, color: '#4E6470' }}>Compte client « QA »</span>
+            </span>
+          </Link>
+          <Link href={login(PRO_TEST, '/pro/dashboard')} style={door}>
+            <span style={round}><Pic d={ICON.pro} /></span>
+            <span style={{ flex: 1 }}>
+              <b style={{ display: 'block', fontSize: 18 }}>Prestataire de test</b>
+              <span style={{ fontSize: 15, color: '#4E6470' }}>Compte prestataire « QA »</span>
+            </span>
+          </Link>
+        </div>
+
+        <section style={{ marginTop: 36, padding: 24, borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
+          <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, margin: 0 }}>Inviter à tester PING</h2>
+          <p style={{ fontSize: 16, color: '#4E6470', margin: '8px 0 20px' }}>Faites scanner le code ou envoyez le lien.</p>
+          {link && (
+            <div style={{ display: 'inline-block', padding: 14, background: '#fff', borderRadius: 14, border: '1px solid #E7EDEB' }}>
+              <QrCode data={link} size={220} />
             </div>
+          )}
+          <p style={{ fontSize: 16, fontWeight: 600, margin: '20px 0', wordBreak: 'break-all' }}>{link}</p>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button type="button" style={pill} onClick={copy}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON.copy}</svg>
+              {copied ? 'Lien copié' : 'Copier le lien'}
+            </button>
+            <button type="button" style={pill} onClick={share}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON.share}</svg>
+              Envoyer
+            </button>
           </div>
-        ))}
-
-        <div className="mt-4 p-4 rounded-2xl" style={{background:'var(--cream)'}}>
-          <div className="font-black text-sm text-navy mb-1 flex items-center gap-2">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
-            Liens techniques
-          </div>
-          <div className="space-y-1 text-xs font-bold" style={{color:'var(--accent-d)'}}>
-            <a href="https://github.com/3opconsult-cyber/nexto" target="_blank" rel="noopener noreferrer" className="block underline">GitHub — code source</a>
-            <a href="https://supabase.com/dashboard/project/wmiawwaxwlvascyflpba" target="_blank" rel="noopener noreferrer" className="block underline">Supabase — base de données</a>
-            <a href="https://vercel.com/nextoping/nexto" target="_blank" rel="noopener noreferrer" className="block underline">Vercel — déploiements</a>
-          </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   )
 }
