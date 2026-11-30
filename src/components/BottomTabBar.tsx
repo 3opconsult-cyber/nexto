@@ -90,7 +90,17 @@ export default function BottomTabBar() {
 
   // Un bandeau posé au-dessus de la barre (48 px + 8 px de marge) ne doit jamais recouvrir les boutons collants
   // des écrans (« Contacter », « Envoyer », « Réserver ») : --banner-h s'ajoute à --tabbar-h (globals.css).
-  const bannerShown = !!(callText || nextBooking || rateShown)
+  // Prestataire, intervention en cours : bandeau vert discret « durée, Terminer » sur les autres écrans (jamais dans la
+  // conversation, où la barre « Intervention en cours » existe déjà, ni sur la mission elle-même), après les autres bandeaux.
+  const [tick, setTick] = useState(() => Date.now())
+  const runningShown = isPro && !!today?.arrived_at && !onMission && !inChat && !callText && !nextBooking && !rateShown
+  useEffect(() => {
+    if (!runningShown) return
+    const id = setInterval(() => setTick(Date.now()), 30000)
+    return () => clearInterval(id)
+  }, [runningShown])
+  const runningMin = today?.arrived_at ? Math.max(0, Math.floor((tick - new Date(today.arrived_at).getTime()) / 60000)) : 0
+  const bannerShown = !!(callText || nextBooking || rateShown || runningShown)
   useEffect(() => {
     const root = document.documentElement
     root.style.setProperty('--banner-h', bannerShown ? '56px' : '0px')
@@ -131,6 +141,14 @@ export default function BottomTabBar() {
             <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
+      )}
+      {runningShown && today && (
+        <button type="button" onClick={() => router.push(`/mission/${today.id}/jour?scan`)}
+          style={{ pointerEvents: 'auto', width: 'calc(100% - 24px)', maxWidth: 456, minHeight: 48, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', border: 'none', borderRadius: 14, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px rgba(11,131,116,.3)' }}>
+          <span aria-hidden style={{ width: 9, height: 9, borderRadius: '50%', background: '#2FD06E', flexShrink: 0 }} />
+          <span role="status" style={{ flex: 1, minWidth: 0 }}>Intervention en cours · {runningMin >= 60 ? `${Math.floor(runningMin / 60)} h ${String(runningMin % 60).padStart(2, '0')}` : `${runningMin} min`}</span>
+          <span style={{ whiteSpace: 'nowrap' }}>Terminer ›</span>
+        </button>
       )}
       <div style={{ pointerEvents: 'auto', width: '100%', maxWidth: 480, display: 'flex', background: '#fff', borderTop: '1px solid #DCE5E3', boxShadow: '0 -4px 16px rgba(18,54,68,.06)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {tabs.map((t, i) => {
