@@ -5557,3 +5557,14 @@ window.acknowledgeBackup = async function () {
 }
 if (document.querySelector('.section.on')?.id === 's_overview') { window.loadOverviewStats(); window.loadActOverview() }
 </script>
+<script>
+/* Bouton « Hub » (Romain, 30/11/2026) : retour au hub, visible seulement sur l'appareil où le lien privé du hub a été ouvert. */
+try {
+  if (localStorage.getItem('ping_hub_cle')) {
+    var hb = document.createElement('a')
+    hb.href = '/hub'; hb.setAttribute('aria-label', 'Retour au hub'); hb.textContent = 'Hub'
+    hb.style.cssText = 'position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:1400;min-width:52px;height:52px;padding:0 18px;border-radius:999px;background:#123644;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;font:700 16px Inter,system-ui,sans-serif;box-shadow:0 8px 20px rgba(18,54,68,.35)'
+    document.body.appendChild(hb)
+  }
+} catch (e) { /* stockage indisponible */ }
+</script>
