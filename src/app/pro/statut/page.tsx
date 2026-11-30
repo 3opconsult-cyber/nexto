@@ -40,7 +40,6 @@ export default function ProStatut() {
   const [vatRate, setVatRate] = useState<number | null>(null)
   const [vatTouched, setVatTouched] = useState(false)
   const [acceptsCesu, setAcceptsCesu] = useState(false)
-  const [website, setWebsite] = useState('')
   const [trades, setTrades] = useState<string[]>([])
   const [existingLegal, setExistingLegal] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -75,7 +74,6 @@ export default function ProStatut() {
       if (pp.vat_rate != null) setVatRate(Number(pp.vat_rate))
       if (pp.accepts_cesu_prefinance) setAcceptsCesu(true)
       if (pp.company_name) setCompanyQuery(pp.company_name)
-      setWebsite(pp.website || '')
       setReady(true)
     })
   }, [router])
@@ -119,7 +117,6 @@ export default function ProStatut() {
       siret: isPro ? (siret.trim() || null) : null,
       sap_number: isPro ? (sapNumber.trim() || null) : null,
       company_name: isPro ? (selectedCompany?.name || companyQuery.trim() || null) : null,
-      website: website.trim() || null,
     }
     let { error: dbError } = await supabase.from('provider_profiles').update({ ...baseRow, ...statusCols }).eq('id', uidRef.current)
     if (dbError && isMissingColumnError(dbError)) {
@@ -236,10 +233,7 @@ export default function ProStatut() {
         </>
       )}
 
-      <label style={{ display: 'block', marginTop: 22 }}>
-        <span style={label}>Site internet (facultatif)</span>
-        <input value={website} onChange={e => setWebsite(e.target.value)} inputMode="url" style={{ ...inputStyle, marginTop: 6 }} />
-      </label>
+      {/* Site internet retiré (30/11, Romain) : PING est une place de marché, aucune coordonnée du prestataire avant le paiement. */}
       {error && <p role="alert" style={{ color: '#B3402F', fontSize: 15, marginTop: 12 }}>{error}</p>}
     </OnboardingStep>
   )

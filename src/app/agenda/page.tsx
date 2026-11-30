@@ -1,4 +1,5 @@
 "use client"
+import NavDrawer from '@/components/NavDrawer'
 import '../aere.css'
 import { incidentOpen } from '@/lib/incident'
 import { useEffect, useMemo, useState } from 'react'
@@ -343,6 +344,8 @@ export default function AgendaPage() {
             <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
           </button>
         )}
+        {/* Prestataire (30/11) : menu, car la barre du bas n'a plus « Accueil ». */}
+        {mode === 'pro' && <NavDrawer />}
         <h1 style={{ flex: 1, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: z(17, 20), color: '#fff', margin: 0 }}>Agenda</h1>
       </div>
 

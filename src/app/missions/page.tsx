@@ -1,4 +1,5 @@
 "use client"
+import NavDrawer from '@/components/NavDrawer'
 import '../aere.css'
 import '../aere-pro.css'
 import { useEffect, useState } from 'react'
@@ -164,7 +165,9 @@ export default function MissionsPage() {
 
   return (
     <div className="aere aere-pro" style={{ minHeight: '100vh', background: '#F3F6F5', fontFamily: 'Inter, sans-serif', paddingBottom: 100 }}>
-      <div style={{ padding: '0 16px', minHeight: 56, background: '#123644', display: 'flex', alignItems: 'center' }}>
+      <div style={{ padding: '0 16px', minHeight: 56, background: '#123644', display: 'flex', alignItems: 'center', gap: 12 }}>
+        {/* Menu (30/11) : la barre du bas n'a plus « Accueil » ; on rejoint Mon entreprise par le menu. */}
+        <NavDrawer />
         <h1 style={{ margin: 0, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#fff' }}>Missions</h1>
       </div>
       <div style={{ padding: '16px 16px 0', maxWidth: 560, margin: '0 auto' }}>

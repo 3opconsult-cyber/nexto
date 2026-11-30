@@ -44,12 +44,10 @@ export default function BottomTabBar() {
   const accent = isPro ? '#8A6520' : '#0B8374'
   const missionBg = isPro ? '#F2A93B' : 'linear-gradient(160deg,#0B8374,#08695D)'
   const tabs = isPro ? [
-    // Barre du pro (29/11) : Accueil · Agenda · [bouton vert central] · Missions · Messages. Le bouton central
-    // s'insère avant l'indice 2 ; il est toujours là (voir plus bas). Demandes et Revenus passent par Accueil.
-    { label: 'Accueil', path: '/pro/dashboard', icon: 'ent' },
+    // Barre du pro (30/11, Romain) : Carte · [Scanner] · Agenda. Plus d'Accueil (le menu latéral y mène) ni de
+    // Messages (non-lus affichés sur Agenda) ; Missions, litiges et le reste sont dans Mon entreprise.
+    { label: 'Carte', path: '/pro/carte', icon: 'map' },
     { label: 'Agenda', path: '/agenda', icon: 'ag' },
-    { label: 'Missions', path: '/missions', icon: 'mis' },
-    { label: 'Messages', path: '/messages', icon: 'msg' },
   ] : [
     { label: 'Carte', path: '/map', icon: 'map' },
     { label: 'Messages', path: '/messages', icon: 'msg' },
@@ -164,7 +162,7 @@ export default function BottomTabBar() {
             </button>
           ) : null
           // Pro : bouton vert central toujours présent, vert PING (pas l'or du mode), 52 px.
-          const proBtn = isPro && i === 2 && proCentre ? (
+          const proBtn = isPro && i === 1 && proCentre ? (
             <button key="centre" type="button" onClick={() => router.push(proCentre.href)} aria-label={proCentre.aria}
               style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', padding: '0 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: '#123644', cursor: 'pointer' }}>
               <span style={{ position: 'relative', width: 52, height: 52, marginTop: -18, borderRadius: '50%', background: 'linear-gradient(160deg,#0B8374,#08695D)', color: '#fff', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px rgba(11,131,116,.4)', border: '3px solid #fff' }}>
@@ -180,7 +178,7 @@ export default function BottomTabBar() {
               style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', padding: '10px 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: on ? accent : '#4E6470', cursor: 'pointer' }}>
               <span style={{ position: 'relative', display: 'inline-flex' }}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{ICONS[t.icon]}</svg>
-                {t.icon === 'msg' && <UnreadBadge n={unread} absolute />}
+                {(t.icon === 'msg' || (isPro && t.icon === 'ag')) && <UnreadBadge n={unread} absolute />}
               </span>
               <span style={{ fontSize: 13, fontWeight: 700 }}>{t.label}</span>
             </button>
