@@ -152,7 +152,7 @@ function parity() {
 // ---------- PDF ----------
 async function pdf() {
   console.log('\n8. PDF : facture entreprise (SIRET) / récapitulatif particulier (sans SIRET) / relevé PING')
-  const { buildInvoicePdf, docTitle } = require(path.join(out, 'invoice-pdf.cjs'))
+  const { buildInvoicePdf, docTitle, withProTaxStatus } = require(path.join(out, 'invoice-pdf.cjs'))
   const { PDFDocument } = require('pdf-lib')
   const zlib = require('zlib')
   // Texte d'un PDF produit par pdf-lib : chaînes hexadécimales (polices standard, WinAnsi), flux éventuellement compressés.
@@ -228,6 +228,37 @@ async function pdf() {
     assert.ok(c.text.includes('Frais de service PING'))
     const cs = await textOf(await buildInvoicePdf({ ...commission, issuer_snapshot: { nom: 'PING SAS', siret: '999 999 999 00019' } }))
     assert.ok(!/fait foi/.test(cs.text), '« fait foi » sur une facture PING avec SIRET')
+  })
+  // Statuts du prestataire, de la franchise de TVA à l'assujetti (taux 20 / 10 / 5,5 %) : mentions et lignes de TVA (audit 30/11).
+  const FORMES = { micro: 'micro-entrepreneur', ei: 'Entrepreneur individuel (EI)', eurl: 'EURL', sasu: 'SASU', sas: 'SAS', sarl: 'SARL' }
+  for (const [form, label] of Object.entries(FORMES)) {
+    await ta(`statut ${form} en franchise de TVA : forme « ${label} », mention art. 293 B, aucune ligne de TVA`, async () => {
+      const inv = withProTaxStatus(facture, { legal_form: form, vat_status: 'franchise' })
+      const { text } = await textOf(await buildInvoicePdf(inv))
+      assert.ok(text.includes(label), 'forme juridique absente : ' + label)
+      assert.ok(/293 B/.test(text), 'mention de franchise absente')
+      assert.ok(!/dont TVA/.test(text), 'ligne de TVA sur une franchise')
+    })
+  }
+  for (const rate of [20, 10, 5.5]) {
+    await ta(`assujetti à la TVA à ${rate} % : n° de TVA, jamais la mention de franchise, « dont TVA ${String(rate).replace('.', ',')} % »`, async () => {
+      const inv = withProTaxStatus({ ...facture, legal: { ...facture.legal, tva_taux: rate } }, { legal_form: 'eurl', vat_status: 'assujetti', vat_number: 'FR12345678901' })
+      const { text } = await textOf(await buildInvoicePdf(inv))
+      assert.ok(!/293 B/.test(text), 'franchise affichée pour un assujetti')
+      assert.ok(text.includes('FR12345678901'), 'n° de TVA intracommunautaire absent')
+      assert.ok(text.includes('dont hors taxe'), 'ligne hors taxe absente')
+      assert.ok(text.includes('dont TVA ' + String(rate).replace('.', ',') + ' %'), 'taux affiché : ' + (text.match(/dont TVA[^\n]*/) || ['aucun'])[0])
+    })
+  }
+  await ta('assujetti sans taux enregistré : pas de ligne de TVA inventée, mais jamais la mention de franchise', async () => {
+    const inv = withProTaxStatus(facture, { legal_form: 'sas', vat_status: 'assujetti', vat_number: 'FR12345678901' })
+    const { text } = await textOf(await buildInvoicePdf(inv))
+    assert.ok(!/293 B/.test(text), 'franchise affichée pour un assujetti')
+    assert.ok(!/dont TVA/.test(text), 'taux inventé')
+  })
+  await ta('particulier non immatriculé : « Reçu », jamais de TVA ni de franchise', async () => {
+    const { text } = await textOf(await buildInvoicePdf(recap))
+    assert.ok(!/TVA/.test(text.replace(/Non assujetti à la TVA/i, '')), 'TVA sur un reçu de particulier : ' + (text.match(/[^\n]*TVA[^\n]*/) || [''])[0])
   })
   await ta('facture >= 1 000 EUR (espace fine des milliers) : le PDF se construit et affiche 1 234,56', async () => {
     const { text } = await textOf(await buildInvoicePdf({ ...facture, net_cents: 123456, lines: [{ ...lineF, montant_cents: 123456 }] }))
