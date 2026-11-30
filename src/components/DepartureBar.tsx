@@ -22,12 +22,16 @@ import { ZONE_ATTEMPTS, geoMessage, isGeoFail, readPositionOnce } from '@/lib/po
  * absent) — c'est elle qui fait foi, pas ce compte à rebours. Scanner, « client absent » et fin de mission sont
  * sur l'écran « Mission du jour » (/mission/[id]/jour) ; les boutons « client absent » n'apparaissent qu'après
  * « Je pars » (audit 18/11 : l'ancienne voie « photo + GPS » validait l'arrivée sans le client, supprimée).
+ *
+ * Un seul « Je pars » côté prestataire (29/11/2026). `surface="chat"` : barre complète sous l'en-tête du chat.
+ * `surface="jour"` : seul le bouton « Je pars » (et sa fenêtre de durée) s'affiche sur « Mission du jour », qui
+ * porte déjà ses propres écrans pour la suite (scan, client absent, fin). Même écriture dans les deux cas.
  */
 const ETAS = [5, 10, 15, 20, 30, 45]
 
 export default function DepartureBar({
-  tx, userId, onChange, address, confirmed,
-}: { tx: any; userId: string; onChange: (t: any) => void; address?: string | null; confirmed?: boolean }) {
+  tx, userId, onChange, address, confirmed, surface = 'chat',
+}: { tx: any; userId: string; onChange: (t: any) => void; address?: string | null; confirmed?: boolean; surface?: 'chat' | 'jour' }) {
   const router = useRouter()
   const [ask, setAsk] = useState(false)
   const [depErr, setDepErr] = useState('')
@@ -131,28 +135,37 @@ export default function DepartureBar({
     </div>
   ) : null
 
+  const jour = surface === 'jour'
+  // Sur « Mission du jour », seul le départ du prestataire est proposé ici.
+  if (jour && !(isSeller && bookable && !tx.en_route_at)) return null
+
   // ---------- côté prestataire : annoncer le départ ----------
   if (isSeller && bookable && !tx.en_route_at) {
     return (
       <>
-        <div style={{ padding: '12px 16px', background: '#123644', color: '#fff' }}>
+        <div style={jour ? undefined : { padding: '12px 16px', background: '#123644', color: '#fff' }}>
           <button onClick={() => {
             // Dernière durée choisie présélectionnée (correction 5 du 19/11 ter), relevée si la distance l'exige.
             const v = readLastEta(ETAS)
             setEta(minPlausibleMin != null && v < minPlausibleMin ? (ETAS.find(x => x >= minPlausibleMin) ?? ETAS[ETAS.length - 1]) : v)
             setDepErr(''); setGpsMsg(''); setFromGps(false); setAsk(true)
-          }} style={{
+          }} style={jour ? {
+            width: '100%', border: 'none', borderRadius: 16, padding: '16px 0', minHeight: 54, cursor: 'pointer',
+            background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17,
+          } : {
             width: '100%', border: 'none', borderRadius: 999, padding: '11px 0', cursor: 'pointer',
             background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif',
             fontWeight: 700, fontSize: 13.5,
-          }}>Je pars maintenant</button>
-          <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.72)', textAlign: 'center', marginTop: 6 }}>
-            Le client verra votre heure d'arrivée estimée.
-          </div>
-          <AddressBlock />
-          <button onClick={() => router.push(`/mission/${tx.id}/jour`)} style={{ display: 'block', margin: '10px auto 0', border: 'none', background: 'none', color: 'rgba(255,255,255,.85)', fontSize: 12, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
-            Ouvrir la mission du jour
-          </button>
+          }}>{jour ? 'Je pars' : 'Je pars maintenant'}</button>
+          {!jour && <>
+            <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.72)', textAlign: 'center', marginTop: 6 }}>
+              Le client verra votre heure d'arrivée estimée.
+            </div>
+            <AddressBlock />
+            <button onClick={() => router.push(`/mission/${tx.id}/jour`)} style={{ display: 'block', margin: '10px auto 0', border: 'none', background: 'none', color: 'rgba(255,255,255,.85)', fontSize: 12, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+              Ouvrir la mission du jour
+            </button>
+          </>}
         </div>
 
         <Modal open={ask} onClose={() => setAsk(false)} title="Dans combien de temps arrivez-vous ?">

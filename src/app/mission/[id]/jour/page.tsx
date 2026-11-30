@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { addressUsable } from '@/lib/address'
 import { paymentsActive } from '@/lib/paymentsClient'
 import { systemSender } from '@/lib/systemMessage'
-import { readLastEta, saveLastEta, DEFAULT_ETA } from '@/lib/lastEta'
+import DepartureBar from '@/components/DepartureBar'
 import { EUR } from '@/lib/invoice-pdf'
 import { TRADES } from '@/lib/trades'
 import {
@@ -35,7 +35,6 @@ import '../../../aere.css'
  * Avec la migration 038, chaque validation est vérifiée en base (preuve du client) ; sans elle, l'écran retombe
  * sur l'ancien fonctionnement (QR de la mission, scan direct).
  */
-const ETAS = [5, 10, 15, 20, 30, 45]
 const hhmm = (d?: string | null) => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null
 const rdvLabel = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
@@ -55,15 +54,13 @@ export default function MissionDuJour() {
   const [scanKey, setScanKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
-  const [eta, setEta] = useState(DEFAULT_ETA)
-  const [askEta, setAskEta] = useState(false)
   const [legacyCode, setLegacyCode] = useState<{ code: string; expires_at: string } | null>(null)
   const autoOpened = useRef(false)
 
   const load = useCallback(async () => {
     const supabase = createClient()
     const { data: t, error: loadError } = await supabase.from('transactions')
-      .select('*, requests(address, category, title)').eq('id', txId).maybeSingle()
+      .select('*, requests(address, category, title, lat, lng)').eq('id', txId).maybeSingle()
     // Coupure réseau : on garde l'écran et l'état local tels quels, la relecture suivante (5 s) réessaie.
     if (loadError) return
     if (!t) { setMissing(true); return }
@@ -161,19 +158,6 @@ export default function MissionDuJour() {
     setMsg({ kind: 'err', text: 'Scannez le QR affiché dans l’application du client.' }); setScanKey(k => k + 1)
   }
 
-  async function declareDeparture() {
-    if (!tx) return
-    setBusy(true); setMsg(null)
-    const supabase = createClient()
-    const { data, error } = await supabase.from('transactions')
-      .update({ en_route_at: new Date().toISOString(), eta_minutes: eta }).eq('id', tx.id).select().maybeSingle()
-    setBusy(false); setAskEta(false)
-    if (error || !data) { setMsg({ kind: 'err', text: error?.message?.includes('jour même') ? error.message : 'Départ non enregistré — vérifiez votre connexion et réessayez.' }); return }
-    saveLastEta(eta)
-    await supabase.from('messages').insert({ transaction_id: tx.id, ...(await systemSender(supabase)), body: `→ En route — arrivée estimée dans ${eta} min` })
-    load()
-  }
-
   if (missing) return (
     <Shell onBack={() => router.push('/agenda')} title="Mission">
       <p style={{ color: '#4E6470', fontSize: 13.5 }}>Mission introuvable pour ce compte.</p>
@@ -266,23 +250,7 @@ export default function MissionDuJour() {
         <>
           {!tx.en_route_at && !tx.arrived_at && (
             <div style={block}>
-              {!askEta ? (
-                <button style={primary} onClick={() => { setEta(readLastEta(ETAS)); setAskEta(true) }}>Je pars</button>
-              ) : (
-                <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14 }}>
-                  <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, color: '#123644' }}>Dans combien de temps arrivez-vous ?</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                    {ETAS.map(m => (
-                      <button key={m} onClick={() => setEta(m)} aria-pressed={eta === m} style={{
-                        flex: '1 0 28%', minHeight: 44, padding: '11px 0', borderRadius: 12, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 14,
-                        background: eta === m ? '#12B39C' : '#F3F6F5', color: eta === m ? '#fff' : '#123644',
-                      }}>{m} min</button>
-                    ))}
-                  </div>
-                  <button style={{ ...primary, marginTop: 12 }} disabled={busy} onClick={declareDeparture}>{busy ? 'Envoi…' : `Prévenir le client — ${eta} min`}</button>
-                  <button style={{ ...link, display: 'block', margin: '8px auto 0' }} onClick={() => setAskEta(false)}>Annuler</button>
-                </div>
-              )}
+              <DepartureBar surface="jour" tx={tx} userId={uid} confirmed={!!tx.price_confirmed} onChange={() => load()} />
               <p style={{ fontSize: 11.5, color: '#4E6470', textAlign: 'center', marginTop: 8 }}>
                 Le client voit votre heure d&apos;arrivée estimée.{' '}
                 {!v48 || presence === 'sur_place' ? 'La mission démarre au scan de son QR.'
