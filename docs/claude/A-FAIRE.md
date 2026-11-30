@@ -75,4 +75,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Outil d'envoi, domaine d'e-mail, comptes réseaux, plafonds, validateurs | en attente |
 
 ## À classer
-Rien pour l'instant.
+| Point | Question |
+|---|---|
+| Garantie de paiement des heures en plus (empreinte carte, autorisation plafonnée, dépôt) et choix du séquestre | Quelle solution et quel plafond ? À traiter en Facturation et paiement, après le scénario complet (30/11/2026) |
+| Geste commercial après litige : 50 % des frais client de la prochaine réservation | Mécanisme de crédit à créer (Règles métier + Facturation) |
