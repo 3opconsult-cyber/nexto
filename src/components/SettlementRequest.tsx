@@ -147,7 +147,7 @@ export default function SettlementRequest({ dispute, buyerId, sellerId, userId, 
         <div style={{ padding: 14, borderRadius: 12, background: '#fff', border: `1.5px solid ${C.line}` }}>
           <div style={{ fontSize: 13.5, color: C.navy, lineHeight: 1.5 }}>Annuler votre litige ? Il sera clos, aucun montant ne sera rendu et la prestation suit son cours normal.</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button type="button" disabled={busy} onClick={() => call('withdraw_dispute', { p_dispute: dispute.id })} style={btn(true)}>Confirmer l’annulation</button>
+            <button type="button" disabled={busy} onClick={() => call('withdraw_dispute', { p_dispute: dispute.id }, true)} style={btn(true)}>Confirmer l’annulation</button>
             <button type="button" onClick={() => setMode('none')} style={{ ...link, color: C.slate, flexShrink: 0 }}>Retour</button>
           </div>
         </div>

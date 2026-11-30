@@ -168,7 +168,7 @@ grant execute on function public.answer_payment_request(uuid, boolean, text) to 
 -- Sans effet tant que la médiation de PING est demandée (PING décide). Idempotente (silence_applied_at).
 create or replace function public.settle_silent_disputes()
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare r record; t record; plafond integer; refund integer; n_req int := 0; n_offer int := 0; hrs numeric := public.settlement_response_hours();
+declare r record; t record; plafond integer; refund integer; n_req int := 0; n_offer int := 0; ids uuid[] := '{}'; hrs numeric := public.settlement_response_hours();
 begin
   for r in select * from public.disputes
             where status::text = 'open' and request_status = 'en_attente' and request_due_at is not null and request_due_at < now()
@@ -182,7 +182,7 @@ begin
         || public.amiable_eur(r.request_cents) || ' pour le prestataire'
         || case when refund > 0 then ', ' || public.amiable_eur(refund) || ' rendus au client' else '' end,
       'En l''absence de réponse ou de motif, la prestation est payée.');
-    n_req := n_req + 1;
+    n_req := n_req + 1; ids := ids || r.id;
   end loop;
 
   for r in select d.* from public.disputes d join public.transactions x on x.id = d.transaction_id
@@ -194,9 +194,9 @@ begin
     perform public._dispute_close(r.id, t.seller_id, 0,
       'Sans réponse du client sous ' || trim(to_char(hrs, 'FM999990')) || ' h à l''offre du prestataire, la prestation est payée',
       'En l''absence de réponse ou de motif, la prestation est payée.');
-    n_offer := n_offer + 1;
+    n_offer := n_offer + 1; ids := ids || r.id;
   end loop;
-  return jsonb_build_object('demandes_acceptees', n_req, 'offres_sans_reponse', n_offer);
+  return jsonb_build_object('demandes_acceptees', n_req, 'offres_sans_reponse', n_offer, 'dispute_ids', to_jsonb(ids));
 end $$;
 revoke execute on function public.settle_silent_disputes() from public, anon, authenticated;
 grant execute on function public.settle_silent_disputes() to service_role;

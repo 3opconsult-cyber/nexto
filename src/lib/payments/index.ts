@@ -408,6 +408,9 @@ export function disputeRefundCents(d: DisputeRow): number | null {
   if (d.status === 'open') return null
   if (d.decided_at) return Math.max(0, d.decision_refund_cents ?? 0)
   if (d.settlement_status === 'acceptee') return Math.max(0, d.agreed_cents ?? 0)
+  // Litige clos sans montant rendu (annulé par son auteur, silence du client = prestation payée, réclamation non retenue) :
+  // le prestataire est payé en entier, tout de suite (067).
+  if (d.status === 'rejected') return 0
   return null
 }
 
