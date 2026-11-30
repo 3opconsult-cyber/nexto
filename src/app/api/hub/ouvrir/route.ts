@@ -30,6 +30,7 @@ export async function POST(req: Request) {
   try { body = await req.json() } catch { /* corps invalide */ }
   if (!body.cle || !same(String(body.cle), cle)) {
     fails++
+    console.log('[hub] clé refusée')
     return NextResponse.json({ error: 'clé refusée' }, { status: 401, headers: noStore })
   }
   const role = body.role as Role
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
 
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  console.log('[hub] ouverture', role, error ? 'refusée : ' + error.message : 'ok')
   if (error || !data.session) return NextResponse.json({ error: 'connexion refusée' }, { status: 401, headers: noStore })
   return NextResponse.json(
     { access_token: data.session.access_token, refresh_token: data.session.refresh_token },
