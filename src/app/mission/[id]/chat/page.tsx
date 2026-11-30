@@ -47,6 +47,7 @@ import { sessionUserId } from '@/lib/screenCache'
 import BookingCard from '@/components/BookingCard'
 import ChatSpecialCard from '@/components/ChatSpecialCard'
 import { specialChatKind } from '@/lib/chatPing'
+import ClosingReport, { CLOSING_PHOTO_BUCKET, CLOSING_PHOTO_PREFIX } from '@/components/ClosingReport'
 import { bookingAccepted, bookingPending, bookingEnded, expireBookings } from '@/lib/booking'
 
 // Repères de date dans le fil (façon WhatsApp) : se repérer dans une longue
@@ -84,6 +85,9 @@ function toLocalInput(iso: string) {
 }
 const rdvLabel = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 const SLOT_LABEL: Record<string, string> = { matin: 'le matin', 'apres-midi': "l'après-midi", soir: 'le soir', flexible: 'horaire flexible' }
+
+// Photo de fin de mission (migration 064) : message système dont le texte commence par ce préfixe.
+const isClosingPhoto = (m: { body?: string | null; photo_path?: string | null }) => !!m.photo_path && (m.body || '').startsWith(CLOSING_PHOTO_PREFIX)
 
 // Identifiant de message fabriqué sur le téléphone (crypto.randomUUID demande HTTPS ; repli pour les vieux navigateurs).
 const newMessageId = (): string => typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -157,6 +161,18 @@ export default function ChatPage() {
   const [askReview, setAskReview] = useState(false)
   // Côté prestataire : son avis sur le client (table client_reviews, migration 016).
   const [askClientReview, setAskClientReview] = useState(false)
+  // Fin de mission (064) : compte rendu déjà envoyé ? Litige ouvert ? (l'avis s'efface le temps du litige)
+  const [hasClosing, setHasClosing] = useState(true)
+  const [closingTick, setClosingTick] = useState(0)
+  const [disputeOpen, setDisputeOpen] = useState(false)
+  useEffect(() => {
+    if (!tx?.id) return
+    const sb = createClient()
+    sb.from('mission_closings').select('transaction_id').eq('transaction_id', tx.id).maybeSingle()
+      .then(({ data, error }) => { setHasClosing(error ? true : !!data) })
+    sb.from('disputes').select('id').eq('transaction_id', tx.id).eq('status', 'open').limit(1)
+      .then(({ data }) => { setDisputeOpen(!!data?.length) })
+  }, [tx?.id, closingTick])
   const [myClientReview, setMyClientReview] = useState<{ stars: number; is_public: boolean; comment: string | null; tags: string[]; private_note?: string | null } | null>(null)
   const [clientNotes, setClientNotes] = useState<{ note: string; created_at: string; transaction_id: string }[]>([])
   const [clientRating, setClientRating] = useState<{ avg: number; n: number } | null>(null)
@@ -287,7 +303,7 @@ export default function ChatPage() {
       const withPhoto = list.filter(m => m.photo_path)
       for (const m of withPhoto) {
         // Photo d'arrivée (message système, migration 048) : bucket privé presence-photos.
-        const bucket = (m.kind as string) !== 'offer' && isSystemMessage(m) ? PRESENCE_PHOTO_BUCKET : 'offer-photos'
+        const bucket = (m.kind as string) !== 'offer' && isSystemMessage(m) ? (isClosingPhoto(m) ? CLOSING_PHOTO_BUCKET : PRESENCE_PHOTO_BUCKET) : 'offer-photos'
         const { data } = await supabase.storage.from(bucket).createSignedUrl(m.photo_path as string, 3600)
         if (data?.signedUrl) setPhotoUrls(prev => ({ ...prev, [m.id]: data.signedUrl }))
       }
@@ -656,7 +672,7 @@ export default function ChatPage() {
     : budgetHint || (tx?.subtotal_cents > 0 ? `Prix de départ : ${EUR(tx.subtotal_cents)}` : 'Montant en euros')
   // Demande d'attestation en attente : une demande du client sans transmission postée après elle.
   // Process de commande (048) : où poser l'action du client absent dans le fil.
-  const lastPhotoIdx = (() => { for (let i = msgs.length - 1; i >= 0; i--) if (isSystemMessage(msgs[i]) && msgs[i].photo_path) return i; return -1 })()
+  const lastPhotoIdx = (() => { for (let i = msgs.length - 1; i >= 0; i--) if (isSystemMessage(msgs[i]) && msgs[i].photo_path && !isClosingPhoto(msgs[i])) return i; return -1 })()
   const lastEndAskIdx = (() => { for (let i = msgs.length - 1; i >= 0; i--) if (isSystemMessage(msgs[i]) && /^Le prestataire indique avoir terminé/.test(msgs[i].body || '')) return i; return -1 })()
   const lastInsReq = (() => { for (let i = msgs.length - 1; i >= 0; i--) if (isSystemMessage(msgs[i]) && isInsuranceRequest(msgs[i].body)) return i; return -1 })()
   const insurancePending = lastInsReq >= 0 && !msgs.slice(lastInsReq + 1).some(m => isSystemMessage(m) && isInsuranceSent(m.body) && m.sender_id === tx?.seller_id)
@@ -1233,8 +1249,8 @@ export default function ChatPage() {
                   {datePill}
                   <div style={{ alignSelf: 'center', width: '90%', maxWidth: 360, background: '#fff', border: '1.5px solid #12B39C', borderRadius: 16, padding: 10 }}>
                     {photoUrls[m.id]
-                      ? <img src={photoUrls[m.id]} alt="Photo d’arrivée du prestataire" style={{ display: 'block', width: '100%', maxHeight: 240, objectFit: 'cover', borderRadius: 12 }} />
-                      : <div style={{ height: 120, borderRadius: 12, background: '#F3F6F5', display: 'grid', placeItems: 'center', fontSize: 12, color: '#4E6470' }}>Photo d’arrivée</div>}
+                      ? <img src={photoUrls[m.id]} alt={isClosingPhoto(m) ? 'Photo de fin de mission' : 'Photo d’arrivée du prestataire'} style={{ display: 'block', width: '100%', maxHeight: 240, objectFit: 'cover', borderRadius: 12 }} />
+                      : <div style={{ height: 120, borderRadius: 12, background: '#F3F6F5', display: 'grid', placeItems: 'center', fontSize: 12, color: '#4E6470' }}>{isClosingPhoto(m) ? 'Photo de fin de mission' : 'Photo d’arrivée'}</div>}
                     <div style={{ fontSize: 12, color: '#123644', fontWeight: 600, lineHeight: 1.45, marginTop: 8 }}>{m.body}</div>
                   </div>
                   {/* Action du client sous la dernière photo : « Je confirme » en un appui, ou un code. */}
@@ -1307,7 +1323,7 @@ export default function ChatPage() {
             </Fragment>
           )
         })}
-        {myReview && (
+        {myReview && !disputeOpen && (
           <div style={{ alignSelf: 'center', maxWidth: '90%', width: '100%', background: '#fff', border: '1.5px solid #F2A93B', borderRadius: 16, padding: '14px 18px' }}>
             <div style={{ fontSize: 10.5, fontWeight: 700, color: '#8a6520', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 6 }}>Votre avis</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1327,6 +1343,9 @@ export default function ChatPage() {
             {myClientReview.comment && <p style={{ fontSize: 13, color: '#3d5560', lineHeight: 1.5, margin: '6px 0 0' }}>{myClientReview.comment}</p>}
             {myClientReview.private_note && <p style={{ fontSize: 12.5, color: '#4E6470', lineHeight: 1.5, margin: '6px 0 0' }}>Note personnelle (jamais publiée) : {myClientReview.private_note}</p>}
           </div>
+        )}
+        {tx && userId === tx.seller_id && tx.arrived_at && tx.status !== 'cancelled' && !hasClosing && (
+          <ClosingReport txId={tx.id} userId={userId} onDone={() => { setHasClosing(true); setClosingTick(t => t + 1); setMsgTick(t => t + 1) }} />
         )}
         {tx && userId === tx.seller_id && !myClientReview && ['completed', 'released'].includes(tx.status) && tx.buyer_id !== tx.seller_id && (
           <button onClick={() => { try { localStorage.removeItem(`ping_client_review_later_${tx.id}`) } catch { } setAskClientReview(true) }}
