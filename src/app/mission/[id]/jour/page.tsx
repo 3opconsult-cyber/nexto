@@ -103,7 +103,8 @@ export default function MissionDuJour() {
   // Arrivée par l'onglet Mission ou l'agenda (?retour=agenda) : « Retour » ramène à l'agenda, pas au chat.
   const [fromAgenda, setFromAgenda] = useState(false)
   useEffect(() => { setFromAgenda(new URLSearchParams(window.location.search).get('retour') === 'agenda') }, [])
-  const back = () => router.push(fromAgenda ? '/agenda' : `/mission/${txId}/chat`)
+  // Retour (30/11, Romain) : vers la liste d'où l'on vient, jamais vers le chat (le chat a son bouton « Message »).
+  const back = () => router.push(fromAgenda ? '/agenda' : isSeller ? '/missions' : '/agenda')
   // Migration 048 : démarche « client absent » ouverte à la main (client finalement absent), QR de fin
   // affiché au client qui avait annoncé son absence, changement d'avis du client.
   const [absentOpen, setAbsentOpen] = useState(false)

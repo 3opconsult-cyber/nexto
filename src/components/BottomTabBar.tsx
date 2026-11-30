@@ -44,12 +44,13 @@ export default function BottomTabBar() {
   const accent = isPro ? '#8A6520' : '#0B8374'
   const missionBg = isPro ? '#F2A93B' : 'linear-gradient(160deg,#0B8374,#08695D)'
   const tabs = isPro ? [
-    // Barre du pro (29/11) : Accueil · Agenda · [bouton vert central] · Missions · Messages. Le bouton central
+    // Barre du pro (29/11, revue le 30/11) : Accueil · Agenda · [bouton vert central] · Missions. Le bouton central
     // s'insère avant l'indice 2 ; il est toujours là (voir plus bas). Demandes et Revenus passent par Accueil.
     { label: 'Accueil', path: '/pro/dashboard', icon: 'ent' },
     { label: 'Agenda', path: '/agenda', icon: 'ag' },
+    // 30/11 (Romain) : « Messages » n'est pas l'urgence du pro ; il sort de la barre. Les conversations s'ouvrent
+    // depuis chaque mission (bouton Chat) et le menu ; les non-lus s'affichent sur « Missions ».
     { label: 'Missions', path: '/missions', icon: 'mis' },
-    { label: 'Messages', path: '/messages', icon: 'msg' },
   ] : [
     { label: 'Carte', path: '/map', icon: 'map' },
     { label: 'Messages', path: '/messages', icon: 'msg' },
@@ -180,7 +181,7 @@ export default function BottomTabBar() {
               style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', padding: '10px 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: on ? accent : '#4E6470', cursor: 'pointer' }}>
               <span style={{ position: 'relative', display: 'inline-flex' }}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{ICONS[t.icon]}</svg>
-                {t.icon === 'msg' && <UnreadBadge n={unread} absolute />}
+                {(t.icon === 'msg' || (isPro && t.icon === 'mis')) && <UnreadBadge n={unread} absolute />}
               </span>
               <span style={{ fontSize: 13, fontWeight: 700 }}>{t.label}</span>
             </button>

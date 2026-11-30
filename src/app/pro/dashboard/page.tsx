@@ -270,7 +270,6 @@ export default function ProDashboard() {
             {/* Les tâches courantes en tête (audit 27/11 : services, factures, coordonnées sans « Voir plus ») ; tout le reste de la page est derrière « Voir plus » (un appui), rien n'est retiré. */}
             <HubGroup>
               <HubRow icon={HUB_ICONS.euro} label="Mes services et tarifs" sub="Ajouter, modifier ou retirer un service" onClick={() => router.push('/pro/tarifs')} />
-              <HubRow icon={HUB_ICONS.agenda} label="Agenda" sub="Rendez-vous, créneaux libres et disponibilités" onClick={() => router.push('/agenda')} />
               <HubRow icon={HUB_ICONS.doc} label="Mes factures" sub="Factures émises et commissions" onClick={() => router.push('/documents')} />
               <HubRow icon={HUB_ICONS.pin} label="Coordonnées et statut" sub={[legalFormLabel(pro.legal_form) || legalLabel(pro.legal_status), city, pro.website ? String(pro.website).replace(/^https?:\/\//, '').replace(/\/$/, '') : null].filter(Boolean).join(' · ') || 'Adresse, site internet et statut'} onClick={() => router.push(`/pro/onboarding?etape=statut,entreprise,forme,adresse&retour=${encodeURIComponent('/pro/dashboard')}`)} />
               <HubRow icon={HUB_ICONS.chart} label="Mes revenus" onClick={() => router.push('/pro/revenus')} />
