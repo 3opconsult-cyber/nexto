@@ -156,12 +156,18 @@ export default function MissionRecap({ tx, userId, counterpart, address, refresh
             {isBuyer ? (
               <Fold label={done ? 'Total' : 'Total prévu'} value={EUR(tx.total_charged_cents)} strong>
                 <Row label="Prestation" value={EUR(tx.subtotal_cents)} />
+                {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && (
+                  <Row label={`Dont dépassement d’horaire (au-delà de ${String(tx.included_hours).replace('.', ',')} h)`} value={EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents))} />
+                )}
                 <Row label="Frais de service PING" value={EUR(tx.buyer_fee_cents)} />
                 {review?.tip_cents ? <Row label="Pourboire laissé" value={EUR(review.tip_cents)} /> : null}
               </Fold>
             ) : (
               <Fold label={done ? 'Vous percevez' : 'Vous percevrez'} value={EUR(tx.payout_cents)} strong>
                 <Row label="Prestation" value={EUR(tx.subtotal_cents)} />
+                {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && (
+                  <Row label={`Dont dépassement d’horaire (au-delà de ${String(tx.included_hours).replace('.', ',')} h)`} value={EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents))} />
+                )}
                 <Row label="Commission PING" value={`− ${EUR(tx.seller_fee_cents)}`} />
                 {review?.tip_cents ? <Row label="Pourboire indiqué par le client" value={EUR(review.tip_cents)} /> : null}
               </Fold>

@@ -7,7 +7,7 @@ export default function OnboardingStep({
   step, total, title, subtitle, children,
   onBack, onSkip, skipLabel = 'Passer cette étape',
   ctaLabel = 'Continuer', onCta, ctaDisabled = false, ctaLoading = false,
-  onLater, laterNote, aere = false,
+  onLater, laterLabel = 'Plus tard', laterNote, aere = false,
 }: {
   step: number
   total: number
@@ -25,6 +25,8 @@ export default function OnboardingStep({
   onLater?: () => void
   /** Courte mention sous le compteur d'étapes (ex. « Brouillon enregistré »). */
   laterNote?: string
+  /** Libellé du bouton du haut (« Annuler » en mode modification). */
+  laterLabel?: string
   /** Lecture aérée (24/11, espace prestataire) : texte >= 15 px, cibles >= 44 px, espaces plus grands. */
   aere?: boolean
 }) {
@@ -63,12 +65,12 @@ export default function OnboardingStep({
               <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i <= step ? '#12B39C' : 'rgba(255,255,255,.15)', transition: 'background .2s' }} />
             ))}
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.8)' }}>Étape {step + 1} sur {total}{laterNote ? ` · ${laterNote}` : ''}</div>
+          <div style={{ fontSize: aere ? 15 : 11, fontWeight: 700, color: 'rgba(255,255,255,.8)' }}>Étape {step + 1} sur {total}{laterNote ? ` · ${laterNote}` : ''}</div>
         </div>
         {onLater && (
           <button type="button" onClick={onLater}
-            style={{ flexShrink: 0, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: '#fff', fontSize: 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-            Plus tard
+            style={{ flexShrink: 0, minHeight: 44, padding: '0 4px', border: 'none', background: 'none', color: '#fff', fontSize: aere ? 15 : 13, fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+            {laterLabel}
           </button>
         )}
       </div>
@@ -80,7 +82,7 @@ export default function OnboardingStep({
       >
         <div key={step} className={dir === 'r' ? 'ob-slide-r' : 'ob-slide-l'} style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
           <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 21, color: '#123644', lineHeight: aere ? 1.5 : 1.3 }}>{title}</h1>
-          {subtitle && <p style={{ fontSize: aere ? 16 : 13, color: '#4E6470', marginTop: 8, lineHeight: aere ? 1.55 : 1.5 }}>{subtitle}</p>}
+          {subtitle && <p style={{ fontSize: aere ? 16 : 15, color: '#4E6470', marginTop: 8, lineHeight: aere ? 1.55 : 1.5 }}>{subtitle}</p>}
           <div style={{ flex: 1, marginTop: aere ? 28 : 22 }}>{children}</div>
         </div>
         <div style={{ marginTop: 20 }}>
@@ -94,7 +96,7 @@ export default function OnboardingStep({
             }}
           >{ctaLoading ? '…' : ctaLabel}</button>
           {onSkip && (
-            <button onClick={onSkip} style={{ width: '100%', padding: aere ? '12px 0' : '12px 0 0', marginTop: aere ? 8 : 0, background: 'none', border: 'none', color: '#4E6470', fontSize: aere ? 16 : 12.5, fontWeight: 700 }}>
+            <button onClick={onSkip} style={{ width: '100%', padding: aere ? '12px 0' : '12px 0 0', marginTop: aere ? 8 : 0, background: 'none', border: 'none', color: '#4E6470', fontSize: aere ? 16 : 15, fontWeight: 700 }}>
               {skipLabel}
             </button>
           )}

@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/tracking'
 import OnboardingStep from '@/components/OnboardingStep'
 import { DOC_TYPES } from '@/lib/documents'
+import { Ic } from '@/components/PingIcons'
 import { useCatalog, docsForServices } from '@/lib/catalog'
 import { fetchProviderActivities } from '@/lib/services'
 
@@ -144,7 +145,7 @@ export default function ProDocuments() {
           background: uploaded[doc.id] ? 'rgba(18,179,156,.12)' : '#F3F6F5',
           border: uploaded[doc.id] ? '2px solid #12B39C' : 'none',
         }}>
-          {uploaded[doc.id] ? <span style={{ color: '#12B39C', fontSize: 32 }}>✓</span> : ICONS[doc.kind]}
+          {uploaded[doc.id] ? <span style={{ color: '#12B39C', display: 'inline-flex' }}><Ic name="check" size={36} /></span> : ICONS[doc.kind]}
         </div>
 
         {uploaded[doc.id] ? (

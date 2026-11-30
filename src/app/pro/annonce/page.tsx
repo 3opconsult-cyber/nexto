@@ -12,7 +12,7 @@ import { dayLabel, hhmm } from '@/lib/slots'
 import '../../aere.css'
 import '../../aere-pro.css'
 import {
-  BIO_MIN, GALLERY_MAX, HEADLINE_MAX, HIGHLIGHTS, LISTING_BUCKET, RADIUS_CHOICES,
+  BIO_MIN, GALLERY_MAX, HEADLINE_MAX, HIGHLIGHTS, LISTING_BUCKET, radiusChoices,
   canPublish, listingChecks, listingPhotoUrl, listingScore, loadListingFacts, type ListingFacts,
 } from '@/lib/listing'
 
@@ -59,6 +59,10 @@ export default function MonAnnoncePage() {
   const [view, setView] = useState<'edit' | 'preview'>('edit')
 
   // ?apercu : ouvre l'aperçu client (lien « Aperçu » de Mon entreprise).
+  useEffect(() => {
+    if (loading) return
+    try { if (window.location.hash === '#ann-photos') setTimeout(() => document.getElementById('ann-photos')?.scrollIntoView({ block: 'start' }), 60) } catch { /* rien */ }
+  }, [loading])
   useEffect(() => { try { if (new URLSearchParams(window.location.search).has('apercu')) setView('preview') } catch { /* rien */ } }, [])
   useEffect(() => {
     const supabase = createClient()
@@ -90,6 +94,18 @@ export default function MonAnnoncePage() {
   const score = listingScore(checks)
   const suspended = !!pro?.payments_suspended_at
   const online = !!pro?.is_active && !suspended
+
+  // Modifications non enregistrées : alerte à la fermeture de l'onglet et avant chaque départ depuis cette page.
+  useEffect(() => {
+    if (!dirty) return
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [dirty])
+  function go(href: string) {
+    if (dirty && !window.confirm('Vous avez des modifications non enregistrées. Quitter cette page sans les enregistrer ?')) return
+    router.push(href)
+  }
 
   // Supprimer son annonce : retire l'annonce de la carte et efface son contenu public (accroche, présentation, photos,
   // points forts). Ne touche NI les missions, NI les factures, NI les tarifs, NI les pièces. Confirmation obligatoire.
@@ -215,7 +231,7 @@ export default function MonAnnoncePage() {
       setTimeout(() => document.getElementById(c.anchor!)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
       return
     }
-    if (c.href) router.push(c.href)
+    if (c.href) go(c.href)
   }
 
   const primaryPrice = pricingShort(pro)
@@ -233,7 +249,7 @@ export default function MonAnnoncePage() {
           <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, color: NAVY }}>
             {suspended ? 'Suspendue' : online ? 'En ligne · visible sur la carte' : 'En pause'}
           </div>
-          <div style={{ fontSize: 12.5, color: SLATE, marginTop: 2 }}>
+          <div style={{ fontSize: 15, color: SLATE, marginTop: 2 }}>
             {suspended ? 'Compte suspendu par PING : contactez le support pour régulariser.'
               : online ? 'Les clients proches voient votre annonce et peuvent vous réserver.'
               : 'Votre annonce n’apparaît pas sur la carte. Vos missions en cours continuent.'}
@@ -250,7 +266,7 @@ export default function MonAnnoncePage() {
             {publishing ? 'Mise en ligne…' : 'Mettre mon annonce en ligne'}
           </button>
         )}
-        <button className="ping-btn ghost" style={{ width: 'auto', padding: '12px 18px' }} onClick={() => router.push(`/pro/${pro.id}`)}>Voir comme un client</button>
+        <button className="ping-btn ghost" style={{ width: 'auto', padding: '12px 18px' }} onClick={() => go(`/pro/${pro.id}`)}>Voir comme un client</button>
       </div>
     </div>
   )
@@ -259,7 +275,7 @@ export default function MonAnnoncePage() {
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
         <div style={h3}>Annonce complète à {score} %</div>
-        <span style={{ fontSize: 12, fontWeight: 700, color: score === 100 ? TEAL_D : '#8a6520' }}>{checks.filter(c => c.done).length} / {checks.length}</span>
+        <span style={{ fontSize: 15, fontWeight: 700, color: score === 100 ? TEAL_D : '#8a6520' }}>{checks.filter(c => c.done).length} / {checks.length}</span>
       </div>
       <div style={{ height: 8, borderRadius: 999, background: '#EEF3F2', overflow: 'hidden', margin: '8px 0 12px' }}>
         <div style={{ width: `${score}%`, height: '100%', background: TEAL, borderRadius: 999, transition: 'width .3s' }} />
@@ -271,10 +287,10 @@ export default function MonAnnoncePage() {
               {c.done && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5"><path d="M20 6L9 17l-5-5" /></svg>}
             </span>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: NAVY }}>{c.label}</div>
-              {!c.done && <div style={{ fontSize: 12, color: SLATE, marginTop: 1 }}>{c.hint}</div>}
+              <div style={{ fontSize: 15, fontWeight: 700, color: NAVY }}>{c.label}</div>
+              {!c.done && <div style={{ fontSize: 15, color: SLATE, marginTop: 1 }}>{c.hint}</div>}
             </div>
-            {!c.done && (c.href || c.anchor) && <button style={{ ...link, fontSize: 12.5, flexShrink: 0, minHeight: 44, minWidth: 44, padding: '0 6px' }} onClick={() => goComplete(c)}>Compléter</button>}
+            {!c.done && (c.href || c.anchor) && <button style={{ ...link, fontSize: 15, flexShrink: 0, minHeight: 44, minWidth: 44, padding: '0 6px' }} onClick={() => goComplete(c)}>Compléter</button>}
           </div>
         ))}
       </div>
@@ -294,7 +310,7 @@ export default function MonAnnoncePage() {
               <label key={kind} style={{ flex: kind === 'cover' ? 2 : 1, height: 96, borderRadius: 12, cursor: 'pointer', position: 'relative', overflow: 'hidden',
                 background: url ? `url(${url}) center/cover` : '#F3F6F5', border: url ? 'none' : '1.5px dashed #C9D5D2', display: 'grid', placeItems: 'center' }}>
                 <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadMain(kind, f); e.target.value = '' }} />
-                <span style={{ background: url ? 'rgba(18,54,68,.6)' : 'transparent', color: url ? '#fff' : SLATE, fontSize: 12, fontWeight: 700, padding: '5px 10px', borderRadius: 999 }}>
+                <span style={{ background: url ? 'rgba(18,54,68,.6)' : 'transparent', color: url ? '#fff' : SLATE, fontSize: 15, fontWeight: 700, padding: '5px 10px', borderRadius: 999 }}>
                   {uploading === kind ? 'Envoi…' : url ? 'Changer' : kind === 'cover' ? '+ Couverture' : '+ Logo ou portrait'}
                 </span>
               </label>
@@ -307,7 +323,7 @@ export default function MonAnnoncePage() {
         <div style={h3}>Accroche</div>
         <p style={sub}>Une phrase courte, affichée en premier. Par exemple : « Ménage soigné et repassage, 10 ans d’expérience à Nice ».</p>
         <input style={input} value={headline} maxLength={HEADLINE_MAX} placeholder="Votre accroche" onChange={e => edit(setHeadline)(e.target.value)} />
-        <div style={{ fontSize: 11.5, color: SLATE, textAlign: 'right', marginTop: 4 }}>{headline.length} / {HEADLINE_MAX}</div>
+        <div style={{ fontSize: 15, color: SLATE, textAlign: 'right', marginTop: 4 }}>{headline.length} / {HEADLINE_MAX}</div>
       </div>
 
       <div id="ann-bio" style={{ ...card, scrollMarginTop: 16 }}>
@@ -315,7 +331,7 @@ export default function MonAnnoncePage() {
         <p style={sub}>Qui vous êtes, votre expérience, votre façon de travailler. Au moins {BIO_MIN} caractères.</p>
         <textarea style={{ ...input, minHeight: 120, resize: 'vertical', lineHeight: 1.5 }} value={bio} maxLength={1200}
           placeholder="Bonjour, je m’appelle…" onChange={e => edit(setBio)(e.target.value)} />
-        <div style={{ fontSize: 11.5, color: bio.trim().length >= BIO_MIN ? TEAL_D : SLATE, textAlign: 'right', marginTop: 4, fontWeight: 600 }}>
+        <div style={{ fontSize: 15, color: bio.trim().length >= BIO_MIN ? TEAL_D : SLATE, textAlign: 'right', marginTop: 4, fontWeight: 600 }}>
           {bio.trim().length} caractères{bio.trim().length < BIO_MIN ? ` · encore ${BIO_MIN - bio.trim().length}` : ''}
         </div>
       </div>
@@ -339,10 +355,10 @@ export default function MonAnnoncePage() {
       </div>
 
       <div style={card}>
-        <div style={h3}>Zone d’intervention</div>
-        <p style={sub}>Jusqu’où vous vous déplacez depuis votre adresse.</p>
+        <div style={h3}>Demandes affichées sur votre carte</div>
+        <p style={sub}>Distance maximale, depuis votre adresse, des demandes de clients que vous voyez. Ce réglage ne change pas où les clients vous voient.</p>
         <div className="a-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          {RADIUS_CHOICES.map(km => (
+          {radiusChoices(radius).map(km => (
             <button key={km} type="button" aria-pressed={radius === km} onClick={() => edit(setRadius)(km)}
               style={{ padding: '8px 18px', borderRadius: 14, fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif',
                 border: radius === km ? 'none' : `1px solid #DCE5E3`, background: radius === km ? TEAL : '#fff', color: radius === km ? '#fff' : NAVY }}>
@@ -350,16 +366,16 @@ export default function MonAnnoncePage() {
             </button>
           ))}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, fontSize: 12.5, color: liveFacts?.placed ? TEAL_D : '#8A6520', fontWeight: 700 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, fontSize: 15, color: liveFacts?.placed ? TEAL_D : '#8A6520', fontWeight: 700 }}>
           {liveFacts?.placed ? 'Position enregistrée sur la carte' : 'Position manquante : les clients ne peuvent pas vous trouver'}
-          <button style={{ ...link, fontSize: 12.5, marginLeft: 'auto' }} onClick={() => router.push(`/pro/onboarding?retour=${encodeURIComponent('/pro/annonce')}`)}>{liveFacts?.placed ? 'Modifier l’adresse' : 'Ajouter mon adresse'}</button>
+          <button style={{ ...link, fontSize: 15, marginLeft: 'auto' }} onClick={() => go(`/pro/onboarding?etape=adresse&retour=${encodeURIComponent('/pro/annonce')}`)}>{liveFacts?.placed ? 'Modifier l’adresse' : 'Ajouter mon adresse'}</button>
         </div>
       </div>
 
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <div style={h3}>Prestations et prix</div>
-          <button style={link} onClick={() => router.push('/pro/tarifs?retour=%2Fpro%2Fannonce')}>Gérer mes tarifs</button>
+          <button style={link} onClick={() => go('/pro/tarifs?retour=%2Fpro%2Fannonce')}>Gérer mes tarifs</button>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
           {priced.map(p => (
@@ -374,7 +390,7 @@ export default function MonAnnoncePage() {
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <div style={h3}>Disponibilités</div>
-          <button style={link} onClick={() => router.push('/pro/disponibilites?retour=%2Fpro%2Fannonce')}>Gérer mes créneaux</button>
+          <button style={link} onClick={() => go('/pro/disponibilites?retour=%2Fpro%2Fannonce')}>Gérer mes créneaux</button>
         </div>
         {slots.length === 0 ? (
           <p style={{ ...sub, margin: '6px 0 0' }}>Aucun créneau libre publié pour les 60 prochains jours. Les clients peuvent toujours vous contacter, mais ne peuvent pas réserver directement.</p>
@@ -383,7 +399,7 @@ export default function MonAnnoncePage() {
             <p style={{ ...sub, margin: '6px 0 8px' }}>{slots.length} créneau{slots.length > 1 ? 'x' : ''} libre{slots.length > 1 ? 's' : ''} à venir. Les prochains :</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {slots.slice(0, 4).map(s => (
-                <span key={s.id} style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(18,179,156,.1)', color: TEAL_D, fontSize: 12.5, fontWeight: 700, textTransform: 'capitalize' }}>
+                <span key={s.id} style={{ padding: '6px 10px', borderRadius: 10, background: 'rgba(18,179,156,.1)', color: TEAL_D, fontSize: 15, fontWeight: 700, textTransform: 'capitalize' }}>
                   {dayLabel(s.starts_at, { weekday: 'short', day: 'numeric', month: 'short' })} · {hhmm(s.starts_at)}
                 </span>
               ))}
@@ -395,7 +411,7 @@ export default function MonAnnoncePage() {
       <div style={card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <div style={h3}>Galerie</div>
-          <span style={{ fontSize: 12, color: SLATE, fontWeight: 700 }}>{gallery.length} / {GALLERY_MAX}</span>
+          <span style={{ fontSize: 15, color: SLATE, fontWeight: 700 }}>{gallery.length} / {GALLERY_MAX}</span>
         </div>
         <p style={sub}>Jusqu’à {GALLERY_MAX} photos de vos réalisations (avant / après, matériel). Jamais de photo d’un client ni d’une adresse reconnaissable.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
@@ -410,7 +426,7 @@ export default function MonAnnoncePage() {
           {gallery.length < GALLERY_MAX && (
             <label style={{ position: 'relative', paddingTop: '75%', borderRadius: 10, border: '1.5px dashed #C9D5D2', background: '#F8FAF9', cursor: 'pointer' }}>
               <input type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={e => { if (e.target.files?.length) addGallery(e.target.files); e.target.value = '' }} />
-              <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 700, color: SLATE }}>
+              <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 15, fontWeight: 700, color: SLATE }}>
                 {uploading === 'gallery' ? 'Envoi…' : '+ Ajouter'}
               </span>
             </label>
@@ -447,7 +463,7 @@ export default function MonAnnoncePage() {
       {/* Une seule ligne d'en-tête (audit 27/11) : menu, retour et titre, au lieu de deux lignes empilées. */}
       <div style={{ padding: '16px 20px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <NavDrawer />
-        <div onClick={() => router.push('/pro/dashboard')} role="button" aria-label="Retour à Mon entreprise"
+        <div onClick={() => go('/pro/dashboard')} role="button" tabIndex={0} aria-label="Retour à Mon entreprise"
           style={{ width: 44, height: 44, borderRadius: 12, background: 'rgba(255,255,255,.1)', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2}><path d="M15 6l-6 6 6 6" /></svg>
         </div>
@@ -458,7 +474,7 @@ export default function MonAnnoncePage() {
         <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 32 }}>
           {statusBox}
           {msg && (
-            <div role="status" style={{ padding: '11px 14px', borderRadius: 12, fontSize: 13, fontWeight: 600, lineHeight: 1.45,
+            <div role="status" style={{ padding: '11px 14px', borderRadius: 12, fontSize: 15, fontWeight: 600, lineHeight: 1.45,
               background: msg.tone === 'ok' ? 'rgba(18,179,156,.1)' : '#FEF2F2', color: msg.tone === 'ok' ? TEAL_D : '#B3402F' }}>{msg.text}</div>
           )}
           {gauge}
@@ -466,7 +482,7 @@ export default function MonAnnoncePage() {
           <div className="ann-seg" style={{ background: '#E9EFED', borderRadius: 12, padding: 4, gap: 4 }}>
             {(['edit', 'preview'] as const).map(v => (
               <button key={v} type="button" onClick={() => setView(v)}
-                style={{ flex: 1, minHeight: 44, padding: '9px 0', borderRadius: 9, border: 'none', cursor: 'pointer', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13.5,
+                style={{ flex: 1, minHeight: 44, padding: '9px 0', borderRadius: 9, border: 'none', cursor: 'pointer', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15,
                   background: view === v ? '#fff' : 'transparent', color: view === v ? NAVY : SLATE, boxShadow: view === v ? '0 1px 3px rgba(18,54,68,.12)' : 'none' }}>
                 {v === 'edit' ? 'Modifier' : 'Aperçu client'}
               </button>
@@ -476,7 +492,7 @@ export default function MonAnnoncePage() {
           <div className="ann-grid">
             <div className="ann-col" style={{ display: view === 'edit' ? 'flex' : 'none', flexDirection: 'column' }}>{editor}</div>
             <div className="ann-col ann-preview" style={{ display: view === 'preview' ? 'flex' : 'none', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: 11.5, fontWeight: 700, color: SLATE, textTransform: 'uppercase', letterSpacing: '.04em' }}>Ce que voient les clients</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: SLATE, textTransform: 'uppercase', letterSpacing: '.04em' }}>Ce que voient les clients</div>
               <ProListingPreview pro={draftPro} name={name} services={services} hasIdentity={hasIdentity} hasRcpro={hasRcpro} online={online} />
             </div>
           </div>
@@ -487,7 +503,7 @@ export default function MonAnnoncePage() {
         <div className="ann-save" style={{ position: 'fixed', left: 0, right: 0, bottom: 'var(--tabbar-h, 0px)', zIndex: 30, background: '#fff', borderTop: `1px solid ${LINE}`, padding: '12px 16px calc(12px + env(safe-area-inset-bottom, 0px))' }}>
           <style>{`@media (min-width:1000px){.ann-save{left:236px !important}}`}</style>
           <div style={{ maxWidth: 640, margin: '0 auto', display: 'flex', gap: 10, alignItems: 'center' }}>
-            <span style={{ flex: 1, fontSize: 12.5, color: SLATE, fontWeight: 600 }}>Modifications non enregistrées</span>
+            <span style={{ flex: 1, fontSize: 15, color: SLATE, fontWeight: 600 }}>Modifications non enregistrées</span>
             <button className="ping-btn" style={{ width: 'auto', padding: '12px 22px' }} disabled={saving} onClick={save}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
           </div>
         </div>

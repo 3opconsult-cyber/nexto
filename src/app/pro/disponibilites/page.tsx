@@ -86,7 +86,7 @@ export default function Disponibilites() {
   const bandPast = (d: Date, i: number) => atMinutes(d, BANDS[i].a).getTime() <= Date.now()
 
   function openDay(d: Date) {
-    if (startOfDay(d) < startOfDay(new Date())) return
+    if (startOfDay(d) < startOfDay(new Date())) { setMsg({ text: 'Ce jour est passé : choisissez un jour à venir.', ok: false }); return }
     setDay(startOfDay(d))
     setPicked(new Set(BANDS.map((_, i) => i).filter(i => bandState(d, i) !== 'closed')))
     setScope('day')
@@ -144,7 +144,7 @@ export default function Disponibilites() {
   const chip = (on: boolean, locked = false): React.CSSProperties => ({
     border: on ? '2px solid #12B39C' : '1.5px solid #E7EDEB', background: locked ? '#123644' : on ? 'rgba(18,179,156,.12)' : '#fff',
     color: locked ? '#fff' : on ? '#0B8374' : '#123644', borderRadius: 14, padding: '12px 8px', fontFamily: 'Quicksand, sans-serif',
-    fontWeight: 700, fontSize: 15, cursor: locked ? 'default' : 'pointer', textAlign: 'center',
+    fontWeight: 700, fontSize: 15, cursor: locked ? 'default' : 'pointer', textAlign: 'center', minHeight: 48, width: '100%',
   })
 
   return (
@@ -161,17 +161,17 @@ export default function Disponibilites() {
 
       <div style={{ flex: 1, padding: '24px 16px 40px' }}>
         <div style={{ maxWidth: 820, margin: '0 auto' }}>
-          {loading && <div style={{ textAlign: 'center', padding: 30, color: '#4E6470', fontWeight: 600, fontSize: 13 }}>Chargement…</div>}
+          {loading && <div style={{ textAlign: 'center', padding: 30, color: '#4E6470', fontWeight: 600, fontSize: 15 }}>Chargement…</div>}
 
           {!loading && slots === null && (
-            <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 18, fontSize: 13, color: '#4E6470', lineHeight: 1.55 }}>
+            <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 18, fontSize: 15, color: '#4E6470', lineHeight: 1.55 }}>
               La réservation par créneau arrive très bientôt. En attendant, vos clients vous contactent et vous convenez de l&apos;heure dans la conversation.
             </div>
           )}
 
           {!loading && slots !== null && (
             <>
-              {msg && <p style={{ fontSize: 13, color: msg.ok ? '#0B8374' : '#B3402F', margin: '0 0 10px', fontWeight: 600 }}>{msg.text}</p>}
+              {msg && <p style={{ fontSize: 15, color: msg.ok ? '#0B8374' : '#B3402F', margin: '0 0 10px', fontWeight: 600 }}>{msg.text}</p>}
               <Calendar aere events={events} views={['month']} defaultView="month" bigCells onDayClick={openDay} />
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 20, fontSize: 15, color: '#4E6470' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 4, background: 'rgba(18,179,156,.14)', border: '1.5px solid #12B39C' }} />Créneaux libres</span>
@@ -195,36 +195,37 @@ export default function Disponibilites() {
               </button>
             </div>
 
-            <div className="a-keep" onClick={toggleAll} style={{ ...chip(allOpen), marginBottom: 12 }}>
+            <button type="button" className="a-keep" onClick={toggleAll} aria-pressed={allOpen} style={{ ...chip(allOpen), marginBottom: 12 }}>
               Journée complète · {hm(BANDS[0].a)} – {hm(BANDS[BANDS.length - 1].b)}
-            </div>
+            </button>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
               {BANDS.map((b, i) => {
                 const st = bandState(day, i)
                 const past = bandPast(day, i)
                 return (
-                  <div key={i} className="a-keep" onClick={() => !past && toggle(i)} style={{ ...chip(picked.has(i), st === 'booked'), opacity: past ? .4 : 1, cursor: past || st === 'booked' ? 'default' : 'pointer' }}>
+                  <button type="button" key={i} className="a-keep" disabled={past || st === 'booked'} aria-pressed={picked.has(i)} onClick={() => !past && toggle(i)} style={{ ...chip(picked.has(i), st === 'booked'), opacity: past ? .4 : 1, cursor: past || st === 'booked' ? 'default' : 'pointer' }}>
                     {b.a / 60} h – {b.b / 60} h
-                    {st === 'booked' && <div style={{ fontSize: 11, fontFamily: 'Inter, sans-serif', fontWeight: 600, opacity: .8 }}>Réservé</div>}
-                  </div>
+                    {st === 'booked' && <div style={{ fontSize: 15, fontFamily: 'Inter, sans-serif', fontWeight: 600, opacity: .9 }}>Réservé</div>}
+                    {past && st !== 'booked' && <div style={{ fontSize: 15, fontFamily: 'Inter, sans-serif', fontWeight: 600 }}>Passé</div>}
+                  </button>
                 )
               })}
             </div>
 
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#4E6470', textTransform: 'uppercase', letterSpacing: '.04em', margin: '18px 0 8px' }}>Appliquer à</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#4E6470', textTransform: 'uppercase', letterSpacing: '.04em', margin: '18px 0 8px' }}>Appliquer à</div>
+            <div role="radiogroup" aria-label="Appliquer à" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {([['day', 'Ce jour seulement'], ['week', 'Toute la semaine, mêmes horaires'], ['weekday', `Tous les ${weekdayName}s pendant ${WEEKS} semaines`]] as const).map(([k, label]) => (
-                <div key={k} className="a-keep" onClick={() => setScope(k)} style={{ display: 'flex', alignItems: 'center', gap: 10, border: scope === k ? '2px solid #12B39C' : '1.5px solid #E7EDEB', borderRadius: 13, padding: '11px 13px', cursor: 'pointer', background: scope === k ? 'rgba(18,179,156,.06)' : '#fff' }}>
+                <button type="button" role="radio" aria-checked={scope === k} key={k} className="a-keep" onClick={() => setScope(k)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 48, textAlign: 'left', border: scope === k ? '2px solid #12B39C' : '1.5px solid #E7EDEB', borderRadius: 13, padding: '11px 13px', cursor: 'pointer', background: scope === k ? 'rgba(18,179,156,.06)' : '#fff', fontFamily: 'Inter, sans-serif' }}>
                   <span style={{ width: 18, height: 18, borderRadius: 999, border: scope === k ? '6px solid #12B39C' : '2px solid #B8C9C5', boxSizing: 'border-box', flexShrink: 0 }} />
-                  <span style={{ fontSize: 14, fontWeight: 600, color: '#123644' }}>{label}</span>
-                </div>
+                  <span style={{ fontSize: 15, fontWeight: 600, color: '#123644' }}>{label}</span>
+                </button>
               ))}
             </div>
 
             <button onClick={save} disabled={busy} style={{ marginTop: 16, width: '100%', border: 'none', borderRadius: 999, padding: 14, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', opacity: busy ? .6 : 1 }}>
               {busy ? 'Enregistrement…' : 'Enregistrer'}
             </button>
-            <p style={{ fontSize: 11.5, color: '#4E6470', textAlign: 'center', margin: '10px 0 0' }}>Un créneau déjà réservé par un client n&apos;est jamais retiré.</p>
+            <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', margin: '10px 0 0' }}>Un créneau déjà réservé par un client n&apos;est jamais retiré.</p>
           </div>
         </div>
       )}

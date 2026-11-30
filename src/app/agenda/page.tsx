@@ -414,7 +414,7 @@ export default function AgendaPage() {
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', margin: '22px 0 6px' }}>
                     <div style={{ ...sectionTitle, flex: 1, marginBottom: 0 }}>Mes créneaux libres</div>
-                    <button onClick={() => router.push('/pro/disponibilites')} style={{ border: 'none', background: 'none', minHeight: 44, padding: '0 4px', fontSize: 12.5, fontWeight: 700, color: '#0B8374', cursor: 'pointer' }}>Gérer</button>
+                    <button onClick={() => router.push('/pro/disponibilites')} style={{ border: 'none', background: 'none', minHeight: 44, padding: '0 4px', fontSize: 15, fontWeight: 700, color: '#0B8374', cursor: 'pointer' }}>Modifier mes disponibilités</button>
                   </div>
                   {freeSlots.filter(x => new Date(x.starts_at) > new Date()).length ? freeSlots.filter(x => new Date(x.starts_at) > new Date()).slice(0, 3).map(x => (
                     <div key={x.id} style={{ display: 'flex', alignItems: 'center', gap: 12, border: 'none', borderBottom: '1px solid #E3EAE8', borderRadius: 0, padding: '14px 0', marginBottom: 0 }}>
