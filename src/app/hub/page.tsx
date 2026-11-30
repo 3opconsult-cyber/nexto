@@ -1,17 +1,29 @@
 "use client"
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import QrCode from '@/components/QrCode'
+import { createClient } from '@/lib/supabase/client'
 
-// Hub PING (30/11/2026) : trois portes d'entrée et l'invitation à tester. Rien d'autre.
-// Aucun mot de passe ici (règle 1) : les boutons de test ouvrent la connexion avec l'e-mail du compte de test
-// déjà rempli ; le mot de passe est celui du compte de test, que le téléphone peut retenir.
-// Comptes de test existants (e-mails @ping-demo.invalid, données « QA »), voir ACCES.md.
-const CLIENT_TEST = 'audit.client.claude@ping-demo.invalid'
-const PRO_TEST = 'audit.pro.claude@ping-demo.invalid'
+// Hub PING (30/11/2026) : trois vignettes (Admin, Client, Prestataire) et l'invitation à tester.
+// Accès sans mot de passe : la PREMIÈRE fois, on se connecte normalement (une seule fois) ; le hub retient alors la
+// session de ce compte SUR CET APPAREIL seulement (stockage du navigateur, comme le fait déjà l'application).
+// Ensuite la vignette rouvre le compte d'un toucher. Aucun mot de passe ni jeton dans le code (règle 1),
+// aucun accès admin créé : le hub rouvre le compte admin de Romain, il n'en fabrique pas.
+// Les e-mails pré-remplis pour Client et Prestataire sont ceux des comptes de test existants (@ping-demo.invalid, « QA »).
+type Role = 'admin' | 'client' | 'pro'
+const ROLES: { key: Role; label: string; sub: string; dest: string; email?: string }[] = [
+  { key: 'admin', label: 'Admin', sub: 'Tableau de pilotage', dest: '/admin' },
+  { key: 'client', label: 'Client', sub: 'Compte de test', dest: '/map', email: 'audit.client.claude@ping-demo.invalid' },
+  { key: 'pro', label: 'Prestataire', sub: 'Compte de test', dest: '/pro/carte', email: 'audit.pro.claude@ping-demo.invalid' },
+]
+type Slot = { access_token: string; refresh_token: string; uid: string }
+type Slots = Partial<Record<Role, Slot>>
+const STORE = 'ping_hub_acces'
+const readSlots = (): Slots => { try { return JSON.parse(localStorage.getItem(STORE) || '{}') } catch { return {} } }
+const writeSlots = (v: Slots) => { try { localStorage.setItem(STORE, JSON.stringify(v)) } catch { /* stockage indisponible */ } }
+const pack = (s: { access_token: string; refresh_token: string; user: { id: string } }): Slot => ({ access_token: s.access_token, refresh_token: s.refresh_token, uid: s.user.id })
 
-const login = (email: string, next: string) =>
-  `/auth/login?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+const login = (role: Role, email?: string) =>
+  `/auth/login?${email ? `email=${encodeURIComponent(email)}&` : ''}next=${encodeURIComponent('/hub?retenir=' + role)}`
 
 const ICON = {
   admin: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></>,
@@ -41,7 +53,52 @@ const pill: React.CSSProperties = {
 export default function Hub() {
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
-  useEffect(() => { setLink(window.location.origin + '/') }, [])
+  const [slots, setSlots] = useState<Slots>({})
+  const [busy, setBusy] = useState<Role | null>(null)
+  const [note, setNote] = useState('')
+
+  useEffect(() => {
+    setLink(window.location.origin + '/')
+    ;(async () => {
+      const slots = readSlots()
+      try {
+        const supabase = createClient()
+        const { data: { session } } = await supabase.auth.getSession()
+        const want = new URLSearchParams(window.location.search).get('retenir') as Role | null
+        if (session) {
+          if (want && ROLES.some(r => r.key === want)) {
+            const { data: p } = await supabase.from('profiles').select('is_admin, is_pro').eq('id', session.user.id).maybeSingle()
+            const ok = want === 'admin' ? !!p?.is_admin : want === 'pro' ? !!p?.is_pro : (!p?.is_admin && !p?.is_pro)
+            const name = ROLES.find(r => r.key === want)!.label
+            if (ok) { slots[want] = pack(session); setNote(`Compte ${name} retenu sur cet appareil.`) }
+            else setNote(`Ce compte n’est pas un compte ${name}. Rien n’a été retenu.`)
+            window.history.replaceState(null, '', '/hub')
+          }
+          // garde à jour la session retenue du compte actuellement ouvert (les jetons se renouvellent)
+          for (const r of ROLES) { const sl = slots[r.key]; if (sl && sl.uid === session.user.id) slots[r.key] = pack(session) }
+          writeSlots(slots)
+        }
+      } catch { /* hors ligne : on affiche les vignettes telles quelles */ }
+      setSlots(slots)
+    })()
+  }, [])
+
+  async function open(r: (typeof ROLES)[number]) {
+    const slot = slots[r.key]
+    if (!slot) { window.location.href = login(r.key, r.email); return }
+    setBusy(r.key); setNote('')
+    try { localStorage.removeItem('ping_forget_me_owner') } catch { /* ignore */ }
+    try {
+      const { data, error } = await createClient().auth.setSession({ access_token: slot.access_token, refresh_token: slot.refresh_token })
+      if (error || !data.session) throw new Error('expirée')
+      writeSlots({ ...readSlots(), [r.key]: pack(data.session) })
+      window.location.href = r.dest
+    } catch {
+      const rest = { ...readSlots() }; delete rest[r.key]; writeSlots(rest); setSlots(rest); setBusy(null)
+      window.location.href = login(r.key, r.email) // session expirée : une nouvelle connexion, puis c'est de nouveau d'un toucher
+    }
+  }
+  function forgetAll() { try { localStorage.removeItem(STORE) } catch { /* ignore */ } setSlots({}); setNote('Accès retirés de cet appareil.') }
 
   async function copy() {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* copie impossible */ }
@@ -60,28 +117,24 @@ export default function Hub() {
         <p style={{ fontSize: 16, color: '#4E6470', margin: '6px 0 28px' }}>Accès rapide</p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <Link href="/admin" style={door}>
-            <span style={round}><Pic d={ICON.admin} /></span>
-            <span style={{ flex: 1 }}>
-              <b style={{ display: 'block', fontSize: 18 }}>Admin</b>
-              <span style={{ fontSize: 15, color: '#4E6470' }}>Tableau de pilotage</span>
-            </span>
-          </Link>
-          <Link href={login(CLIENT_TEST, '/client/profil')} style={door}>
-            <span style={round}><Pic d={ICON.client} /></span>
-            <span style={{ flex: 1 }}>
-              <b style={{ display: 'block', fontSize: 18 }}>Particulier de test</b>
-              <span style={{ fontSize: 15, color: '#4E6470' }}>Compte client « QA »</span>
-            </span>
-          </Link>
-          <Link href={login(PRO_TEST, '/pro/dashboard')} style={door}>
-            <span style={round}><Pic d={ICON.pro} /></span>
-            <span style={{ flex: 1 }}>
-              <b style={{ display: 'block', fontSize: 18 }}>Prestataire de test</b>
-              <span style={{ fontSize: 15, color: '#4E6470' }}>Compte prestataire « QA »</span>
-            </span>
-          </Link>
+          {ROLES.map(r => (
+            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy !== null} style={{ ...door, width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
+              <span style={round}><Pic d={ICON[r.key]} /></span>
+              <span style={{ flex: 1 }}>
+                <b style={{ display: 'block', fontSize: 18 }}>{r.label}</b>
+                <span style={{ fontSize: 15, color: '#4E6470' }}>
+                  {busy === r.key ? 'Ouverture…' : slots[r.key] ? 'Ouvert sur cet appareil' : 'Première fois : une connexion, puis d’un toucher'}
+                </span>
+              </span>
+            </button>
+          ))}
         </div>
+        {note && <p role="status" style={{ fontSize: 16, fontWeight: 600, color: '#0B8374', margin: '20px 0 0' }}>{note}</p>}
+        {Object.keys(slots).length > 0 && (
+          <button type="button" onClick={forgetAll} style={{ ...pill, marginTop: 20, minHeight: 48, border: 'none', background: 'transparent', color: '#4E6470', fontWeight: 600, textDecoration: 'underline' }}>
+            Retirer les accès de cet appareil
+          </button>
+        )}
 
         <section style={{ marginTop: 36, padding: 24, borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
           <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, margin: 0 }}>Inviter à tester PING</h2>
