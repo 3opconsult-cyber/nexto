@@ -6,6 +6,7 @@ import { EUR } from '@/lib/invoice-pdf'
 import { filterMessage } from '@/lib/chatFilter'
 import { categoryLabel, refundFieldCents, centsToField } from '@/lib/dispute'
 import AmicableSettlement from '@/components/AmicableSettlement'
+import SettlementRequest from '@/components/SettlementRequest'
 import { notifyOther, alertAdminNow } from '@/lib/notify'
 import '../../aere.css'
 
@@ -238,6 +239,8 @@ export default function LitigePage() {
             )}
             {d.resolution && <div style={{ fontSize: 16, color: '#0B6F63', marginTop: 12, fontWeight: 600 }}>Décision : {d.resolution}</div>}
             {tx && uid && <AmicableSettlement dispute={d} buyerId={tx.buyer_id} sellerId={tx.seller_id} userId={uid}
+              ceilingCents={tx.subtotal_cents} onChange={reloadDispute} />}
+            {tx && uid && <SettlementRequest dispute={d} buyerId={tx.buyer_id} sellerId={tx.seller_id} userId={uid}
               ceilingCents={tx.subtotal_cents} onChange={reloadDispute} />}
             {/* Intervention de PING (054) : visible des deux parties tant que le litige est ouvert. */}
             {tx && uid && open && 'mediation_requested_at' in d && (uid === tx.buyer_id || uid === tx.seller_id) && (

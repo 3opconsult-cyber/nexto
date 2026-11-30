@@ -47,8 +47,9 @@ const CLIENT_SCREENS = [
   ['c-avance', 'Mon espace', 'Crédit d’impôt immédiat', 'L’avance immédiate de l’Urssaf : ne payer que 50 % (bientôt).', '/client/avance-immediate', null, true],
 ]
 const PRO_SCREENS = [
-  ['p-service', 'Devenir prestataire', 'Inscription prestataire', 'Un écran, une question : services, tarif par service, statut, adresse, pièces.', '/pro/onboarding'],
-  ['p-tarif', 'Devenir prestataire', 'Tarif par service', 'Forfait, à l’heure, ou forfait + heures supplémentaires, pour chaque service.', '/pro/onboarding', p => clickText(p, 'Continuer')],
+  ['p-service', 'Devenir prestataire', 'Inscription prestataire', 'Trois écrans : service et prix, adresse et téléphone, présentation et publication.', '/pro/onboarding'],
+  ['p-tarif', 'Devenir prestataire', 'Prix du service', 'Touchez un service : son prix (forfait, à l’heure, ou forfait + heures supplémentaires) s’affiche sur le même écran.', '/pro/onboarding', p => clickText(p, 'Ménage')],
+  ['p-statut', 'Devenir prestataire', 'Mon statut', 'Particulier ou professionnel, SIRET, TVA : à compléter après l’inscription, depuis l’accueil.', '/pro/statut'],
   ['p-carte', 'Trouver des clients', 'Demandes autour de moi', 'Les demandes ouvertes à moins de 25 km, les urgentes en orange et en tête.', '/pro/carte'],
   ['p-demande', 'Trouver des clients', 'Détail d’une demande', 'Distance, date, budget, description. L’adresse exacte reste masquée.', '/pro/carte', p => p.locator('div[style*="cursor: pointer"]').filter({ hasText: 'Exemple' }).first().click({ timeout: 5000 })],
   ['p-interventions', 'Trouver des clients', 'Mes interventions', 'Les missions au tarif validé, avec leur adresse.', '/pro/carte', p => clickText(p, 'Mes interventions')],

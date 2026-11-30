@@ -17,6 +17,7 @@ import ProSuspensionBanner from '@/components/ProSuspensionBanner'
 import ProMonthBlock from '@/components/ProMonthBlock'
 import OrdersInProgress from '@/components/OrdersInProgress'
 import MonAnnonceCard from '@/components/MonAnnonceCard'
+import ProfileTrustCard from '@/components/ProfileTrustCard'
 import SessionBadge from '@/components/SessionBadge'
 import VisibilitySwitch, { useVisibility } from '@/components/VisibilitySwitch'
 import { ReferenceAddressLine, useReferenceAddress } from '@/components/AddressReferenceSheet'
@@ -174,6 +175,9 @@ export default function ProDashboard() {
             {/* Mon annonce : état, complétude, actions à un appui (mise en pause, remise en ligne, modifier, aperçu). */}
             <MonAnnonceCard pro={pro} pct={listingPct} canPublishNow={listingOk}
               onActive={v => { setAvailable(v); setPro((p: any) => ({ ...p, is_active: v })) }} />
+
+            {/* Rassurez vos clients : jauge de profil, un bouton par élément manquant (audit ergonomie 28/11). */}
+            {!loading && <ProfileTrustCard pro={pro} docs={docs} />}
 
             {/* Adresse de référence : celle qui place le prestataire sur la carte des clients ; modifiable avec aperçu du point. */}
             <ReferenceAddressLine kind="pro" address={refAddr.address} uid={refAddr.uid} loaded={refAddr.loaded} onSaved={l => refAddr.setAddress(l)} />

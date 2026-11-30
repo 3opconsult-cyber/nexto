@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { EUR } from '@/lib/invoice-pdf'
 import { amountToCents } from '@/lib/dispute'
+import { SILENCE_NOTE } from '@/lib/incident'
 
 /**
  * Arrangement à l'amiable (décision Romain du 18/11/2026, migration 040).
@@ -19,6 +20,7 @@ export type SettlementDispute = {
   id?: string; status: string
   settlement_cents?: number | null; settlement_by?: string | null
   settlement_status?: 'proposee' | 'acceptee' | 'refusee' | null; agreed_cents?: number | null
+  opener_id?: string | null
 }
 
 const C = { teal: '#12B39C', tealD: '#0B8374', navy: '#123644', slate: '#4E6470', line: '#E7EDEB' }
@@ -90,6 +92,9 @@ export default function AmicableSettlement({ dispute, buyerId, sellerId, userId,
   const link: React.CSSProperties = { border: 'none', background: 'none', padding: '0 4px', minHeight: 44, color: C.tealD, fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: 'inherit' }
   const pendingFromOther = st === 'proposee' && dispute.settlement_by !== userId
   const pendingFromMe = st === 'proposee' && dispute.settlement_by === userId
+  // Offre du prestataire dans un litige ouvert par le client : sans réponse du client sous 24 h, la prestation est payée (067).
+  const silenceNote = st === 'proposee' && dispute.settlement_by === sellerId && dispute.opener_id === buyerId
+    ? <div style={{ fontSize: 12, color: C.slate, marginTop: 8, lineHeight: 1.5 }}>{SILENCE_NOTE}</div> : null
   const otherLabel = dispute.settlement_by === buyerId ? 'Le client' : 'Le prestataire'
 
   const form = (
@@ -131,7 +136,8 @@ export default function AmicableSettlement({ dispute, buyerId, sellerId, userId,
               <button type="button" disabled={busy} onClick={() => call('decline_settlement', { p_dispute: dispute.id })} style={btn(false)}>Refuser</button>
             </div>
           )}
-          <button type="button" onClick={() => { setStep('form'); setErr('') }} style={{ ...link, marginTop: 8 }}>Proposer un autre montant</button>
+          <button type="button" onClick={() => { setStep('form'); setErr('') }} style={{ ...btn(false), flex: 'none', width: '100%', marginTop: 8 }}>Faire une contre-offre</button>
+          {silenceNote}
         </>
       )}
 
@@ -140,6 +146,7 @@ export default function AmicableSettlement({ dispute, buyerId, sellerId, userId,
           <div style={{ fontSize: 13, color: C.navy }}>Vous proposez un arrangement à l’amiable : <b>{EUR(cents)}</b></div>
           <div style={{ fontSize: 12, color: C.slate, marginTop: 3 }}>En attente de la réponse de l’autre partie.</div>
           <button type="button" onClick={() => { setAmount((cents / 100).toString().replace('.', ',')); setStep('form'); setErr('') }} style={{ ...link, marginTop: 6 }}>Modifier le montant</button>
+          {silenceNote}
         </>
       )}
 

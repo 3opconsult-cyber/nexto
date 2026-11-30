@@ -452,7 +452,37 @@ body{overscroll-behavior-y:none}
   .side{height:100dvh;padding-top:env(safe-area-inset-top)}
   .content{padding-bottom:calc(34px + env(safe-area-inset-bottom))}
   input,select,textarea{font-size:16px!important}
-  .btn,.tab,.navitem{min-height:44px}
+  /* Zones de toucher 44 px : les vraies classes (.tab et .navitem n'existent pas dans cette page) */
+  .btn,.hamburger,.backarrow,.iconbtn,.nav a,.pvbar button,.subtabs>div,.seg2>div,.arb-quick button,.tdet .acts button{min-height:44px}
+  .hamburger,.backarrow,.iconbtn{width:44px;height:44px}
+  .nav a{padding-top:11px;padding-bottom:11px}
+  .pvbar button,.seg2>div,.arb-quick button,.tdet .acts button{display:inline-flex;align-items:center;justify-content:center}
+  .crumb{min-height:44px}
+  /* Textes lisibles sur téléphone : 15 px quand la mise en page le permet */
+  .nav a,.nav .sep,.brand small,.side .foot .nm,.side .foot .rl,.npill{font-size:15px}
+  .npill{min-width:24px;height:24px}
+  .nav .sep{font-size:12px}
+  .brand small{font-size:12px}
+  .muted,.link,.mono,.kpi .l,.kpi .d,.gap .l,.note,.crumb,.fhead .fsub,.gsres .gh,.gsres .gi small,.gsres .ge,
+  .tevent .tm,.tevent .td,.tdet .r,.tdet .msg,.arb-p .dt,.arb-p .qt,.arb-calc .r,.arb-list .li .tx small,.arb-list .li .tx b,
+  .nego .dt,.nego .txt,.nego .meta,.bubble .tm,.asbanner .t,.asbanner .t small,.ashub .asv small,.tbar .lbl,.mk-s,.mk-r,.mk-lg,.an .l,.pcard .role,.crmini .s,.arb-steps .st .s,.arb-steps .st .n,.arb-tag,.arb-lbl,.grp,.sig-msg .who,.sig-msg .who small{font-size:15px}
+  .tag,.period,.pvbar button,.seg2>div,.subtabs>div,.arb-quick button,.tdet .acts button,.tbl th,.tbl td,.tbl,.bubble,.sig-msg{font-size:14px}
+  .tag{font-size:13px;padding:5px 10px}
+  .tbl th{font-size:12.5px}
+  .tbl td,.tbl{font-size:15px}
+  /* Textes à taille imposée dans le balisage (style=) */
+  [style*="font-size:12px"],[style*="font-size:12.5px"],[style*="font-size:13px"]{font-size:15px!important}
+  [style*="font-size:10px"],[style*="font-size:10.5px"],[style*="font-size:11px"],[style*="font-size:11.5px"]{font-size:13px!important}
+  /* Graphique : 15 px ne tient pas sous les barres ; 11 px est le maximum sans les faire se chevaucher */
+  .chart .bar span{font-size:11px}
+  .chart .bar small{font-size:10.5px}
+  /* Indice de défilement latéral : ombre au bord qui cache encore du contenu, disparaît au bout */
+  .tbl{background:
+    linear-gradient(to right,#fff 30%,rgba(255,255,255,0)) left center/40px 100% no-repeat local,
+    linear-gradient(to left,#fff 30%,rgba(255,255,255,0)) right center/40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%,rgba(18,54,68,.28),rgba(18,54,68,0)) left center/16px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%,rgba(18,54,68,.28),rgba(18,54,68,0)) right center/16px 100% no-repeat scroll;
+    scrollbar-width:thin}
 }
 /* Barre de navigation rapide en bas (mobile) */
 .mtab{display:none}
@@ -460,6 +490,7 @@ body{overscroll-behavior-y:none}
   .mtab{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid #E7EDEB;padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
   .mtab a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#4E6470;padding:6px 2px;cursor:pointer;text-decoration:none}
   .mtab a svg{width:22px;height:22px}
+  .mtab a{font-size:12px}
   .mtab a.on{color:#12B39C}
   .content{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
 }
