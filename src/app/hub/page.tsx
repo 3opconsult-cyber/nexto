@@ -43,7 +43,7 @@ export default function Hub() {
   const [note, setNote] = useState('')
 
   useEffect(() => {
-    setLink(window.location.origin + '/auth/signup') // le QR code et le lien mènent à l'inscription
+    setLink(window.location.origin + '/auth/signup') // le QR code et le lien mènent à l'inscription (« Déjà un compte ? » y est proposé)
     // Lien privé /hub?cle=… : la clé est gardée sur l'appareil, puis retirée de l'adresse.
     const k = new URLSearchParams(window.location.search).get('cle')
     if (k) {
@@ -83,12 +83,15 @@ export default function Hub() {
     }
   }
 
+  // Prospection : chaque inscription venue du hub est comptée (utm), en distinguant le QR scanné et le lien envoyé.
+  const tag = (medium: string) => `${link}?utm_source=hub_ping&utm_medium=${medium}&utm_campaign=prospection`
+
   async function copy() {
-    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* copie impossible */ }
+    try { await navigator.clipboard.writeText(tag('lien')); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* copie impossible */ }
   }
   async function share() {
     try {
-      if (navigator.share) await navigator.share({ title: 'PING', text: 'Inscris-toi sur PING, services de proximité sur la Côte d’Azur :', url: link })
+      if (navigator.share) await navigator.share({ title: 'PING', text: 'Inscris-toi sur PING, services de proximité sur la Côte d’Azur :', url: tag('lien') })
       else await copy()
     } catch { /* partage annulé */ }
   }
@@ -114,10 +117,10 @@ export default function Hub() {
           <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Inviter à tester PING</h2>
           {link && (
             <div style={{ display: 'inline-block', padding: 10, background: '#fff', borderRadius: 14, border: '1px solid #E7EDEB' }}>
-              <QrCode data={link} size={168} />
+              <QrCode data={tag('qr')} size={168} />
             </div>
           )}
-          <p style={{ fontSize: 15, fontWeight: 600, margin: '10px 0 12px', wordBreak: 'break-all' }}>{link}</p>
+          <p style={{ fontSize: 15, fontWeight: 600, margin: '10px 0 12px', wordBreak: 'break-all' }}>{link.replace(/^https?:\/\//, '')}</p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button type="button" style={pill} onClick={copy}><Svg d={COPY} s={18} />{copied ? 'Copié' : 'Copier'}</button>
             <button type="button" style={pill} onClick={share}><Svg d={SHARE} s={18} />Envoyer</button>
