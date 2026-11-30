@@ -56,14 +56,17 @@ export default function Hub() {
   // Retour par la flèche du navigateur : la page revient de la mémoire avec l'état « ouverture en cours » : on le remet à zéro.
   useEffect(() => {
     const reset = () => setBusy(null)
+    const vis = () => { if (document.visibilityState === 'visible') setBusy(null) }
     window.addEventListener('pageshow', reset)
-    return () => window.removeEventListener('pageshow', reset)
+    document.addEventListener('visibilitychange', vis)
+    return () => { window.removeEventListener('pageshow', reset); document.removeEventListener('visibilitychange', vis) }
   }, [])
 
   async function open(r: (typeof ROLES)[number]) {
     const cle = getCle()
     if (!cle) { setNote('Appareil non enregistré : ouvrez une fois votre lien privé du hub.'); return }
     setBusy(r.key); setNote('')
+    setTimeout(() => setBusy(b => (b === r.key ? null : b)), 10000) // jamais de vignette bloquée plus de 10 s
     try {
       const res = await fetch('/api/hub/ouvrir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: r.key, cle }) })
       if (!res.ok) throw new Error(String(res.status))
@@ -79,7 +82,7 @@ export default function Hub() {
       window.location.href = r.dest
     } catch (e) {
       setBusy(null)
-      setNote((e as Error)?.message === '401' ? 'Clé refusée : rouvrez votre lien privé du hub.' : 'Ouverture impossible, réessayez.')
+      setNote((e as Error)?.message === '401' ? 'Clé refusée : rouvrez votre lien privé du hub.' : `Ouverture impossible (${(e as Error)?.message || 'erreur'}), réessayez.`)
     }
   }
 
