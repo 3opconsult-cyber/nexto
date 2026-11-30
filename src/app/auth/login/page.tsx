@@ -40,6 +40,11 @@ export default function LoginPage() {
   const [info, setInfo] = useState('')
   const [next, setNext] = useState<string | null>(null)
   useEffect(() => { setNext(nextPath()) }, [])
+  // ?email= : pré-remplit l'adresse, seulement pour les comptes de test (@ping-demo.invalid), depuis le hub.
+  useEffect(() => {
+    const e = new URLSearchParams(window.location.search).get('email')
+    if (e && /^[a-z0-9._-]+@ping-demo\.invalid$/i.test(e)) setEmail(e)
+  }, [])
 
   // ?next=/chemin : retour à la page d'origine après connexion (chemins internes uniquement).
   function nextPath(): string | null {
