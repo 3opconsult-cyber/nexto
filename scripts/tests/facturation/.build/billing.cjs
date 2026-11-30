@@ -6,6 +6,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.billedHours = billedHours;
 exports.computeFinalAmounts = computeFinalAmounts;
+exports.overtimeOf = overtimeOf;
 // Heures facturées pour une durée réelle : 3 h 10 → 3 h, 3 h 20 → 4 h (seuil 15 min).
 function billedHours(minutes, thresholdMinutes) {
     const full = Math.floor(minutes / 60);
@@ -43,4 +44,17 @@ function computeFinalAmounts(tx, minutes, thresholdMinutes, liveRates) {
         recalcule: true, billed_hours: billed, subtotal_cents: subtotal, buyer_fee_cents: buyerFee, seller_fee_cents: sellerFee,
         total_charged_cents: subtotal + buyerFee, payout_cents: subtotal - sellerFee,
     };
+}
+/**
+ * Heures supplémentaires d'une mission « forfait + heures sup. » : part du sous-total au-delà du forfait.
+ * null s'il n'y en a pas (forfait seul, horaire pur, ou durée dans les heures incluses).
+ */
+function overtimeOf(tx) {
+    const hourly = Number(tx.hourly_rate_cents ?? 0);
+    if (!hourly || tx.base_forfait_cents == null || tx.included_hours == null)
+        return null;
+    const cents = Number(tx.subtotal_cents ?? 0) - Number(tx.base_forfait_cents);
+    if (cents <= 0)
+        return null;
+    return { hours: Math.round((cents / hourly) * 100) / 100, cents };
 }

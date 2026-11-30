@@ -65,3 +65,15 @@ export function computeFinalAmounts(
     total_charged_cents: subtotal + buyerFee, payout_cents: subtotal - sellerFee,
   }
 }
+
+/**
+ * Heures supplémentaires d'une mission « forfait + heures sup. » : part du sous-total au-delà du forfait.
+ * null s'il n'y en a pas (forfait seul, horaire pur, ou durée dans les heures incluses).
+ */
+export function overtimeOf(tx: BillingTx): { hours: number; cents: number } | null {
+  const hourly = Number(tx.hourly_rate_cents ?? 0)
+  if (!hourly || tx.base_forfait_cents == null || tx.included_hours == null) return null
+  const cents = Number(tx.subtotal_cents ?? 0) - Number(tx.base_forfait_cents)
+  if (cents <= 0) return null
+  return { hours: Math.round((cents / hourly) * 100) / 100, cents }
+}

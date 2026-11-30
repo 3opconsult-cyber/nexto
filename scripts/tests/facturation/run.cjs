@@ -17,7 +17,7 @@ fs.writeFileSync(path.join(out, 'presence.cjs'), tr('src/lib/presence.ts', s => 
 fs.writeFileSync(path.join(out, 'proStatus.cjs'), tr('src/lib/proStatus.ts'))
 fs.writeFileSync(path.join(out, 'invoice-pdf.cjs'), tr('src/lib/invoice-pdf.ts',
   s => s.replace("from './presence'", "from './presence.cjs'").replace("from './proStatus'", "from './proStatus.cjs'")))
-const { billedHours, computeFinalAmounts } = require(path.join(out, 'billing.cjs'))
+const { billedHours, computeFinalAmounts, overtimeOf } = require(path.join(out, 'billing.cjs'))
 
 let ok = 0, ko = 0
 const show = (name, e) => { if (!e) { ok++; console.log('  OK  ' + name) } else { ko++; console.log('  KO  ' + name + '\n      ' + String(e.message).split('\n').join('\n      ')) } }
@@ -31,6 +31,14 @@ const KEYS = ['subtotal_cents', 'buyer_fee_cents', 'seller_fee_cents', 'total_ch
 const frozen = (subtotal, b = 0.08, s = 0.17) => ({ subtotal_cents: subtotal, buyer_fee_cents: Math.round(subtotal * b), seller_fee_cents: Math.round(subtotal * s),
   total_charged_cents: subtotal + Math.round(subtotal * b), payout_cents: subtotal - Math.round(subtotal * s) })
 const forfait90 = { ...frozen(9000), hourly_rate_cents: 2500, base_forfait_cents: 9000, included_hours: 2 }
+
+console.log('\nHeures supplémentaires (overtimeOf)')
+t('forfait 2 h à 90 €, durée 4 h 10 à 25 €/h : 2 h sup. = 50 €', () => {
+  const f = computeFinalAmounts(forfait90, HM(4, 10), 15, LIVE)
+  assert.deepStrictEqual(overtimeOf({ ...forfait90, ...f }), { hours: 2, cents: 5000 })
+})
+t('durée dans le forfait : aucune heure sup.', () => assert.strictEqual(overtimeOf(forfait90), null))
+t('forfait seul ou horaire pur : aucune heure sup.', () => { assert.strictEqual(overtimeOf(frozen(9000)), null); assert.strictEqual(overtimeOf({ ...frozen(5000), hourly_rate_cents: 2500 }), null) })
 
 console.log('\n1. billedHours (seuil heure entamée)')
 t('3 h 10 avec seuil 15 : 3 h', () => assert.strictEqual(billedHours(HM(3, 10), 15), 3))

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { EUR } from '@/lib/invoice-pdf'
+import { overtimeOf } from '@/lib/billing'
 import { proofLabel } from '@/lib/presence'
 import { TRADES } from '@/lib/trades'
 import { CLIENT_TAGS } from '@/lib/clientTags'
@@ -115,6 +116,7 @@ export default function MissionRecap({ tx, userId, counterpart, address, refresh
 
   // Ouvert d'office quand il y a un bilan à lire (mission terminée ou litige) ; replié sinon.
   const expanded = open ?? (done || !!dispute)
+  const overtime = done ? overtimeOf(tx) : null
 
   if (!tx.price_confirmed && !done) return null
 
@@ -139,6 +141,16 @@ export default function MissionRecap({ tx, userId, counterpart, address, refresh
 
       {expanded && (
         <>
+          {overtime && (
+            <div role="note" data-overtime style={{ marginTop: 8, padding: '10px 12px', borderRadius: 12, background: 'rgba(242,169,59,.14)', display: 'flex', gap: 10, alignItems: 'center' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5A00" strokeWidth="2" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.45, color: C.navy }}>
+                <b>Heures supplémentaires : {EUR(overtime.cents)}</b> ({String(overtime.hours).replace('.', ',')} h au-delà du forfait).{' '}
+                {isBuyer ? 'Ce montant est inclus dans le total de la facture, à régler par virement.' : 'Ce montant est inclus dans votre facture.'}
+              </span>
+              <a href={`/mission/${tx.id}/facture`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, fontWeight: 700, color: C.tealD, whiteSpace: 'nowrap' }}>{isBuyer ? 'Régler' : 'Facture'}</a>
+            </div>
+          )}
           <div style={{ marginTop: 8 }}>
             <Fold label={isBuyer ? 'Prestataire' : 'Client'} value={counterpart} />
             <Fold label={trade || 'Prestation'} value={contractLabel(tx)} />

@@ -86,10 +86,14 @@ function prestationSous(l) {
     const tarif = l.forfait_cents != null && l.taux_horaire_cents
         ? `forfait ${(0, exports.EUR)(Number(l.forfait_cents))}${l.heures_incluses != null ? ` (${String(l.heures_incluses).replace('.', ',')} h incluses)` : ''}, puis ${(0, exports.EUR)(Number(l.taux_horaire_cents))} de l'heure`
         : l.taux_horaire_cents ? `${(0, exports.EUR)(Number(l.taux_horaire_cents))} de l'heure` : null;
+    // Dépassement d'horaire : part du montant au-delà du forfait (affichage seul, le montant facturé ne change pas).
+    const depasse = l.forfait_cents != null && l.heures_incluses != null && Number(l.montant_cents) > Number(l.forfait_cents)
+        ? `dont dépassement d'horaire ${(0, exports.EUR)(Number(l.montant_cents) - Number(l.forfait_cents))}` : null;
     return [
         l.date && `Le ${l.date}`,
         (0, presence_cjs_1.presenceSentence)(l.arrivee, l.depart, l.preuve_arrivee, l.preuve_depart, !!l.photo_arrivee),
         tarif,
+        depasse,
     ].filter(Boolean).join('  ·  ');
 }
 function withProTaxStatus(inv, live) {

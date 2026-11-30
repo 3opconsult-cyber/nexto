@@ -232,14 +232,31 @@ export default function FacturePage() {
           ) : (() => {
             const titre = [l0.prestation, durationLabel(l0.duree_min)].filter(Boolean).join(' · ')
             const sous = prestationSous(l0)
+            // Forfait + heures supplémentaires : deux lignes, le total ne change pas (le montant facturé est celui de la mission).
+            const montant = Number(l0.montant_cents ?? inv.net_cents)
+            const forfait = l0.forfait_cents != null && l0.heures_incluses != null && l0.taux_horaire_cents ? Number(l0.forfait_cents) : null
+            const sup = forfait != null && montant > forfait ? montant - forfait : 0
+            const supH = sup && l0.taux_horaire_cents ? Math.round((sup / Number(l0.taux_horaire_cents)) * 100) / 100 : 0
+            const amt = (c: number) => <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>{EUR(c)}</div>
             return (
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>{titre || 'Prestation'}</div>
-                  {sous && <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>{sous}</div>}
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 13.5 }}>{sup ? [l0.prestation, `forfait ${String(l0.heures_incluses).replace('.', ',')} h`].filter(Boolean).join(' · ') : (titre || 'Prestation')}</div>
+                    {sous && <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>{sous}</div>}
+                  </div>
+                  {amt(sup ? (forfait as number) : montant)}
                 </div>
-                <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>{EUR(Number(l0.montant_cents ?? inv.net_cents))}</div>
-              </div>
+                {sup > 0 && (
+                  <div data-heures-sup style={{ display: 'flex', justifyContent: 'space-between', gap: 14, marginTop: 10 }}>
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Heures supplémentaires{supH ? ` · ${String(supH).replace('.', ',')} h` : ''}</div>
+                      <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>{EUR(Number(l0.taux_horaire_cents))} de l’heure, au-delà du forfait</div>
+                    </div>
+                    {amt(sup)}
+                  </div>
+                )}
+              </>
             )
           })()}
 
