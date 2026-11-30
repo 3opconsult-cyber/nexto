@@ -11,6 +11,9 @@ Propriétaire du style commun : la session « PING · Design ». Les autres entr
 - Menu à 4 entrées, jamais une de plus ; le reste = lignes Hub (`src/components/Hub.tsx`).
 - Bascule de mode (particulier / prestataire) uniquement depuis le menu.
 
+## Audit d'ergonomie prestataire (28/11)
+`AUDIT-ERGONOMIE-2026-11-28.md` : barre du bas du pro, accueil à pictogrammes, objectif 10 sur 10. Lignes dans `A-FAIRE.md` (Design et Prestataire).
+
 ## Argent
 Renvoi : `REGLES-METIER.md` (sections « Prix et facturation » et « Litige, argent »). Aucun chiffre ni taux recopié ici.
 

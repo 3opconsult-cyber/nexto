@@ -54,11 +54,19 @@ function Row({ label, value, strong }: { label: string; value: React.ReactNode; 
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** Une ligne par information ; le détail se déplie au toucher (maquette v14, écran 7). */
+function Fold({ label, value, strong, children }: { label: string; value: React.ReactNode; strong?: boolean; children?: React.ReactNode }) {
+  const [o, setO] = useState(false)
+  if (!children) return <div style={{ minHeight: 40, display: 'flex', alignItems: 'center', borderTop: `1px solid ${C.line}` }}><div style={{ flex: 1 }}><Row label={label} value={value} strong={strong} /></div></div>
   return (
-    <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 10, marginTop: 10 }}>
-      <div style={{ fontSize: 10.5, fontWeight: 700, color: C.slate, textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 4 }}>{title}</div>
-      {children}
+    <div style={{ borderTop: `1px solid ${C.line}` }}>
+      <button type="button" onClick={() => setO(v => !v)} aria-expanded={o}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, border: 'none', background: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', fontSize: 12.5 }}>
+        <span style={{ color: C.slate }}>{label}</span>
+        <span style={{ flex: 1, color: C.navy, fontWeight: strong ? 800 : 600, textAlign: 'right' }}>{value}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.slate} strokeWidth="2.4" aria-hidden="true" style={{ flexShrink: 0, transform: o ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      {o && <div style={{ padding: '0 0 6px 10px', borderLeft: `2px solid ${C.line}`, marginBottom: 6 }}>{children}</div>}
     </div>
   )
 }
@@ -131,110 +139,101 @@ export default function MissionRecap({ tx, userId, counterpart, address, refresh
 
       {expanded && (
         <>
-          <Section title="Contrat accepté">
-            <Row label={isBuyer ? 'Prestataire' : 'Client'} value={counterpart} />
-            {trade && <Row label="Prestation" value={trade} />}
-            <Row label="Tarif convenu" value={contractLabel(tx)} />
-            {tx.scheduled_at && <Row label="Rendez-vous" value={fmtDate(tx.scheduled_at)} />}
-            <Row label="Adresse" value={address || (isBuyer ? 'À compléter' : 'Communiquée une fois la mission validée et réglée')} />
-          </Section>
+          <div style={{ marginTop: 8 }}>
+            <Fold label={isBuyer ? 'Prestataire' : 'Client'} value={counterpart} />
+            <Fold label={trade || 'Prestation'} value={contractLabel(tx)} />
+            {tx.scheduled_at && <Fold label="Rendez-vous" value={fmtDate(tx.scheduled_at)} />}
+            <Fold label="Adresse" value={address || (isBuyer ? 'À compléter' : 'Communiquée une fois la mission validée et réglée')} />
 
-          {(tx.arrived_at || tx.completed_at) && (
-            <Section title="Intervention">
-              {tx.arrived_at && <Row label="Arrivée" value={`${fmtDate(tx.arrived_at)}${proofLabel(tx.arrival_proof || tx.arrival_method, 'arrivee') ? ` · ${proofLabel(tx.arrival_proof || tx.arrival_method, 'arrivee')}` : ''}`} />}
-              {tx.completed_at && <Row label="Fin" value={`${fmtTime(tx.completed_at)}${proofLabel(tx.completion_proof, 'fin') ? ` · ${proofLabel(tx.completion_proof, 'fin')}` : ''}`} />}
-              {tx.duration_minutes != null && <Row label="Durée sur place" value={fmtDur(tx.duration_minutes)} />}
-            </Section>
-          )}
-
-          <Section title={done ? 'Montant final' : 'Montant prévu'}>
-            <Row label="Prestation" value={EUR(tx.subtotal_cents)} />
-            {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && (
-              <Row label={`Dont dépassement d’horaire (au-delà de ${String(tx.included_hours).replace('.', ',')} h)`} value={EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents))} />
+            {(tx.arrived_at || tx.completed_at) && (
+              <Fold label="Intervention" value={tx.duration_minutes != null ? fmtDur(tx.duration_minutes) : tx.completed_at ? 'Terminée' : 'En cours'}>
+                {tx.arrived_at && <Row label="Arrivée" value={`${fmtDate(tx.arrived_at)}${proofLabel(tx.arrival_proof || tx.arrival_method, 'arrivee') ? ` · ${proofLabel(tx.arrival_proof || tx.arrival_method, 'arrivee')}` : ''}`} />}
+                {tx.completed_at && <Row label="Fin" value={`${fmtTime(tx.completed_at)}${proofLabel(tx.completion_proof, 'fin') ? ` · ${proofLabel(tx.completion_proof, 'fin')}` : ''}`} />}
+              </Fold>
             )}
+
+            {/* Chacun ne voit que SA part : frais de service côté client, commission côté prestataire. */}
             {isBuyer ? (
-              <>
+              <Fold label={done ? 'Total' : 'Total prévu'} value={EUR(tx.total_charged_cents)} strong>
+                <Row label="Prestation" value={EUR(tx.subtotal_cents)} />
+                {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && (
+                  <Row label={`Dont dépassement d’horaire (au-delà de ${String(tx.included_hours).replace('.', ',')} h)`} value={EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents))} />
+                )}
                 <Row label="Frais de service PING" value={EUR(tx.buyer_fee_cents)} />
-                <Row label="Total, frais compris" value={EUR(tx.total_charged_cents)} strong />
-              </>
+                {review?.tip_cents ? <Row label="Pourboire laissé" value={EUR(review.tip_cents)} /> : null}
+              </Fold>
             ) : (
-              <>
+              <Fold label={done ? 'Vous percevez' : 'Vous percevrez'} value={EUR(tx.payout_cents)} strong>
+                <Row label="Prestation" value={EUR(tx.subtotal_cents)} />
+                {tx.base_forfait_cents != null && tx.included_hours != null && Number(tx.subtotal_cents) > Number(tx.base_forfait_cents) && (
+                  <Row label={`Dont dépassement d’horaire (au-delà de ${String(tx.included_hours).replace('.', ',')} h)`} value={EUR(Number(tx.subtotal_cents) - Number(tx.base_forfait_cents))} />
+                )}
                 <Row label="Commission PING" value={`− ${EUR(tx.seller_fee_cents)}`} />
-                <Row label="Vous percevez" value={EUR(tx.payout_cents)} strong />
-              </>
+                {review?.tip_cents ? <Row label="Pourboire indiqué par le client" value={EUR(review.tip_cents)} /> : null}
+              </Fold>
             )}
-            {review?.tip_cents ? <Row label={isBuyer ? 'Pourboire laissé' : 'Pourboire indiqué par le client'} value={EUR(review.tip_cents)} /> : null}
-          </Section>
 
-          {transfers.length > 0 && (
-            <Section title="Règlement par virement">
-              {transfers.map(t => (
-                <Row key={t.id} label={`${TRANSFER_LABEL(t, t.payer_id === userId)} · ${EUR(transferDue(t))}`}
-                  value={<span style={{ color: TRANSFER_STATUS[transferState(t)].fg }}>{TRANSFER_STATUS[transferState(t)].t}</span>} />
-              ))}
-              {transfers.some(t => t.status !== 'recu') && (
-                <a href={`/mission/${tx.id}/facture`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 0, fontSize: 13, fontWeight: 700, color: C.tealD }}>
-                  {transfers.some(t => t.payer_id === userId && t.status !== 'recu') ? 'Coordonnées bancaires et références' : 'Suivre le paiement'}
-                </a>
-              )}
-            </Section>
-          )}
+            {transfers.length > 0 && (
+              <Fold label="Règlement" value={transfers.every(t => t.status === 'recu') ? 'Reçu' : `${transfers.length} virement${transfers.length > 1 ? 's' : ''}`}>
+                {transfers.map(t => (
+                  <Row key={t.id} label={`${TRANSFER_LABEL(t, t.payer_id === userId)} · ${EUR(transferDue(t))}`}
+                    value={<span style={{ color: TRANSFER_STATUS[transferState(t)].fg }}>{TRANSFER_STATUS[transferState(t)].t}</span>} />
+                ))}
+                {transfers.some(t => t.status !== 'recu') && (
+                  <a href={`/mission/${tx.id}/facture`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, fontWeight: 700, color: C.tealD }}>
+                    {transfers.some(t => t.payer_id === userId && t.status !== 'recu') ? 'Coordonnées bancaires et références' : 'Suivre le paiement'}
+                  </a>
+                )}
+              </Fold>
+            )}
 
-          {done && (
-            <Section title={isBuyer ? 'Votre avis sur le prestataire' : 'Avis du client'}>
-              {review ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-                    <Stars n={review.stars} size={17} /><span style={{ fontSize: 12.5, fontWeight: 700, color: C.navy }}>{review.stars}/5</span>
-                  </div>
-                  {review.quality_stars != null && <Row label="Qualité du travail" value={<Stars n={review.quality_stars} size={13} />} />}
-                  {review.service_stars != null && <Row label="Contact et ponctualité" value={<Stars n={review.service_stars} size={13} />} />}
-                  {review.recommend != null && <Row label="Recommande" value={review.recommend ? 'Oui' : 'Non'} />}
-                  {review.comment && <p style={{ fontSize: 12.5, color: '#3d5560', lineHeight: 1.5, margin: '4px 0 0', fontStyle: 'italic' }}>« {review.comment} »</p>}
-                </>
-              ) : (
-                <p style={{ fontSize: 12.5, color: C.slate, margin: '2px 0' }}>{isBuyer ? 'Vous n’avez pas encore noté cette prestation.' : 'Le client n’a pas encore laissé d’avis.'}</p>
-              )}
-            </Section>
-          )}
+            {done && (
+              <Fold label={isBuyer ? 'Votre avis' : 'Avis du client'} value={review ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Stars n={review.stars} size={13} />{review.stars}/5</span> : (isBuyer ? 'Pas encore noté' : 'Pas encore d’avis')}>
+                {review && (
+                  <>
+                    {review.quality_stars != null && <Row label="Qualité du travail" value={<Stars n={review.quality_stars} size={13} />} />}
+                    {review.service_stars != null && <Row label="Contact et ponctualité" value={<Stars n={review.service_stars} size={13} />} />}
+                    {review.recommend != null && <Row label="Recommande" value={review.recommend ? 'Oui' : 'Non'} />}
+                    {review.comment && <p style={{ fontSize: 12.5, color: '#3d5560', lineHeight: 1.5, margin: '4px 0 0', fontStyle: 'italic' }}>« {review.comment} »</p>}
+                  </>
+                )}
+              </Fold>
+            )}
 
-          {done && (!isBuyer || clientReview) && (
-            <Section title={isBuyer ? 'Avis du prestataire sur vous' : `Votre avis sur le client${clientReview ? (clientReview.is_public ? ' · commentaire publié' : ' · non publié') : ''}`}>
-              {clientReview ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0' }}>
-                    <Stars n={clientReview.stars} size={17} /><span style={{ fontSize: 12.5, fontWeight: 700, color: C.navy }}>{clientReview.stars}/5</span>
-                  </div>
-                  {clientReview.accuracy_stars != null && <Row label="Demande conforme à la réalité" value={<Stars n={clientReview.accuracy_stars} size={13} />} />}
-                  {clientReview.welcome_stars != null && <Row label="Accueil, accès, ponctualité" value={<Stars n={clientReview.welcome_stars} size={13} />} />}
-                  {clientReview.recommend != null && <Row label="Retravaillerait pour ce client" value={clientReview.recommend ? 'Oui' : 'Non'} />}
-                  {clientReview.tags?.length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 4 }}>
-                      {clientReview.tags.map(t => (
-                        <span key={t} style={{ padding: '3px 9px', borderRadius: 999, background: 'rgba(18,179,156,.1)', color: C.tealD, fontSize: 11, fontWeight: 700 }}>
-                          {CLIENT_TAGS.find(x => x.key === t)?.label || t}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {clientReview.comment && <p style={{ fontSize: 12.5, color: '#3d5560', lineHeight: 1.5, margin: '6px 0 0', fontStyle: 'italic' }}>« {clientReview.comment} »</p>}
-                </>
-              ) : (
-                <p style={{ fontSize: 12.5, color: C.slate, margin: '2px 0' }}>Vous n’avez pas encore noté ce client.</p>
-              )}
-            </Section>
-          )}
+            {done && (!isBuyer || clientReview) && (
+              <Fold label={isBuyer ? 'Avis du prestataire' : 'Votre avis sur le client'} value={clientReview ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Stars n={clientReview.stars} size={13} />{clientReview.stars}/5</span> : 'Pas encore noté'}>
+                {clientReview && (
+                  <>
+                    {!isBuyer && <Row label="Commentaire" value={clientReview.is_public ? 'Publié' : 'Non publié'} />}
+                    {clientReview.accuracy_stars != null && <Row label="Demande conforme à la réalité" value={<Stars n={clientReview.accuracy_stars} size={13} />} />}
+                    {clientReview.welcome_stars != null && <Row label="Accueil, accès, ponctualité" value={<Stars n={clientReview.welcome_stars} size={13} />} />}
+                    {clientReview.recommend != null && <Row label="Retravaillerait pour ce client" value={clientReview.recommend ? 'Oui' : 'Non'} />}
+                    {clientReview.tags?.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 4 }}>
+                        {clientReview.tags.map(t => (
+                          <span key={t} style={{ padding: '3px 9px', borderRadius: 999, background: 'rgba(18,179,156,.1)', color: C.tealD, fontSize: 11, fontWeight: 700 }}>
+                            {CLIENT_TAGS.find(x => x.key === t)?.label || t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {clientReview.comment && <p style={{ fontSize: 12.5, color: '#3d5560', lineHeight: 1.5, margin: '6px 0 0', fontStyle: 'italic' }}>« {clientReview.comment} »</p>}
+                  </>
+                )}
+              </Fold>
+            )}
 
-          {dispute && (
-            <Section title={`Litige · ${DISPUTE_STATUS[dispute.status] || dispute.status}`}>
-              <Row label="Ouvert le" value={new Date(dispute.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} />
-              <p style={{ fontSize: 12.5, color: '#3d5560', lineHeight: 1.5, margin: '4px 0 0' }}>{dispute.reason}</p>
-              {dispute.resolution && <p style={{ fontSize: 12.5, color: C.navy, fontWeight: 600, lineHeight: 1.5, margin: '6px 0 0' }}>Décision : {dispute.resolution}</p>}
-              <AmicableSettlement dispute={dispute} buyerId={tx.buyer_id} sellerId={tx.seller_id} userId={userId}
-                ceilingCents={tx.subtotal_cents} onChange={() => setSettled(n => n + 1)} />
-              {dispute.id && <a href={`/litiges/${dispute.id}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 4, fontSize: 13, fontWeight: 700, color: C.tealD }}>Ouvrir le dossier du litige</a>}
-            </Section>
-          )}
+            {dispute && (
+              <Fold label="Litige" value={DISPUTE_STATUS[dispute.status] || dispute.status}>
+                <Row label="Ouvert le" value={new Date(dispute.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} />
+                <p style={{ fontSize: 12.5, color: '#3d5560', lineHeight: 1.5, margin: '4px 0 0' }}>{dispute.reason}</p>
+                {dispute.resolution && <p style={{ fontSize: 12.5, color: C.navy, fontWeight: 600, lineHeight: 1.5, margin: '6px 0 0' }}>Décision : {dispute.resolution}</p>}
+                <AmicableSettlement dispute={dispute} buyerId={tx.buyer_id} sellerId={tx.seller_id} userId={userId}
+                  ceilingCents={tx.subtotal_cents} onChange={() => setSettled(n => n + 1)} />
+                {dispute.id && <a href={`/litiges/${dispute.id}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 4, fontSize: 13, fontWeight: 700, color: C.tealD }}>Ouvrir le dossier du litige</a>}
+              </Fold>
+            )}
+          </div>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             {(done || invoiceCount > 0) && (

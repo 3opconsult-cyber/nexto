@@ -16,7 +16,7 @@ import { refreshMessagesCache, MESSAGES_CACHE } from '@/lib/messagesList'
 // pour que ces écrans s'ouvrent en moins d'une seconde même à la première visite.
 // Correction 3 du 19/11 ter : Agenda (les deux espaces), Messages et Mes demandes (particulier) sont aussi
 // lus d'avance (et dès la connexion, src/lib/loginWarm.ts) ; une lecture de moins d'une minute n'est pas refaite.
-const ROUTES = ['/map', '/pro/carte', '/messages', '/agenda', '/client/demandes', '/client/profil', '/pro/dashboard', '/pro/revenus']
+const ROUTES = ['/map', '/pro/carte', '/messages', '/agenda', '/client/demandes', '/client/profil', '/pro/dashboard', '/pro/revenus', '/missions']
 const fresh = (key: string, uid: string) => { const a = screenCacheAge(key, uid); return a != null && a < 60000 }
 const SKIP = /^\/(auth|essai|bienvenue|plaquettes|animation|admin|l\/)/
 let lastWarm = 0
@@ -48,7 +48,7 @@ export default function TabPrefetch() {
             if (path !== '/pro/dashboard' && !readScreenCache('dashboard', uid)) L.loadDashboardSnap(supabase, uid).catch(() => { })
             if (path !== '/pro/revenus' && !readScreenCache('revenus', uid)) L.loadRevenusSnap(supabase, uid).catch(() => { })
           }
-          if (path !== '/agenda' && !fresh('agenda', uid)) import('@/lib/agendaLoader').then(A => A.loadAgendaSnap(supabase, uid)).catch(() => { })
+          if (path !== '/agenda' && path !== '/missions' && !fresh('agenda', uid)) import('@/lib/agendaLoader').then(A => A.loadAgendaSnap(supabase, uid)).catch(() => { })
           if (mode !== 'pro' && path !== '/client/demandes' && !fresh('client_demandes', uid)) import('@/lib/demandesLoader').then(D => D.loadDemandesSnap(supabase, uid)).catch(() => { })
           const ids = await L.warmRecentFactures(supabase, uid, roleColumn(mode)).catch(() => [] as string[])
           for (const id of ids) { try { router.prefetch(`/mission/${id}/facture`) } catch { /* rien */ } }

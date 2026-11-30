@@ -34,8 +34,9 @@ for (const [who, email, mode] of [['client', 'audit.client.claude@ping-demo.inva
   await grab(() => p.getByRole('button', { name: 'Télécharger le PDF' }).first().click(), 'PDF de la prestation depuis la mission')
   const tab = who === 'client' ? 'Frais de service' : 'Commission PING'
   const other = who === 'client' ? 'Commission PING' : 'Frais de service'
-  check(await p.getByRole('heading', { name: tab }).count() > 0, `section « ${tab} » présente`)
-  check(await p.getByRole('heading', { name: other }).count() === 0, `pas de section « ${other} » (commission de l’autre partie)`)
+  await p.locator('button[aria-expanded]', { hasText: new RegExp(tab) }).first().click().catch(() => {}); await p.waitForTimeout(400) // 29/11 : ligne repliée
+  check(await p.locator('section[aria-label]', { hasText: /./ }).evaluateAll((l, n) => l.some(e => (e.getAttribute('aria-label') || '').includes(n)), tab), `section « ${tab} » présente`)
+  check(await p.locator('section[aria-label]').evaluateAll((l, n) => l.every(e => !(e.getAttribute('aria-label') || '').includes(n)), other), `pas de section « ${other} » (commission de l’autre partie)`)
   const t2 = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ')
   check(who === 'client' ? /PING-C-/.test(t2) && !/PING-V-/.test(t2) : /PING-V-/.test(t2) && !/PING-C-/.test(t2), 'chacun ne voit que SA commission')
   await grab(() => p.getByRole('button', { name: new RegExp('Télécharger le PDF : ' + tab) }).first().click(), `PDF de « ${tab} »`)

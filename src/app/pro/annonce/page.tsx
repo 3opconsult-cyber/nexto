@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import NavDrawer from '@/components/NavDrawer'
 import ProListingPreview from '@/components/ProListingPreview'
+import ConfirmSheet from '@/components/ConfirmSheet'
 import { TRADES } from '@/lib/trades'
 import { pricingShort } from '@/lib/servicePricing'
 import { dayLabel, hhmm } from '@/lib/slots'
@@ -104,6 +105,21 @@ export default function MonAnnoncePage() {
   function go(href: string) {
     if (dirty && !window.confirm('Vous avez des modifications non enregistrées. Quitter cette page sans les enregistrer ?')) return
     router.push(href)
+  }
+
+  // Supprimer son annonce : retire l'annonce de la carte et efface son contenu public (accroche, présentation, photos,
+  // points forts). Ne touche NI les missions, NI les factures, NI les tarifs, NI les pièces. Confirmation obligatoire.
+  const [delAsk, setDelAsk] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  async function deleteListing() {
+    setDeleting(true)
+    const { error } = await createClient().from('provider_profiles')
+      .update({ is_active: false, headline: null, bio: null, highlights: [], gallery_paths: [], photo_url: null, logo_url: null }).eq('id', uid)
+    setDeleting(false); setDelAsk(false)
+    if (error) { setMsg({ tone: 'err', text: 'L’annonce n’a pas pu être supprimée. Réessayez dans un instant.' }); return }
+    setPro((p: any) => ({ ...p, is_active: false, headline: null, bio: null, highlights: [], gallery_paths: [], photo_url: null, logo_url: null }))
+    setHeadline(''); setBio(''); setHighlights([]); setDirty(false)
+    setMsg({ tone: 'ok', text: 'Annonce supprimée. Vos missions et vos factures sont conservées. Vous pouvez en rédiger une nouvelle quand vous voulez.' })
   }
 
   function edit<T>(set: (v: T) => void) { return (v: T) => { set(v); setDirty(true); setMsg(null) } }
@@ -417,6 +433,18 @@ export default function MonAnnoncePage() {
           )}
         </div>
       </div>
+
+      <div style={{ ...card, borderColor: '#F1D2CB' }}>
+        <div style={h3}>Supprimer mon annonce</div>
+        <p style={{ ...sub, margin: '6px 0 10px' }}>Retire l’annonce de la carte et efface son texte et ses photos. Vos missions, vos factures et vos tarifs ne changent pas.</p>
+        <button type="button" onClick={() => setDelAsk(true)} disabled={deleting}
+          style={{ minHeight: 48, padding: '0 18px', borderRadius: 999, border: '1.5px solid #B3402F', background: '#fff', color: '#B3402F', fontWeight: 700, fontSize: 14.5, cursor: 'pointer' }}>
+          Supprimer mon annonce
+        </button>
+      </div>
+      <ConfirmSheet open={delAsk} danger busy={deleting} title="Supprimer votre annonce ?"
+        text="Votre accroche, votre présentation et vos photos seront effacées, et vous ne serez plus visible sur la carte. Vos missions et vos factures ne sont pas touchées."
+        confirmLabel="Supprimer" cancelLabel="Garder mon annonce" onConfirm={deleteListing} onCancel={() => setDelAsk(false)} />
     </div>
   )
 
