@@ -53,6 +53,13 @@ export default function Hub() {
     }
   }, [])
 
+  // Retour par la flèche du navigateur : la page revient de la mémoire avec l'état « ouverture en cours » : on le remet à zéro.
+  useEffect(() => {
+    const reset = () => setBusy(null)
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
+  }, [])
+
   async function open(r: (typeof ROLES)[number]) {
     const cle = getCle()
     if (!cle) { setNote('Appareil non enregistré : ouvrez une fois votre lien privé du hub.'); return }
@@ -93,7 +100,7 @@ export default function Hub() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           {ROLES.map(r => (
-            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy !== null} style={tile}>
+            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy === r.key} style={tile}>
               <span style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(18,179,156,.12)', color: '#0B8374', display: 'grid', placeItems: 'center' }}>
                 <Svg d={ICON[r.key]} s={28} />
               </span>

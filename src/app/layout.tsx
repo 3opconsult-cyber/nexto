@@ -7,6 +7,7 @@ import DesktopShell from '@/components/DesktopShell'
 import ChunkReload from '@/components/ChunkReload'
 import PageViewTracker from '@/components/PageViewTracker'
 import FeedbackBubble from '@/components/FeedbackBubble'
+import HubBack from '@/components/HubBack'
 import InstallPrompt from '@/components/InstallPrompt'
 import AuthGate from '@/components/AuthGate'
 import TabPrefetch from '@/components/TabPrefetch'
@@ -73,6 +74,7 @@ export default function RootLayout({
           {children}
         </DesktopShell>
         <FeedbackBubble />
+        <HubBack />
         <InstallPrompt />
         <AuthGate />
         <TabPrefetch />
