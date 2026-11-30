@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import ShareInvoiceSheet from '@/components/ShareInvoiceSheet'
 import { loadFactureSnap } from '@/lib/screenLoaders'
-import { EUR, TITLE, docTitle, invoiceCredit, type Invoice } from '@/lib/invoice-pdf'
+import { EUR, TITLE, docTitle, invoiceCredit, downloadInvoicePdf, type Invoice } from '@/lib/invoice-pdf'
 import {
   invoiceFile, invoiceShareText, invoiceLink, invoicesCsv, downloadBlob, annualTotals, annualCsv, annualPdf,
   providerSummary, providerSummaryTotals, type InvoiceRow, type AnnualTotals,
@@ -18,7 +18,7 @@ import {
  * d'abord ; côté prestataire « Factures de mes clients », côté particulier « Factures de mes prestataires ».
  * En bas, repliés : les documents PING (« Frais PING ») ; chaque partie ne voit que SA commission
  * (prestataire : PING-V, frais de mise en relation ; particulier : PING-C, frais de service).
- * Chaque document : « Voir », « Imprimer », « Envoyer » (e-mail, WhatsApp, comptable, lien).
+ * Chaque document : toucher le titre pour le voir, « Télécharger », « Envoyer » (e-mail, WhatsApp, comptable, lien).
  * En haut : relevé annuel (prestataire) ou résumé annuel par prestataire (particulier), déclaratifs.
  *
  * Aucun montant recalculé : tout vient des documents enregistrés (net_cents, avoir de la migration 040).
@@ -48,6 +48,7 @@ const Svg = ({ d }: { d: JSX.Element }) => (
 )
 const IC = {
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  download: <><path d="M12 3v12" /><path d="M7 11l5 5 5-5" /><path d="M5 21h14" /></>,
   print: <><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M6 14h12v7H6z" /></>,
   send: <><path d="M22 2L11 13" /><path d="M22 2l-7 20-4-9-9-4z" /></>,
   chev: <path d="M9 6l6 6-6 6" />,
@@ -126,6 +127,12 @@ export default function FacturesList({ mode, uid, rows, names = {}, services = {
     const { data } = await createClient().from('invoices').select('*').eq('id', r.id).maybeSingle()
     if (!data) throw new Error('introuvable')
     return data as Invoice
+  }
+
+  async function download(r: Row) {
+    setBusy('dl-' + r.id)
+    try { await downloadInvoicePdf(await fullInvoice(r)) } catch { /* le bouton Envoyer ou l'impression restent disponibles */ }
+    setBusy('')
   }
 
   function openSend(r: Row) {
@@ -247,16 +254,18 @@ export default function FacturesList({ mode, uid, rows, names = {}, services = {
     const sub = [r.number, dateOf(r), pingDoc ? null : otherName(r), serviceOf(r)].filter(Boolean).join(' · ')
     return (
       <li key={r.id} data-kind={r.kind} data-number={r.number} style={{ listStyle: 'none', background: '#fff', borderRadius: 16, padding: 16, marginBottom: 20, boxShadow: '0 1px 2px rgba(18,54,68,.06)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+        <div role="link" tabIndex={0} aria-label={`Voir ${r.number}`} onClick={() => router.push(`/mission/${r.transaction_id}/facture`)}
+          onKeyDown={e => { if (e.key === 'Enter') router.push(`/mission/${r.transaction_id}/facture`) }}
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, cursor: 'pointer' }}>
           <b style={{ font: '700 16px/1.4 Quicksand, sans-serif', color: INK, minWidth: 0 }}>{title}</b>
           <b style={{ font: '700 16px/1.4 Quicksand, sans-serif', color: INK, whiteSpace: 'nowrap' }}>{EUR(credit ? credit.net : r.net_cents)}</b>
         </div>
         <div style={{ fontSize: 15, color: MUT, marginTop: 4, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
           {sub}{mode === 'pro' && r.kind === 'prestation' ? (r.template === 'facture' ? ' · émise sous votre en-tête' : ' · à votre nom') : ''}{credit ? ` · avoir ${EUR(credit.cents)} déduit` : ''}
         </div>
+        {/* Deux boutons (maquette v14, écran 7) : Télécharger, Envoyer. Toucher le titre ouvre le document. */}
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-          <button type="button" style={actBtn} aria-label={`Voir ${r.number}`} onClick={() => router.push(`/mission/${r.transaction_id}/facture`)}><Svg d={IC.eye} />Voir</button>
-          <button type="button" style={actBtn} aria-label={`Imprimer ${r.number}`} onClick={() => router.push(`/mission/${r.transaction_id}/facture?imprimer=${encodeURIComponent(r.number)}`)}><Svg d={IC.print} />Imprimer</button>
+          <button type="button" style={actBtn} aria-label={`Télécharger ${r.number}`} disabled={busy === 'dl-' + r.id} onClick={() => download(r)}><Svg d={IC.download} />{busy === 'dl-' + r.id ? 'Préparation…' : 'Télécharger'}</button>
           <button type="button" style={actBtn} aria-label={`Envoyer ${r.number}`} onClick={() => openSend(r)}><Svg d={IC.send} />Envoyer</button>
         </div>
       </li>

@@ -7,7 +7,7 @@ import { captureAttribution } from '@/lib/attribution'
 // Décision Romain (03/11/2026) : l'application n'est pas visitable sans compte. L'objectif est l'inscription ;
 // la présentation se fait sur la plaquette (/bienvenue). Un visiteur sans session qui ouvre une page de
 // l'application est renvoyé vers l'inscription, avec retour à la page demandée ensuite (?next=).
-const PROTECTED = ['/map', '/messages', '/agenda', '/client', '/pro', '/mission', '/documents', '/litiges', '/aide', '/scan']
+const PROTECTED = ['/map', '/messages', '/agenda', '/client', '/pro', '/mission', '/missions', '/documents', '/litiges', '/aide', '/scan']
 // Assistant prestataire (/pro/onboarding, /l/insp) : le compte d'abord (lot 5, refonte 18/11/2026). Avant, un
 // visiteur remplissait tout l'assistant sans compte et perdait sa saisie à « Terminer ». Il passe désormais par
 // l'inscription prestataire, puis revient à l'assistant (brouillon gardé dans localStorage('ping_pro_draft')).

@@ -8,6 +8,7 @@ import { EUR } from '@/lib/invoice-pdf'
 import { systemSender } from '@/lib/systemMessage'
 import { PRESENCE_WARNING, durLabel, presenceAvailable, validatePresence } from '@/lib/presence'
 import { isNetworkMessage } from '@/lib/netError'
+import '../../../../aere.css'
 
 // Écran ouvert par le QR du client quand le prestataire le scanne avec l'appareil photo de son téléphone
 // (le scanner intégré de « Mission du jour » fait la même chose sans quitter l'application).
@@ -122,7 +123,7 @@ export default function ScanQR() {
 
   const done = status === 'ok' && params.phase === 'complete'
   return (
-    <div style={{ minHeight: '100vh', background: '#F3F6F5', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: 'Inter, sans-serif' }}>
+    <div className="aere" style={{ minHeight: '100vh', background: '#F3F6F5', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: 'Inter, sans-serif' }}>
       <div style={{ background: '#fff', border: '1px solid #DCE5E3', borderRadius: 20, padding: 28, maxWidth: 360, width: '100%', textAlign: 'center' }}>
         <div style={{
           width: 56, height: 56, borderRadius: '50%', margin: '0 auto 16px', display: 'grid', placeItems: 'center',
@@ -132,21 +133,23 @@ export default function ScanQR() {
           {status === 'error' && <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B3402F" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>}
           {status === 'checking' && <span style={{ width: 10, height: 10, borderRadius: '50%', background: '#12B39C', animation: 'pingPulse 1.4s ease-in-out infinite' }} />}
         </div>
-        <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 17, color: '#123644' }}>{message}</h1>
+        <h1 className="a-title" style={{ fontSize: 20 }}>{message}</h1>
         {detail && (
           <div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: '#F3F6F5' }}>
             <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, color: '#123644' }}>{detail}</div>
-            <div style={{ fontSize: 10.5, color: '#4E6470', marginTop: 4 }}>Ce relevé fait foi en cas de litige.</div>
+            <div className="a-info" style={{ marginTop: 4 }}>Ce relevé sert de référence.</div>
           </div>
         )}
         {status !== 'checking' && (
           <>
-            <button onClick={() => router.push(done ? `/mission/${params.id}/facture` : `/mission/${params.id}/jour`)}
-              style={{ width: '100%', marginTop: 18, padding: 13, borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>
+            <button className="a-btn" onClick={() => router.push(done ? `/mission/${params.id}/facture` : `/mission/${params.id}/jour`)}
+              style={{ marginTop: 18 }}>
               {done ? 'Voir la facture' : 'Mission du jour'}
             </button>
-            <button onClick={() => router.push(`/mission/${params.id}/chat`)}
-              style={{ width: '100%', marginTop: 8, padding: 12, borderRadius: 999, border: '1.5px solid #DCE5E3', background: '#fff', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+            <button className="a-btn sec" onClick={() => router.push('/agenda')} style={{ marginTop: 10 }}>
+              Voir l&apos;agenda
+            </button>
+            <button className="a-link a-center" onClick={() => router.push(`/mission/${params.id}/chat`)} style={{ width: '100%', marginTop: 6 }}>
               Retour à la conversation
             </button>
           </>

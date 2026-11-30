@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { addressUsable } from '@/lib/address'
 import { paymentsActive } from '@/lib/paymentsClient'
 import { systemSender } from '@/lib/systemMessage'
-import { readLastEta, saveLastEta, DEFAULT_ETA } from '@/lib/lastEta'
+import DepartureBar from '@/components/DepartureBar'
 import { EUR } from '@/lib/invoice-pdf'
 import { TRADES } from '@/lib/trades'
 import {
@@ -35,7 +35,6 @@ import '../../../aere.css'
  * Avec la migration 038, chaque validation est vérifiée en base (preuve du client) ; sans elle, l'écran retombe
  * sur l'ancien fonctionnement (QR de la mission, scan direct).
  */
-const ETAS = [5, 10, 15, 20, 30, 45]
 const hhmm = (d?: string | null) => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null
 const rdvLabel = (iso: string) => new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
@@ -55,15 +54,13 @@ export default function MissionDuJour() {
   const [scanKey, setScanKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
-  const [eta, setEta] = useState(DEFAULT_ETA)
-  const [askEta, setAskEta] = useState(false)
   const [legacyCode, setLegacyCode] = useState<{ code: string; expires_at: string } | null>(null)
   const autoOpened = useRef(false)
 
   const load = useCallback(async () => {
     const supabase = createClient()
     const { data: t, error: loadError } = await supabase.from('transactions')
-      .select('*, requests(address, category, title)').eq('id', txId).maybeSingle()
+      .select('*, requests(address, category, title, lat, lng)').eq('id', txId).maybeSingle()
     // Coupure réseau : on garde l'écran et l'état local tels quels, la relecture suivante (5 s) réessaie.
     if (loadError) return
     if (!t) { setMissing(true); return }
@@ -103,6 +100,10 @@ export default function MissionDuJour() {
 
   // Raccourcis depuis le chat : ?scan ouvre le scanner, ?absent la voie « client absent ».
   const [wantAbsent, setWantAbsent] = useState(false)
+  // Arrivée par l'onglet Mission ou l'agenda (?retour=agenda) : « Retour » ramène à l'agenda, pas au chat.
+  const [fromAgenda, setFromAgenda] = useState(false)
+  useEffect(() => { setFromAgenda(new URLSearchParams(window.location.search).get('retour') === 'agenda') }, [])
+  const back = () => router.push(fromAgenda ? '/agenda' : `/mission/${txId}/chat`)
   // Migration 048 : démarche « client absent » ouverte à la main (client finalement absent), QR de fin
   // affiché au client qui avait annoncé son absence, changement d'avis du client.
   const [absentOpen, setAbsentOpen] = useState(false)
@@ -161,19 +162,6 @@ export default function MissionDuJour() {
     setMsg({ kind: 'err', text: 'Scannez le QR affiché dans l’application du client.' }); setScanKey(k => k + 1)
   }
 
-  async function declareDeparture() {
-    if (!tx) return
-    setBusy(true); setMsg(null)
-    const supabase = createClient()
-    const { data, error } = await supabase.from('transactions')
-      .update({ en_route_at: new Date().toISOString(), eta_minutes: eta }).eq('id', tx.id).select().maybeSingle()
-    setBusy(false); setAskEta(false)
-    if (error || !data) { setMsg({ kind: 'err', text: error?.message?.includes('jour même') ? error.message : 'Départ non enregistré — vérifiez votre connexion et réessayez.' }); return }
-    saveLastEta(eta)
-    await supabase.from('messages').insert({ transaction_id: tx.id, ...(await systemSender(supabase)), body: `→ En route — arrivée estimée dans ${eta} min` })
-    load()
-  }
-
   if (missing) return (
     <Shell onBack={() => router.push('/agenda')} title="Mission">
       <p style={{ color: '#4E6470', fontSize: 13.5 }}>Mission introuvable pour ce compte.</p>
@@ -223,7 +211,7 @@ export default function MissionDuJour() {
   const sec: React.CSSProperties = { width: '100%', minHeight: 52, borderRadius: 16, border: '1.5px solid #0B8374', background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer', padding: '10px 14px' }
 
   return (
-    <Shell onBack={() => router.push(`/mission/${tx.id}/chat`)} title="Mission du jour">
+    <Shell onBack={back} title="Mission du jour" onMessage={() => router.push(`/mission/${tx.id}/chat`)}>
       {/* Bloc 1 : le billet, sans cadre : qui, quand, où ; la frise vient juste dessous. */}
       <div className="a-block" style={{ marginBottom: 24 }}>
         <div>
@@ -266,24 +254,8 @@ export default function MissionDuJour() {
         <>
           {!tx.en_route_at && !tx.arrived_at && (
             <div style={block}>
-              {!askEta ? (
-                <button style={primary} onClick={() => { setEta(readLastEta(ETAS)); setAskEta(true) }}>Je pars</button>
-              ) : (
-                <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14 }}>
-                  <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, color: '#123644' }}>Dans combien de temps arrivez-vous ?</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                    {ETAS.map(m => (
-                      <button key={m} onClick={() => setEta(m)} aria-pressed={eta === m} style={{
-                        flex: '1 0 28%', minHeight: 44, padding: '11px 0', borderRadius: 12, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 14,
-                        background: eta === m ? '#12B39C' : '#F3F6F5', color: eta === m ? '#fff' : '#123644',
-                      }}>{m} min</button>
-                    ))}
-                  </div>
-                  <button style={{ ...primary, marginTop: 12 }} disabled={busy} onClick={declareDeparture}>{busy ? 'Envoi…' : `Prévenir le client — ${eta} min`}</button>
-                  <button style={{ ...link, display: 'block', margin: '8px auto 0' }} onClick={() => setAskEta(false)}>Annuler</button>
-                </div>
-              )}
-              <p style={{ fontSize: 11.5, color: '#4E6470', textAlign: 'center', marginTop: 8 }}>
+              <DepartureBar surface="jour" tx={tx} userId={uid} confirmed={!!tx.price_confirmed} onChange={() => load()} />
+              <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 8 }}>
                 Le client voit votre heure d&apos;arrivée estimée.{' '}
                 {!v48 || presence === 'sur_place' ? 'La mission démarre au scan de son QR.'
                   : presence === 'absent' ? `${pn} ne sera pas sur place : démarche client absent (photo, position, code du client).`
@@ -308,14 +280,14 @@ export default function MissionDuJour() {
               ) : v48 ? (
                 <>
                   <button style={primary} onClick={() => { setMsg(null); setScan('arrivee') }}>Scanner le QR du client</button>
-                  {winA?.warning && PRESENCE_WARNING[winA.warning] && <p style={{ fontSize: 11.5, color: '#8a6520', textAlign: 'center', marginTop: 6 }}>{PRESENCE_WARNING[winA.warning]}</p>}
-                  <p style={{ fontSize: 11.5, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Aucune position n&apos;est relevée.</p>
+                  {winA?.warning && PRESENCE_WARNING[winA.warning] && <p style={{ fontSize: 15, color: '#8a6520', textAlign: 'center', marginTop: 6 }}>{PRESENCE_WARNING[winA.warning]}</p>}
+                  <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Aucune position n&apos;est relevée.</p>
                   <button style={{ ...link, display: 'block', margin: '4px auto 0', minHeight: 44 }} onClick={() => setAbsentOpen(true)}>Le client n&apos;est pas là ? Démarche client absent</button>
                 </>
               ) : (
                 <>
                   <button style={primary} onClick={() => { setMsg(null); setScan('arrivee') }}>Scanner le QR du client</button>
-                  {winA?.warning && PRESENCE_WARNING[winA.warning] && <p style={{ fontSize: 11.5, color: '#8a6520', textAlign: 'center', marginTop: 6 }}>{PRESENCE_WARNING[winA.warning]}</p>}
+                  {winA?.warning && PRESENCE_WARNING[winA.warning] && <p style={{ fontSize: 15, color: '#8a6520', textAlign: 'center', marginTop: 6 }}>{PRESENCE_WARNING[winA.warning]}</p>}
                   <div style={{ marginTop: 10 }}>
                     <RemotePresence key={wantAbsent ? 'a1' : 'a0'} initialOpen={wantAbsent} txId={tx.id} phase="arrivee" v2={!!v2} remote={remA} onDone={load} />
                   </div>
@@ -330,8 +302,8 @@ export default function MissionDuJour() {
                 <span style={{ width: 9, height: 9, borderRadius: 999, background: '#2FD06E' }} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, color: '#123644' }}>Intervention en cours</div>
-                  <div style={{ fontSize: 11.5, color: '#4E6470' }}>Arrivée à {hhmm(tx.arrived_at)}{proofLabel(aProof, 'arrivee') ? ` · ${proofLabel(aProof, 'arrivee')}` : ''}</div>
-                  {preview?.subtotal_cents != null && <div style={{ fontSize: 11.5, color: '#4E6470' }}>Si vous terminez maintenant : prestation {EUR(preview.subtotal_cents)}{billedLabel(preview, forfaitPlus)}</div>}
+                  <div style={{ fontSize: 15, color: '#4E6470' }}>Arrivée à {hhmm(tx.arrived_at)}{proofLabel(aProof, 'arrivee') ? ` · ${proofLabel(aProof, 'arrivee')}` : ''}</div>
+                  {preview?.subtotal_cents != null && <div style={{ fontSize: 15, color: '#4E6470' }}>Si vous terminez maintenant : prestation {EUR(preview.subtotal_cents)}{billedLabel(preview, forfaitPlus)}</div>}
                 </div>
                 <b style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 19, color: '#123644', fontVariantNumeric: 'tabular-nums' }}>{durLabel(onSiteMin)}</b>
               </div>
@@ -349,16 +321,20 @@ export default function MissionDuJour() {
               ) : v48 ? (
                 <>
                   <button style={{ ...primary, marginTop: 12 }} onClick={() => { setMsg(null); setScan('fin') }}>Terminer la mission</button>
-                  <p style={{ fontSize: 11.5, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Scannez le QR de fin affiché chez le client.</p>
+                  <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Scannez le QR de fin affiché chez le client.</p>
                   <button style={{ ...link, display: 'block', margin: '4px auto 0', minHeight: 44 }} onClick={() => setAbsentOpen(true)}>Le client n&apos;est pas là ? Fin à distance (code de fin)</button>
                 </>
               ) : (
                 <>
                   <button style={{ ...primary, marginTop: 12 }} onClick={() => { setMsg(null); setScan('fin') }}>Terminer la mission</button>
-                  <p style={{ fontSize: 11.5, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Scannez le QR de fin affiché chez le client.</p>
+                  <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Scannez le QR de fin affiché chez le client.</p>
                   {v2 && <div style={{ marginTop: 6 }}><RemotePresence txId={tx.id} phase="fin" v2 remote={remF} onDone={load} /></div>}
                 </>
               )}
+              <button onClick={() => router.push(`/mission/${tx.id}/chat?signaler`)} style={{
+                marginTop: 12, width: '100%', border: '1.5px solid #F2A93B', background: '#FFF7ED', color: '#8a6520',
+                borderRadius: 999, padding: '11px 0', minHeight: 48, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer',
+              }}>Un problème ? Signaler</button>
             </div>
           )}
 
@@ -514,14 +490,20 @@ export default function MissionDuJour() {
   )
 }
 
-function Shell({ title, onBack, children }: { title: string; onBack: () => void; children: React.ReactNode }) {
+function Shell({ title, onBack, onMessage, children }: { title: string; onBack: () => void; onMessage?: () => void; children: React.ReactNode }) {
   return (
     <div className="aere" style={{ minHeight: '100vh', background: '#fff', fontFamily: 'Inter, sans-serif', paddingBottom: 120 }}>
       <div style={{ position: 'sticky', top: 0, zIndex: 20, height: 60, background: '#fff', display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px' }}>
         <button onClick={onBack} aria-label="Retour" style={{ width: 48, height: 48, borderRadius: 12, display: 'grid', placeItems: 'center', border: 'none', background: 'none', cursor: 'pointer' }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#123644" strokeWidth="2"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
-        <b style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644' }}>{title}</b>
+        <b style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644', flex: 1, minWidth: 0 }}>{title}</b>
+        {onMessage && (
+          <button onClick={onMessage} aria-label="Message : ouvrir la conversation" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 14px', borderRadius: 999, border: '1.5px solid #0B8374', background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+            Message
+          </button>
+        )}
       </div>
       <div className="a-page a-lift" style={{ maxWidth: 480, margin: '0 auto', padding: '24px 20px 48px' }}>{children}</div>
     </div>

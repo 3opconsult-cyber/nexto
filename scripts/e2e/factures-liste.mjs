@@ -41,7 +41,7 @@ try {
     const txt = (await p.locator('body').innerText()).replace(/\s+/g, ' ')
     check(`${who} : aucun numéro de la commission de l'autre partie`, '', who === 'pro' ? !/PING-C-/.test(txt) : !/PING-V-/.test(txt))
     const acts = await p.locator('li[data-kind]').evaluateAll(l => l.map(e => [...e.querySelectorAll('button')].map(b => b.innerText.trim()).join('|')))
-    check(`${who} : 3 actions sur chaque document`, acts[0], acts.length > 0 && acts.every(a => a === 'Voir|Imprimer|Envoyer'))
+    check(`${who} : 2 actions (Télécharger, Envoyer) sur chaque document`, acts[0], acts.length > 0 && acts.every(a => a === 'Télécharger|Envoyer'))
     const petits = await p.evaluate(() => [...document.querySelectorAll('[data-factures-list] button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(r.width, r.height) < 43.5 }).map(e => e.innerText.trim().slice(0, 20)))
     check(`${who} : cibles >= 44 px`, petits, petits.length === 0)
     const fins = await p.evaluate(() => [...document.querySelectorAll('[data-factures-list] *')].filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 15).map(e => e.textContent.trim().slice(0, 20)))
