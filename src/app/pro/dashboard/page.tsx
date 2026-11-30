@@ -270,12 +270,16 @@ export default function ProDashboard() {
             {/* Les tâches courantes en tête (audit 27/11 : services, factures, coordonnées sans « Voir plus ») ; tout le reste de la page est derrière « Voir plus » (un appui), rien n'est retiré. */}
             <HubGroup>
               <HubRow icon={HUB_ICONS.euro} label="Mes services et tarifs" sub="Ajouter, modifier ou retirer un service" onClick={() => router.push('/pro/tarifs')} />
+              <HubRow icon={HUB_ICONS.agenda} label="Mon agenda" sub="Rendez-vous, créneaux libres et disponibilités" onClick={() => router.push('/agenda')} />
+              <HubRow icon={HUB_ICONS.list} label="Mes missions en cours" sub="Aujourd'hui, puis à venir" onClick={() => router.push('/missions')} />
+              <HubRow icon={HUB_ICONS.history} label="Mes missions achevées" sub="Récapitulatif, facture et avis" onClick={() => router.push('/missions?vue=terminees')} />
               <HubRow icon={HUB_ICONS.doc} label="Mes factures" sub="Factures émises et commissions" onClick={() => router.push('/documents')} />
               <HubRow icon={HUB_ICONS.pin} label="Coordonnées et statut" sub={[legalFormLabel(pro.legal_form) || legalLabel(pro.legal_status), city].filter(Boolean).join(' · ') || 'Adresse et statut'} onClick={() => router.push(`/pro/onboarding?etape=statut,entreprise,forme,adresse&retour=${encodeURIComponent('/pro/dashboard')}`)} />
               <HubRow icon={HUB_ICONS.chart} label="Mes revenus" onClick={() => router.push('/pro/revenus')} />
               <HubRow icon={HUB_ICONS.id} label="Mes pièces"
                 badge={docAlerts.length ? { text: 'à mettre à jour', tone: 'todo' } : idOk && rcOk ? { text: 'à jour', tone: 'ok' } : { text: 'à compléter', tone: 'todo' }}
                 onClick={() => router.push('/pro/documents')} />
+              <HubRow icon={HUB_ICONS.alert} label="Mes litiges" sub="Réclamations ouvertes sur vos missions" onClick={() => router.push('/litiges')} />
             </HubGroup>
 
             {/* Maquette : « Mon activité » vient après l'annonce, la fiche et les éléments à ajouter ; le résumé du mois suit. */}
@@ -292,7 +296,6 @@ export default function ProDashboard() {
             {more && <>
             <HubGroup title="Mon activité">
               <HubRow icon={HUB_ICONS.history} label="Historique de mes missions" sub="Statut et montant net, mission par mission" onClick={() => setTab('missions')} />
-              <HubRow icon={HUB_ICONS.alert} label="Litiges" sub="Réclamations ouvertes sur vos missions" onClick={() => router.push('/litiges')} />
             </HubGroup>
 
             <HubGroup title="Paiements et fiscalité">
