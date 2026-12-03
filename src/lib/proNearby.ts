@@ -2,6 +2,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { fetchRequestsNearby, type RequestNearby } from '@/lib/services'
 import { tradeOfServiceName } from '@/lib/trades'
+import { readRadiusM } from '@/lib/proximity'
 import { geoPermission, readPositionOnce, readSavedLocation, type Point } from '@/lib/location'
 
 // Demandes autour d'un prestataire : une seule règle pour la carte (/pro/carte) et le compteur du
@@ -10,9 +11,10 @@ import { geoPermission, readPositionOnce, readSavedLocation, type Point } from '
 
 type Sb = ReturnType<typeof createClient>
 
-/** Rayon de la zone couverte (km) : celui du profil, plafonné à 50, 25 par défaut. */
-export function proRadiusKm(serviceRadiusKm?: number | null) {
-  return serviceRadiusKm ? Math.min(50, serviceRadiusKm) : 25
+/** Rayon des demandes affichées (km) : le rayon de proximité réglé sur l'appareil (2 km au départ, 5 km au plus),
+ *  le même que sur la carte du particulier. Le rayon de l'annonce (`service_radius_km`) n'entre plus ici. */
+export function proRadiusKm(_serviceRadiusKm?: number | null) {
+  return readRadiusM() / 1000
 }
 
 /** Métiers du prestataire : métier principal + métiers de ses prestations (/pro/tarifs). */

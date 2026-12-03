@@ -7,6 +7,7 @@ import {
   type ProviderNearby, type ProviderFlags, type RequestNearby,
 } from '@/lib/services'
 import { fetchProTrades, proCenterQuiet, proRadiusKm } from '@/lib/proNearby'
+import { MAX_RADIUS_M } from '@/lib/proximity'
 import { fetchProfileCenter, geoPermission, readPositionOnce, readSavedLocation, type Point } from '@/lib/location'
 
 // Listes des deux cartes (/pro/carte et /map), partagées entre l'écran et la connexion (audit ergonomie
@@ -79,9 +80,9 @@ export type MapCache = { center: Point; list: ProviderNearby[]; acts: Record<str
 export const readMapCache = (uid: string | null) => readScreenCache<MapCache>(MAP_CACHE, uid)
 
 /** Prestataires autour d'un point, avec leurs activités et pièces ; mis en cache si `uid` est donné. */
-export const MAP_RADIUS_M = 15000
-/** Rayons essayés, dans l'ordre, quand personne n'est dans le rayon habituel (la carte ne reste jamais vide). */
-export const MAP_WIDER_RADII_M = [30000, 60000]
+export const MAP_RADIUS_M = MAX_RADIUS_M
+/** Plus d'élargissement automatique (3/12/2026) : PING cherche à proximité, le curseur seul élargit, jusqu'à 5 km. */
+export const MAP_WIDER_RADII_M: number[] = []
 export async function loadMapPros(center: Point, uid: string | null, radiusM = MAP_RADIUS_M): Promise<MapCache> {
   const list = await fetchProvidersNearby(center.lat, center.lng, radiusM)
   const [acts, flags] = await Promise.all([

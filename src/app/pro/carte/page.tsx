@@ -8,7 +8,7 @@ import LocationAsk, { MyPositionRow } from '@/components/LocationAsk'
 import SessionBadge from '@/components/SessionBadge'
 import VisibilitySwitch, { useVisibility } from '@/components/VisibilitySwitch'
 import { usePingFeedback } from '@/lib/pingFeedback'
-import { useInitialPosition } from '@/lib/location'
+import { useInitialPosition, fetchProfileCenter } from '@/lib/location'
 import ModeSwitchPill from '@/components/ModeSwitchPill'
 import NavDrawer from '@/components/NavDrawer'
 import { requestDetailRows } from '@/components/RequestDetails'
@@ -18,7 +18,8 @@ import { addressUsable, maskAddress } from '@/lib/address'
 import { fetchRequestsNearby, respondToRequest, type RequestNearby } from '@/lib/services'
 import { TRADES } from '@/lib/trades'
 import { fetchProTrades, proRadiusKm, proRequestMatches } from '@/lib/proNearby'
-import { radiusChoices } from '@/lib/listing'
+import MapScopeBar from '@/components/MapScopeBar'
+import { DEFAULT_RADIUS_M, radiusLabel, readRadiusM, saveRadiusM } from '@/lib/proximity'
 import { createClient } from '@/lib/supabase/client'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
 import { FALLBACK_POS, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
@@ -83,7 +84,8 @@ export default function ProCartePage() {
   const [missions, setMissions] = useState<any[]>([])
   const [sendError, setSendError] = useState('')
   // Zone couverte : rayon autour de soi, ou autour d'une ville choisie.
-  const [radiusKm, setRadiusKm] = useState(25)
+  const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_M / 1000)
+  useEffect(() => { setRadiusKm(readRadiusM() / 1000) }, [])
   const [zoneCenter, setZoneCenter] = useState<{ lat: number; lng: number } | null>(null)
   const [zoneCity, setZoneCity] = useState('')
   const [zoneOpen, setZoneOpen] = useState(false)
@@ -102,10 +104,8 @@ export default function ProCartePage() {
   const [zoneErr, setZoneErr] = useState('')
   const posIsFallback = userPos.lat === FALLBACK_POS.lat && userPos.lng === FALLBACK_POS.lng
   const center = zoneCenter || (posIsFallback && cacheCenter ? cacheCenter : userPos)
-  async function chooseRadius(km: number) {
-    setRadiusKm(km)
-    if (proId) await createClient().from('provider_profiles').update({ service_radius_km: km }).eq('id', proId)
-  }
+  // Rayon de proximité : gardé sur l'appareil, le même que sur la carte du particulier ; l'annonce garde sa zone d'intervention.
+  function chooseRadius(m: number) { setRadiusKm(m / 1000); saveRadiusM(m) }
   async function chooseCity() {
     setZoneErr('')
     const g = await geocodeAddress(zoneCity)
@@ -129,7 +129,7 @@ export default function ProCartePage() {
       if (!uid) { setBoot(true); return }
       const c = readScreenCache<CarteCache>(PRO_CARTE_CACHE, uid)
       if (c) {
-        setAllReqs(c.reqs || []); setRadiusKm(c.radiusKm || 25); setMyTrades(c.trades || []); setAvailable(c.available !== false)
+        setAllReqs(c.reqs || []); setRadiusKm(proRadiusKm()); setMyTrades(c.trades || []); setAvailable(c.available !== false)
         setMissions(c.missions || []); setSent(c.sent || []); setDone(c.done || [])
         if (c.center) setCacheCenter(c.center)
         setLoaded(true)
@@ -334,7 +334,7 @@ export default function ProCartePage() {
   )
   // Puces de métiers (Tous mes métiers, chacun, autres métiers) : sous la barre de zone sur ordinateur, dans la feuille sur mobile.
   const tradeChips = (inSheet: boolean) => view === 'demandes' && myTrades.length > 0 && (
-    <div className="chips noscroll" style={inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: 116 }} role="group" aria-label="Métiers affichés">
+    <div className="chips noscroll" style={inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: isDesk ? 174 : 120 }} role="group" aria-label="Métiers affichés">
       <div className={`chip ${tradeSel == null ? 'on' : ''}`} role="button" aria-pressed={tradeSel == null} onClick={() => { setTradeSel(null); setSelectedId(null) }}>Tous mes métiers</div>
       {myTrades.map(k => (
         <div key={k} className={`chip ${activeTrades.includes(k) ? 'on' : ''}`} role="button" aria-pressed={activeTrades.includes(k)} onClick={() => toggleTrade(k)}>{TRADES[k] || k}</div>
@@ -481,7 +481,7 @@ export default function ProCartePage() {
     </>
   )
   // Sur mobile, les puces de métiers ouvrent la liste de la feuille ; sur ordinateur elles sont sous la barre de zone.
-  const sidePanel = view === 'interventions' ? missionsPanel : (selected ? requestDetail : <>{!isDesk && sheet === 'full' && tradeChips(true)}{activityPanel}</>)
+  const sidePanel = view === 'interventions' ? missionsPanel : (selected ? requestDetail : activityPanel)
   const sideActions = view !== 'interventions' && selected ? requestActions : null
   const mapPins = view === 'interventions'
     ? missions.filter(m => m.requests?.lat != null && m.requests?.lng != null && addressUsable(m.address_status)).map(m => ({
@@ -500,8 +500,8 @@ export default function ProCartePage() {
   // Mobile : une seule ligne en haut (menu + zone), les épingles se cadrent entre cette ligne et la rangée
   // de boutons posée au-dessus de la feuille (réduite ou à mi-hauteur, bandeau d'action compris).
   const fitPad = isDesk
-    ? { top: 215, right: 420, bottom: 40, left: 40 }
-    : { top: 92, right: 48, bottom: (wrapH ? sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) : 300) + bannerH + 84, left: 48 }
+    ? { top: 270, right: 420, bottom: 40, left: 40 }
+    : { top: 190, right: 48, bottom: (wrapH ? sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) : 300) + bannerH + 84, left: 48 }
   function selectRequest(id: string) {
     setSelectedId(id)
     if (sheet === 'peek') setSheet('half')
@@ -550,40 +550,24 @@ export default function ProCartePage() {
           </div>
 
           {/* Pastille de session : en haut à droite, sous la ligne d'en-tête (menu + zone, qui occupe toute la largeur), seulement si le compte a les deux espaces. */}
-          <div className="mobile-only" style={{ position: 'absolute', top: 64, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
+          <div className="mobile-only" style={{ position: 'absolute', top: 172, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
 
-          {/* Barre de zone (maquette, .searchbar.pro) : soleil doré, état et rayon, « Zone » */}
-          <div className="searchbar map-search" role="button" aria-expanded={zoneOpen} onClick={() => setZoneOpen(o => !o)} style={{ background: '#fff', top: 66, padding: '11px 14px', minHeight: 44 }}>
+          {/* Ligne d'état : visible ou masqué, nombre de demandes et rayon. Le point de recherche et le rayon se règlent juste dessous. */}
+          <div className="searchbar map-search" style={{ background: '#fff', top: 66, padding: '11px 14px', minHeight: 44, cursor: 'default' }}>
             <Ic name="sun" size={20} style={{ color: '#F2A93B' }} />
-            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${available ? 'Visible' : 'Masqué'} · demandes à moins de ${radiusKm} km${available && zoneCenter ? ' de ' + (zoneCity || 'la ville') : ''}`}</span>
-            <span style={{ color: '#8A6520', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', paddingLeft: 8 }}>Zone</span>
+            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${available ? 'Visible' : 'Masqué'} · ${reqs.length} ${reqWord} à moins de ${radiusLabel(radiusKm * 1000)}`}</span>
           </div>
-
-          {zoneOpen && (
-            <div style={{ position: 'absolute', zIndex: 30, left: 12, right: 12, top: isDesk ? 118 : 64, background: '#fff', borderRadius: 16, padding: 14, boxShadow: '0 10px 30px rgba(18,54,68,.25)', border: '1px solid var(--line)' }}>
-              <div style={{ fontFamily: 'Quicksand,sans-serif', fontWeight: 700, fontSize: 15, color: 'var(--ink)', marginBottom: 4 }}>Demandes affichées</div>
-              <div style={{ fontSize: 15, color: 'var(--slate)', marginBottom: 10, lineHeight: 1.5 }}>Ce réglage décide quelles demandes vous voyez, pas où les clients vous voient.</div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
-                {radiusChoices(radiusKm).map(km => (
-                  <div key={km} onClick={() => chooseRadius(km)} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: 999, fontWeight: 700, fontSize: 15, cursor: 'pointer', background: radiusKm === km ? 'var(--ink)' : 'var(--paper)', color: radiusKm === km ? '#fff' : 'var(--ink)' }}>{km} km</div>
-                ))}
-              </div>
-              <div style={{ fontSize: 15, color: 'var(--slate)', marginBottom: 6 }}>Centre de la zone</div>
-              <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-                <div onClick={() => { setZoneCenter(null); setZoneCity(''); setRecenterTick(t => t + 1); setZoneOpen(false) }} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: 12, fontWeight: 700, fontSize: 13, cursor: 'pointer', background: zoneCenter ? 'var(--paper)' : 'var(--gold)', color: zoneCenter ? 'var(--ink)' : '#fff' }}>Autour de moi</div>
-              </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input value={zoneCity} onChange={e => setZoneCity(e.target.value)} placeholder="Ou une ville (ex. Cannes)" autoComplete="off" style={{ flex: 1, minHeight: 44, boxSizing: 'border-box', padding: '9px 12px', borderRadius: 12, border: '1.5px solid var(--line)', fontSize: 16 }} />
-                <div onClick={chooseCity} role="button" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '0 16px', borderRadius: 12, fontWeight: 700, fontSize: 13, cursor: 'pointer', background: 'var(--tealD)', color: '#fff' }}>OK</div>
-              </div>
-              {zoneErr && <p style={{ color: '#B3402F', fontSize: 12, marginTop: 6 }}>{zoneErr}</p>}
-            </div>
+          {view === 'demandes' && (
+            <MapScopeBar desk={isDesk} top={isDesk ? 118 : 64} radiusM={radiusKm * 1000} onRadius={chooseRadius}
+              point={posSource === 'gps' ? 'here' : posSource === 'profile' ? 'home' : null}
+              onHere={async () => { const r = await locate(); if (r.ok === true) { setZoneCenter(null); setRecenterTick(t => t + 1) } return r.ok === true }}
+              onHome={async () => { const c = await fetchProfileCenter('pro'); if (!c) return false; chooseLoc(c.point, c.label, 'profile'); setZoneCenter(null); setRecenterTick(t => t + 1); return true }} />
           )}
 
           {/* Puces de métiers sur la carte (maquette) : tous mes métiers, chacun, puis les autres. */}
-          {isDesk && tradeChips(false)}
+          {tradeChips(false)}
           {view === 'interventions' && isDesk && (
-            <div className="chips noscroll" style={{ top: 116 }}>
+            <div className="chips noscroll" style={{ top: 174 }}>
               <div className="chip" role="button" onClick={() => { setView('demandes'); setSelectedId(null) }}><Ic name="back" size={15} />Demandes autour de moi</div>
               <div className="chip on" role="button" aria-pressed="true">Mes interventions ({missions.length + done.length})</div>
             </div>

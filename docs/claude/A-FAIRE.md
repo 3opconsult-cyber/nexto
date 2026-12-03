@@ -69,6 +69,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11 Supprimer son annonce (bouton + confirmation, efface le texte et les photos, garde missions, factures, tarifs, pièces) | fait dans le code (30/11), non vérifié en production |
 | 29/11 Taux de TVA du pro (067, champ dans l'onboarding) | écrit par une autre session, 067 à coller |
 | 29/11 GPS à « Je pars » (A-TRANCHER u) | fait par une autre session (fdff85a), non vérifié en production |
+| 3/12/2026 : carte de proximité (demande de Romain, « less is more ») : rayon commun aux deux cartes, 2 km au départ, 5 km au plus, gardé sur l'appareil (`src/lib/proximity.ts`) ; plus d'élargissement automatique à 30 ou 60 km ; barre `MapScopeBar` en haut des deux cartes : « Ici » (un relevé de position) ou « Mon adresse » (adresse de référence) et curseur de rayon ; services affichés sur la carte, sur mobile aussi ; panneau « Zone » du pro retiré (le rayon de la carte ne modifie plus `service_radius_km` de l'annonce). Branche `carte-proximite-2026-12-03`, PR en brouillon ; `tsc` et `build` verts. Touche `DemoShell` (voir aussi Particulier, Design). Reste : limiter en base la visibilité du pro à son rayon (migration, Données SQL) ; cadrage des épingles sous la barre à mesurer | fait dans le code, non vérifié à l'écran |
 
 ## Admin
 | Point | Statut |

@@ -16,6 +16,9 @@ import { useFeedbackBubbleSlot, useIsDesktop, useElementHeight, useBannerH } fro
 import { useUnreadTotal } from '@/lib/unread'
 import { Ic, Stars, r1, svcIconKey, ICON } from './PingIcons'
 import LocationAsk, { MyPositionRow } from './LocationAsk'
+import MapScopeBar from './MapScopeBar'
+import { DEFAULT_RADIUS_M, readRadiusM, saveRadiusM } from '@/lib/proximity'
+import { fetchProfileCenter } from '@/lib/location'
 import SessionBadge from './SessionBadge'
 import { ReferenceAddressLine, useReferenceAddress } from './AddressReferenceSheet'
 import { usePingFeedback } from '@/lib/pingFeedback'
@@ -49,11 +52,6 @@ const HUES: Record<string, string> = {
 // repli src/lib/trades.ts) + « remise » hérité, absent du catalogue.
 const lab = (k: string) => TRADES[k] || (k === 'remise' ? 'Remise en état' : k)
 
-const RADII: { m: number | null; label: string; short: string }[] = [
-  { m: 100, label: '100 m', short: '100 m' }, { m: 500, label: '500 m', short: '500 m' }, { m: 1000, label: '1 km', short: '1 km' },
-  { m: 2000, label: '2 km', short: '2 km' }, { m: 5000, label: '5 km', short: '5 km' }, { m: null, label: 'Toute la zone (15 km)', short: '15 km' },
-]
-
 export default function DemoShell({ initialView = 'v_map' }: { initialView?: string }) {
   const router = useRouter()
   // Puces et filtres de la carte : services non masqués du catalogue (repli : tous ceux de trades.ts).
@@ -73,11 +71,10 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   }, [])
   const [allPros, setRawPros] = useState<ProviderNearby[]>([])
   // Rayon de recherche (Romain 28/11) : curseur 100 m -> 5 km, ou toute la zone chargée (15 km). Mémorisé sur l'appareil.
-  const [radiusIdx, setRadiusIdx] = useState(RADII.length - 1)
-  useEffect(() => { try { const s = localStorage.getItem('ping_radius_idx'); const v = s == null || s === '' ? NaN : Number(s); if (Number.isInteger(v) && v >= 0 && v < RADII.length) setRadiusIdx(v) } catch { } }, [])
-  const pickRadius = (i: number) => { setRadiusIdx(i); try { localStorage.setItem('ping_radius_idx', String(i)) } catch { } }
-  const radiusM = RADII[radiusIdx].m
-  const rawPros = useMemo(() => radiusM == null ? allPros : allPros.filter(p => (p.distance_m ?? 0) <= radiusM), [allPros, radiusM])
+  const [radiusM, setRadiusM] = useState(DEFAULT_RADIUS_M)
+  useEffect(() => { setRadiusM(readRadiusM()) }, [])
+  const pickRadius = (m: number) => { setRadiusM(m); saveRadiusM(m) }
+  const rawPros = useMemo(() => allPros.filter(p => (p.distance_m ?? 0) <= radiusM), [allPros, radiusM])
   const [acts, setActs] = useState<Record<string, string[]>>({})
   // CESU préfinancé accepté, pièces contrôlées (migration 039 ; vide tant qu'elle n'est pas appliquée).
   const [flags, setFlags] = useState<Record<string, ProviderFlags>>({})
@@ -496,7 +493,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 </div>
 
                 {/* Pastille de session : en haut à droite, sous la ligne d'en-tête (menu + état, qui occupe toute la largeur), seulement si le compte a les deux espaces. */}
-                <div className="mobile-only" style={{ position: 'absolute', top: 64, right: 12, zIndex: 25 }}><SessionBadge space="particulier" /></div>
+                <div className="mobile-only" style={{ position: 'absolute', top: 172, right: 12, zIndex: 25 }}><SessionBadge space="particulier" /></div>
 
                 <div className="mapscene" id="mapscene" style={{ isolation: 'isolate' }}>
                   <LiveMap userPos={userPos} youLabel={youLabel} pros={rawVisible} onSelect={onSelectPro} recenterTick={recenterTick} onMapClick={closePreview} selectedId={pvId} newIds={newIds} zones={zonesVisible} onSelectZone={onSelectZone} inset={mapInset} focusPts={focusPts} focusKey={focusKey} />
@@ -510,15 +507,6 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 </div>
                 {statusOpen && (
                   <div className="map-status-panel" style={{ position: 'absolute', zIndex: 31, top: isDesk ? 124 : (wide ? 84 : 62), left: isDesk ? 14 : 64, right: isDesk ? 14 : 12, maxWidth: isDesk ? 420 : undefined, background: '#fff', borderRadius: 14, boxShadow: '0 10px 24px rgba(20,50,60,.22)', padding: '10px 14px 6px' }}>
-                    <div onClick={e => e.stopPropagation()} style={{ padding: '4px 0 12px', marginBottom: 8, borderBottom: '1px solid var(--line, #E7EDEB)' }}>
-                      <label htmlFor="ping-radius" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: 'var(--ink)', fontWeight: 700 }}>
-                        <span>Rayon de recherche</span><span data-radius-value>{RADII[radiusIdx].label}</span>
-                      </label>
-                      <input id="ping-radius" type="range" min={0} max={RADII.length - 1} step={1} value={radiusIdx}
-                        onChange={e => pickRadius(Number(e.target.value))} aria-valuetext={RADII[radiusIdx].label}
-                        style={{ width: '100%', minHeight: 44, accentColor: '#0B8374' }} />
-                      <div aria-hidden style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#4E6470' }}>{RADII.map(r => <span key={r.label}>{r.short}</span>)}</div>
-                    </div>
                     {liveByTrade.length > 0
                       ? liveByTrade.map(x => <div key={x.k} style={{ display: 'flex', justifyContent: 'space-between', minHeight: 32, alignItems: 'center', fontSize: 14, color: 'var(--ink)' }}><span>{lab(x.k)}</span><b>{x.n} en ligne</b></div>)
                       : <p style={{ margin: '4px 0 8px', fontSize: 13.5, color: '#4E6470' }}>Personne en ligne maintenant.</p>}
@@ -529,8 +517,12 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                   </div>
                 )}
 
-                {/* Ordinateur : puces sous la barre. Mobile : les mêmes puces sont dans la feuille (et dans l'écran de filtre). */}
-                {isDesk && serviceChips({ top: 128 })}
+                {/* Point de recherche (« Ici » ou « Mon adresse ») et rayon, toujours visibles ; les services juste dessous. */}
+                <MapScopeBar desk={isDesk} top={isDesk ? 124 : 64} radiusM={radiusM} onRadius={pickRadius}
+                  point={posSource === 'gps' ? 'here' : posSource === 'profile' ? 'home' : null}
+                  onHere={async () => { const r = await locate(); if (r.ok === true) setRecenterTick(t => t + 1); return r.ok === true }}
+                  onHome={async () => { const c = await fetchProfileCenter('client'); if (!c) return false; chooseLoc(c.point, c.label, 'profile'); setRecenterTick(t => t + 1); return true }} />
+                {serviceChips({ top: isDesk ? 182 : 120 })}
 
                 {!ctrlHidden && (<>
                   <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => ping.run(async () => { await loadPros() })} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
@@ -554,7 +546,6 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                         onSaved={(l, pt) => { refAddr.setAddress(l); chooseLoc(pt, undefined, 'profile'); setRecenterTick(t => t + 1) }} /></div>
                       <MyPositionRow initialAccuracyM={posSource === 'gps' ? posAccuracy : null} onLocate={async () => { const r = await locate(); if (r.ok === true) setRecenterTick(t => t + 1); return r }} />
                     </>)}
-                    {!isDesk && serviceChips({ inSheet: true })}
                     {listBody}
                     <SheetFeedbackRow />
                   </MapSheet>
