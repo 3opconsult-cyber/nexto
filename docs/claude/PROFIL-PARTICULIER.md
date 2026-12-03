@@ -22,5 +22,12 @@ Renvoi : `REGLES-METIER.md` (Prix et facturation) ; factures reçues : `RUBRIQUE
 | table, RLS, SQL | Données SQL |
 | texte public, vidéo | Prospection et communication |
 
+## État au 3/12/2026 (soir)
+- En ligne (vu sur capture de la production, mobile 390 px) : barre « Ici / Mon adresse » + curseur de rayon de 50 m à 20 km (2 km au départ, `src/lib/proximity.ts`, commun avec la carte du prestataire) ; services en pastilles sur la carte (un ou plusieurs) ; la carte cadre le cercle du rayon à chaque changement ; zones « en intervention ici » limitées au rayon ; bouton « Revenir à la carte » dans la liste ; plus d'élargissement automatique.
+- Commande (`/mission/new`) : un seul prix « tout compris », plus de détail des frais, conditions générales en lien.
+- Tests rejoués en production le soir : `parcours-rapide.mjs` (35 OK), `reservation-etapes.mjs` (OK). `non-regression.sh` complet : à rejouer de jour.
+- Fin de mission (note, 5 photos, heures en plus, geste commercial) : base prête (migration appliquée, fichier à renommer 069), écrans sur la branche `claude/a-faire-a-classer-fin-mission` (demande n°28), PAS en ligne. Scénario Martine Test / Romain Test : pas joué.
+- Demandes n°29 (audit) et n°30 (carte de proximité) : contenu de la n°30 repris et mis en ligne ; les deux peuvent être fermées.
+
 ## À faire et notes
 Voir `A-FAIRE.md`, section Particulier.

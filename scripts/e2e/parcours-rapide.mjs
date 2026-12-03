@@ -91,7 +91,7 @@ try {
     check('3 tuiles de service', tiles.map(t => t.trim()), tiles.length === 3 && ['Ménage', 'Repassage', 'Nettoyage'].every(t => tiles.some(x => x.includes(t))))
     check('cibles du dialogue >= 44 px (étape 1)', await smallTargets(page), (await smallTargets(page)).length === 0)
     // b. appui sur une tuile
-    await tap(page.getByRole('button', { name: /^Ménage$/ }), 'tuile Ménage')
+    await tap(page.locator('[data-find-sheet]').getByRole('button', { name: /^Ménage$/ }), 'tuile Ménage')
     await page.getByRole('heading', { name: /^Quand/ }).waitFor({ timeout: 8000 })
     await sleep(400); await shot(page, '03-b-quand')
     check('« Dès que possible » présélectionné', await page.getByRole('radio', { name: /Dès que possible/ }).getAttribute('aria-checked'), (await page.getByRole('radio', { name: /Dès que possible/ }).getAttribute('aria-checked')) === 'true')
@@ -131,7 +131,7 @@ try {
     await page.locator('[data-find-open]').tap()
     await page.getByRole('heading', { name: /De quoi avez-vous besoin/ }).waitFor({ timeout: 8000 })
     await page.getByRole('switch', { name: 'Plusieurs services' }).tap()
-    await page.getByRole('button', { name: /^Ménage$/ }).tap(); await page.getByRole('button', { name: /^Repassage$/ }).tap()
+    await page.locator('[data-find-sheet]').getByRole('button', { name: /^Ménage$/ }).tap(); await page.locator('[data-find-sheet]').getByRole('button', { name: /^Repassage$/ }).tap()
     await sleep(300); await shot(page, '06-multi-choix')
     const cont = page.getByRole('button', { name: 'Continuer' })
     check('multi-choix : « Continuer » actif après 2 services', await cont.isEnabled(), await cont.isEnabled())

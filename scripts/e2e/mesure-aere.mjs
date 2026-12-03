@@ -144,7 +144,7 @@ async function findSheetSteps(browser) {
   await page.locator('[data-find-open]').tap()
   await page.getByRole('heading', { name: /De quoi avez-vous besoin/ }).waitFor({ timeout: 10000 })
   await grab('findsheet-besoin')
-  await page.getByRole('button', { name: /^Ménage$/ }).tap()
+  await page.locator('[data-find-sheet]').getByRole('button', { name: /^Ménage$/ }).tap()
   await page.getByRole('heading', { name: /^Quand/ }).waitFor({ timeout: 10000 })
   await grab('findsheet-moment')
   await page.getByRole('button', { name: 'Voir les prestataires' }).tap()
