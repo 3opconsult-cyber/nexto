@@ -331,9 +331,14 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   // position : sans cela, la carte reste au zoom de quartier et affiche un fond vide quand les prestataires sont à
   // quelques kilomètres (capture iPhone du 23/11 : « 10 en ligne » mais aucune épingle à l'écran). Ensuite l'utilisateur
   // garde la main : la clé ne change que si la position change de plus d'un kilomètre ou si la liste passe de vide à pleine.
-  const nearest3 = [...rawPros].filter(p => p.lat != null && p.lng != null).sort((a, b) => a.distance_m - b.distance_m).slice(0, 3)
-  const focusPts = nearest3.length ? [{ lat: userPos.lat, lng: userPos.lng }, ...nearest3.map(p => ({ lat: p.lat, lng: p.lng }))] : undefined
-  const focusKey = nearest3.length ? `${wide ? 'w' : 'n'}|${userPos.lat.toFixed(2)}|${userPos.lng.toFixed(2)}` : undefined
+  // 3/12/2026 : la carte cadre le cercle du rayon choisi (4 points cardinaux autour de la position), à l'ouverture et à
+  // chaque changement du curseur : élargir le rayon fait apparaître tous les prestataires de la zone, sans geste de plus.
+  const dLat = radiusM / 111320, dLng = radiusM / (111320 * Math.max(0.2, Math.cos(userPos.lat * Math.PI / 180)))
+  const focusPts = [
+    { lat: userPos.lat + dLat, lng: userPos.lng }, { lat: userPos.lat - dLat, lng: userPos.lng },
+    { lat: userPos.lat, lng: userPos.lng + dLng }, { lat: userPos.lat, lng: userPos.lng - dLng },
+  ]
+  const focusKey = loaded ? `${radiusM}|${userPos.lat.toFixed(2)}|${userPos.lng.toFixed(2)}` : undefined
   // « Réserver » depuis la feuille : la réservation existante, préremplie (service, moment, description si plusieurs services).
   function reserveFromFind(p: ProviderNearby, o: { trades: string[]; labels: string[]; when: string }) {
     const q = new URLSearchParams({ pro: p.id })
