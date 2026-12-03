@@ -9,7 +9,7 @@
   "checks": [
     {
       "k": "ligne d’état de la carte",
-      "v": "5 en ligne près de vous",
+      "v": "1 en ligne près de vous",
       "ok": true
     },
     {
@@ -53,7 +53,7 @@
     },
     {
       "k": "une carte « meilleur choix » + un gros bouton Réserver",
-      "v": "Le meilleur choix pour vous Ménage · dès que possible A Audit Pro ☆☆☆☆☆ ★★★★★ 5 (75) · à 40 m Nouveau · pièces en cours de contrôle 100 € Réserver · 100 € Voir ",
+      "v": "Le meilleur choix pour vous Ménage · dès que possible L Laura Fontaine ☆☆☆☆☆ ★★★★★ 4,4 (22) · à 40 m Nouveau · pièces en cours de contrôle 25 € Réserver · 25 € ",
       "ok": true
     },
     {
@@ -68,12 +68,12 @@
     },
     {
       "k": "URL de réservation préremplie (pro, métier, moment)",
-      "v": "/mission/new?pro=b9f8cd9a-16de-4a36-afd8-10a2135ab970&trade=menage&when=2026-11-30T12%3A30",
+      "v": "/mission/new?pro=05625fcc-9a47-46af-800d-51e6a50e8606&trade=menage&when=2026-12-04T08%3A00",
       "ok": true
     },
     {
       "k": "écran de confirmation atteint, bouton de confirmation visible",
-      "v": "Confirmer la réservation · 108,00 € Carte 9+ Mess",
+      "v": "Confirmer la réservation · 27,00 € Carte 9+ Messa",
       "ok": true
     },
     {
@@ -83,7 +83,7 @@
     },
     {
       "k": "service prérempli (Ménage)",
-      "v": "Ménage · 100 € 2",
+      "v": "Ménage · 25 € 2",
       "ok": true
     },
     {
@@ -122,23 +122,18 @@
       "ok": true
     },
     {
-      "k": "message « aucun à moins de 15 km »",
-      "v": "Aucun prestataire à moins de 15 km : les plus proches sont à 21 km",
-      "ok": true
-    },
-    {
-      "k": "la carte montre les prestataires les plus proches (épingles dans le cadre)",
-      "v": 4,
+      "k": "message « aucun à moins de <rayon> »",
+      "v": "Aucun prestataire à moins de 2 km : élargissez le rayon",
       "ok": true
     },
     {
       "k": "point de départ lu",
       "v": {
         "dot": {
-          "x": 142,
-          "y": 155
+          "x": 195,
+          "y": 368
         },
-        "pins": 3
+        "pins": 1
       },
       "ok": true
     },
@@ -153,8 +148,8 @@
     {
       "k": "pincement : zoom autour du point touché (rapport > 1,5, direction conservée)",
       "v": {
-        "rapport": 2.01,
-        "ecartAngleDeg": 4
+        "rapport": 2.17,
+        "ecartAngleDeg": 3.8
       },
       "ok": true
     },
@@ -190,19 +185,19 @@
     {
       "k": "épingles en ligne : anneau animé présent ; hors ligne : « Plus tard » sans anneau",
       "v": {
-        "enLigneAnimees": 5,
+        "enLigneAnimees": 1,
         "plusTard": 1
       },
       "ok": true
     },
     {
       "k": "ligne d’état ne compte que les prestataires en ligne",
-      "v": "5 en ligne près de vous",
+      "v": "1 en ligne près de vous",
       "ok": true
     },
     {
       "k": "au toucher de la ligne : détail par métier",
-      "v": "Rayon de recherche Toute la zone (15 km) 100 m 500 m 1 km 2 km 5 km 15 km Ménage 5 en ligne Filtrer par service",
+      "v": "Ménage 1 en ligne Filtrer par service",
       "ok": true
     },
     {
