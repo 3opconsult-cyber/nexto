@@ -11,7 +11,7 @@ import { geoPermission, readPositionOnce, readSavedLocation, type Point } from '
 
 type Sb = ReturnType<typeof createClient>
 
-/** Rayon des demandes affichées (km) : le rayon de proximité réglé sur l'appareil (2 km au départ, 5 km au plus),
+/** Rayon des demandes affichées (km) : le rayon de proximité réglé sur l'appareil (2 km au départ, 20 km au plus),
  *  le même que sur la carte du particulier. Le rayon de l'annonce (`service_radius_km`) n'entre plus ici. */
 export function proRadiusKm(_serviceRadiusKm?: number | null) {
   return readRadiusM() / 1000

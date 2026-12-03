@@ -81,7 +81,7 @@ export const readMapCache = (uid: string | null) => readScreenCache<MapCache>(MA
 
 /** Prestataires autour d'un point, avec leurs activités et pièces ; mis en cache si `uid` est donné. */
 export const MAP_RADIUS_M = MAX_RADIUS_M
-/** Plus d'élargissement automatique (3/12/2026) : PING cherche à proximité, le curseur seul élargit, jusqu'à 5 km. */
+/** Plus d'élargissement automatique (3/12/2026) : PING cherche à proximité, le curseur seul élargit, de 50 m à 20 km. */
 export const MAP_WIDER_RADII_M: number[] = []
 export async function loadMapPros(center: Point, uid: string | null, radiusM = MAP_RADIUS_M): Promise<MapCache> {
   const list = await fetchProvidersNearby(center.lat, center.lng, radiusM)

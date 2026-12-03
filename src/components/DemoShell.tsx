@@ -17,7 +17,7 @@ import { useUnreadTotal } from '@/lib/unread'
 import { Ic, Stars, r1, svcIconKey, ICON } from './PingIcons'
 import LocationAsk, { MyPositionRow } from './LocationAsk'
 import MapScopeBar from './MapScopeBar'
-import { DEFAULT_RADIUS_M, readRadiusM, saveRadiusM } from '@/lib/proximity'
+import { DEFAULT_RADIUS_M, radiusLabel, readRadiusM, saveRadiusM } from '@/lib/proximity'
 import { fetchProfileCenter } from '@/lib/location'
 import SessionBadge from './SessionBadge'
 import { ReferenceAddressLine, useReferenceAddress } from './AddressReferenceSheet'
@@ -70,7 +70,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     try { const s = new URLSearchParams(window.location.search).get('service'); if (s && /^[a-z0-9_-]{2,40}$/i.test(s)) setSel([s]) } catch { }
   }, [])
   const [allPros, setRawPros] = useState<ProviderNearby[]>([])
-  // Rayon de recherche (Romain 28/11) : curseur 100 m -> 5 km, ou toute la zone chargée (15 km). Mémorisé sur l'appareil.
+  // Rayon de recherche : curseur de 50 m à 20 km (src/lib/proximity.ts), mémorisé sur l'appareil. La base est lue une fois à 20 km.
   const [radiusM, setRadiusM] = useState(DEFAULT_RADIUS_M)
   useEffect(() => { setRadiusM(readRadiusM()) }, [])
   const pickRadius = (m: number) => { setRadiusM(m); saveRadiusM(m) }
@@ -143,7 +143,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     if (isFallbackPos(userPos) && boot.center && !isFallbackPos(boot.center)) return
     const seq = ++loadSeq.current
     const here = { lat: userPos.lat, lng: userPos.lng }
-    fetchLiveZones(userPos.lat, userPos.lng).then(z => { if (seq === loadSeq.current) setZones(z) }).catch(() => { })
+    fetchLiveZones(userPos.lat, userPos.lng, MAP_RADIUS_M).then(z => { if (seq === loadSeq.current) setZones(z) }).catch(() => { })
     return loadMapPros(here, boot.uid).then(async (d: MapCache) => {
       if (seq !== loadSeq.current) return
       if (d.list.length === 0) {
@@ -242,7 +242,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   }, [rawPros, actsOf])
   const selTxt = sel.map(lab).join(' + ')
   // Zones visibles : mêmes filtres de service que les épingles (le métier principal du prestataire).
-  const zonesVisible = useMemo(() => zones.filter(z => sel.length === 0 || (z.trade != null && sel.includes(z.trade)) || hitsOf({ id: z.provider_id, trade: z.trade || '' }) > 0), [zones, sel, hitsOf])
+  const zonesVisible = useMemo(() => zones.filter(z => (z.distance_m ?? 0) <= radiusM).filter(z => sel.length === 0 || (z.trade != null && sel.includes(z.trade)) || hitsOf({ id: z.provider_id, trade: z.trade || '' }) > 0), [zones, sel, hitsOf, radiusM])
   // Toucher un repère d'intervention : l'aperçu du prestataire s'il est dans la liste, sinon sa fiche.
   function onSelectZone(id: string) {
     if (pros.some(q => q.id === id)) { setContactErr(''); setPvId(id) } else router.push(`/pro/${id}`)
@@ -324,7 +324,8 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     : !loaded ? 'Recherche des prestataires…'
       : liveCount > 0 ? `${liveCount} en ligne près de vous`
         : laterCount > 0 ? `Personne en ligne maintenant · ${laterCount} disponible${laterCount > 1 ? 's' : ''} plus tard`
-          : 'Aucun prestataire pour ce choix'
+          : rawPros.length === 0 ? `Aucun prestataire à moins de ${radiusLabel(radiusM)}${radiusM < MAP_RADIUS_M ? ' : élargissez le rayon' : ''}`
+            : 'Aucun prestataire pour ce choix'
   const liveByTrade = tradeKeys.map(k => ({ k, n: rawPros.filter(p => p.is_active && actsOf(p).includes(k)).length })).filter(x => x.n > 0)
   // Les 3 prestataires les plus proches sont TOUJOURS cadrés une fois à l'ouverture (dès que la liste arrive), avec la
   // position : sans cela, la carte reste au zoom de quartier et affiche un fond vide quand les prestataires sont à
@@ -542,6 +543,10 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                   <MapSheet snap={sheet} onSnap={setSheet} title={sheetTitle}
                     footer={<button type="button" onClick={() => router.push('/client/demandes/new')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1.5px solid #DCE5E3', borderRadius: 999, background: '#fff', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14.5, cursor: 'pointer' }}><Ic name="plus" size={16} />Déposer une demande</button>}>
                     {sheet !== 'peek' && (<>
+                      <button type="button" data-back-to-map onClick={() => setSheet('peek')}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, margin: '0 0 20px', border: '1.5px solid #0B8374', borderRadius: 14, background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+                        <Ic name="map" size={18} />Revenir à la carte
+                      </button>
                       <div style={{ margin: '0 0 20px' }}><ReferenceAddressLine kind="client" address={refAddr.address} uid={refAddr.uid} loaded={refAddr.loaded}
                         onSaved={(l, pt) => { refAddr.setAddress(l); chooseLoc(pt, undefined, 'profile'); setRecenterTick(t => t + 1) }} /></div>
                       <MyPositionRow initialAccuracyM={posSource === 'gps' ? posAccuracy : null} onLocate={async () => { const r = await locate(); if (r.ok === true) setRecenterTick(t => t + 1); return r }} />

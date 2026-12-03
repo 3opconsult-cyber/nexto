@@ -637,7 +637,7 @@ function MissionForm() {
             <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, color: '#123644' }}>Prix figé</span>
             <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 24, color: '#123644' }} data-testid="prix-un">{EUR(totalTtc)}</span>
           </div>
-          <div style={{ fontSize: 15, lineHeight: 1.55, color: '#4E6470', marginTop: 8 }}>{totalTtc > 0 ? `${EUR(subtotalCents)} + frais de service PING ${EUR(buyerFee)}, facturés à part. ` : ''}Plus de renégociation après la confirmation.</div>
+          <div style={{ fontSize: 15, lineHeight: 1.55, color: '#4E6470', marginTop: 8 }}>Tout compris. Plus de renégociation après la confirmation.</div>
           {weekly && totalTtc > 0 && planOk > 0 && (
             <div data-testid="rep-total" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #D5E5E1', fontSize: 16, fontWeight: 700, color: '#123644' }}>
               {planOk} réservations de {EUR(totalTtc)} = total {EUR(totalTtc * planOk)}
@@ -650,7 +650,7 @@ function MissionForm() {
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #D5E5E1', fontSize: 15, color: '#123644', lineHeight: 1.6 }}>
             {paymentsOn
               ? 'Paiement sécurisé par carte à l’étape suivante.'
-              : <><b>Rien n&apos;est débité à la réservation.</b> Vous réglez après l&apos;intervention, sur facture, par virement : la prestation directement à {pro?.company_name || 'votre prestataire'}, vos frais de service à PING.{(hasOvertime || mode === 'horaire') ? ' Montant recalculé sur la durée réelle, relevée par les codes d’arrivée et de fin.' : ''}</>}
+              : <><b>Rien n&apos;est débité à la réservation.</b> Vous réglez après l&apos;intervention, sur facture.{(hasOvertime || mode === 'horaire') ? ' Montant recalculé sur la durée réelle.' : ''}</>}
           </div>
           {AVANCE_IMMEDIATE_ACTIVE && pro?.sap_number && isEligible(pro?.trade) && (
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #D5E5E1', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -663,8 +663,8 @@ function MissionForm() {
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '4px 0', marginBottom: 24 }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2.2" style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true"><path d="M12 2l8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
           <span style={{ fontSize: 15, color: '#123644', lineHeight: 1.6 }}>
-            {needsAccept && <><b>Le prestataire accepte votre réservation sous 24 h</b> (au plus tard 2 h avant le rendez-vous), sinon la réservation est annulée sans frais. </>}
-            Annulation gratuite tant que le prestataire n'est pas en route — des frais s'appliquent au-delà. Pas satisfait ? Vous pouvez ouvrir une réclamation après la prestation.
+            {needsAccept && <>Le prestataire confirme sous 24 h. </>}
+            Annulation gratuite tant que le prestataire n&apos;est pas en route. <a href="/cgu" target="_blank" rel="noopener" style={{ color: '#097A6C', fontWeight: 700 }}>Conditions générales</a>
           </span>
         </div>
 

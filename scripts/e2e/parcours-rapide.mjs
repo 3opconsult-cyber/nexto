@@ -147,9 +147,8 @@ try {
     const c = await ctx(browser, SAINT_RAPHAEL); const page = await c.newPage()
     await login(page); await openMap(page); await sleep(2500)
     const st = (await statusText(page)).replace(/\s+/g, ' ').trim()
-    check('message « aucun à moins de 15 km »', st, /Aucun prestataire à moins de 15 km : les plus proches sont à \d+ km/.test(st))
-    const vis = await page.evaluate(() => [...document.querySelectorAll('.ping-pin .pin-hit')].filter(e => { const r = e.getBoundingClientRect(); return r.x > 0 && r.x < innerWidth && r.y > 60 && r.y < innerHeight - 150 }).length)
-    check('la carte montre les prestataires les plus proches (épingles dans le cadre)', vis, vis >= 1)
+    // 3/12/2026 (Romain) : plus d'élargissement automatique ; la carte dit le rayon et invite à l'élargir au curseur.
+    check('message « aucun à moins de <rayon> »', st, /Aucun prestataire à moins de \d+(,\d+)? (m|km)/.test(st))
     await shot(page, '08-personne-dans-le-rayon')
     await c.close()
   }
