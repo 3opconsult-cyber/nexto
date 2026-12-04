@@ -82,8 +82,10 @@ try {
     res.mesures.carteClient = await mesure(page)
     if (apres) {
       const b = page.locator('[data-session-badge]')
+      // 4/12 (Design) : depuis la barre « Ici / Mon adresse » (3/12), la pastille est posée sous les barres du haut (y = 172) ;
+      // le test accepte le haut de l'écran (< 220 px), toujours à droite (règle d'or 3).
       check('carte client : pastille « Particulier » en haut à droite', { n: await b.count(), txt: await b.first().innerText().catch(() => ''), box: await b.first().boundingBox().catch(() => null) },
-        (await b.count()) === 1 && /Particulier/.test(await b.first().innerText()) && (await b.first().boundingBox()).y < 80 && (await b.first().boundingBox()).x + (await b.first().boundingBox()).width > 340)
+        (await b.count()) === 1 && /Particulier/.test(await b.first().innerText()) && (await b.first().boundingBox()).y < 220 && (await b.first().boundingBox()).x + (await b.first().boundingBox()).width > 340)
       // appui : explication puis menu ; le mode ne change pas
       await b.first().tap(); await page.waitForTimeout(500); await shot(page, 'pastille-explication-client')
       const modalTxt = await page.locator('[role=dialog][aria-label^="Vous êtes dans"]').innerText().catch(() => '')
@@ -165,7 +167,7 @@ try {
     if (apres) {
       const b = page.locator('[data-session-badge]')
       const bb = await b.first().boundingBox().catch(() => null)
-      check('carte prestataire : pastille « Prestataire » en haut à droite', { txt: await b.first().innerText().catch(() => ''), bb }, (await b.count()) === 1 && /Prestataire/.test(await b.first().innerText()) && bb.y < 80 && bb.x + bb.width > 340)
+      check('carte prestataire : pastille « Prestataire » en haut à droite', { txt: await b.first().innerText().catch(() => ''), bb }, (await b.count()) === 1 && /Prestataire/.test(await b.first().innerText()) && bb.y < 220 && bb.x + bb.width > 340)
       const sw = page.locator('[data-visibility-switch]')
       check('carte prestataire : interrupteur « Visible » + texte d’état', await sw.innerText().catch(() => ''), /Visible/.test(await sw.innerText()) && /Les clients vous voient/.test(await sw.innerText()))
       const sb2 = await sw.boundingBox(); check('interrupteur >= 44 px de haut, texte >= 15 px', { h: sb2 && sb2.height, font: await minFontOf(page, '[data-visibility-switch]') }, sb2.height >= 44 && (await minFontOf(page, '[data-visibility-switch]')) >= 15)

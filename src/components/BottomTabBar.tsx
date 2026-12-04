@@ -158,7 +158,7 @@ export default function BottomTabBar() {
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></svg>
                 {today.urgent && <span aria-label="Action attendue" style={{ position: 'absolute', top: -2, right: -2, width: 13, height: 13, borderRadius: '50%', background: '#B3402F', border: '2px solid #fff' }} />}
               </span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>Mission</span>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>Mission</span>
             </button>
           ) : null
           // Pro : bouton vert central toujours présent, vert PING (pas l'or du mode), 52 px.
@@ -169,7 +169,7 @@ export default function BottomTabBar() {
                 <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><rect x="8" y="8" width="3.2" height="3.2" rx=".6" /><rect x="12.8" y="8" width="3.2" height="3.2" rx=".6" /><rect x="8" y="12.8" width="3.2" height="3.2" rx=".6" /><path d="M13 13h3v3" /></svg>
                 {today?.urgent && <span aria-label="Action attendue" style={{ position: 'absolute', top: -2, right: -2, width: 14, height: 14, borderRadius: '50%', background: '#B3402F', border: '2px solid #fff' }} />}
               </span>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#0B8374' }}>{proCentre.label}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: '#0B8374' }}>{proCentre.label}</span>
             </button>
           ) : null
           const on = pathname === t.path || pathname.startsWith(t.path + '/')
@@ -180,7 +180,7 @@ export default function BottomTabBar() {
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{ICONS[t.icon]}</svg>
                 {(t.icon === 'msg' || (isPro && t.icon === 'ag')) && <UnreadBadge n={unread} absolute />}
               </span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{t.label}</span>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>{t.label}</span>
             </button>
           )]
         })}
