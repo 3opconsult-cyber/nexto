@@ -261,8 +261,8 @@ export default function MonAnnoncePage() {
           <button className="ping-btn ghost" style={{ flex: 1, minWidth: 160 }} disabled={publishing} onClick={() => setOnline(false)}>
             {publishing ? 'Un instant…' : 'Mettre en pause'}
           </button>
-        ) : (
-          <button className="ping-btn" style={{ flex: 1, minWidth: 200, opacity: suspended ? .55 : 1 }} disabled={publishing} onClick={() => setOnline(true)}>
+        ) : suspended ? null : (
+          <button className="ping-btn" style={{ flex: 1, minWidth: 200 }} disabled={publishing} onClick={() => setOnline(true)}>
             {publishing ? 'Mise en ligne…' : 'Mettre mon annonce en ligne'}
           </button>
         )}
