@@ -46,3 +46,26 @@ Peut disparaître, fusionner ou passer derrière un appui :
 
 ## 5. À trancher par Romain (avant tout code)
 Rayon par défaut et rayon maximum, mêmes valeurs côté client et côté prestataire. Aujourd'hui : client 15 km (puis 30 et 60), prestataire 25 km par défaut et 50 au plus. Note du 28/11 dans `A-FAIRE.md` : « 50 m, 2, 3, 5, 10 km ».
+
+## 6. Suite du 4/12/2026 : nouvelle mesure, audit du prestataire, code (accord de Romain : « vas-y, code » ; rayon « de 5 mètres à 5 km »)
+Entre-temps `main` avait déjà reçu (3/12 au soir, autre session) : rayon commun réglé sur l'appareil (`src/lib/proximity.ts`), barre « Ici / Mon adresse + curseur » (`MapScopeBar`), cadrage sur le cercle du rayon, plus d'élargissement automatique. Les propositions 1 à 3 étaient donc faites, avec un maximum de 20 km.
+
+Mesure du 4/12 à 11 h 40 (production, mobile 390 x 844, comptes audit, lecture seule), captures `audit-carte-2026-12-03/avant-4-12/` :
+| Écran | Constat mesuré |
+|---|---|
+| Client, ouverture | rayon 2 km, 1 épingle, carte au niveau du quartier ; mais 13 boutons sur la carte (5 la veille) ; la base était lue à 20 km (13 prestataires dont 12 à plus de 12 km) |
+| Client, feuille à mi-hauteur | toujours aucun prestataire visible : « Revenir à la carte », adresse, « Utiliser ma position » passent avant la liste |
+| Prestataire, ouverture | 11 boutons ; ligne d'état coupée (« Masqué · 1 demande à moins de 2… ») ; « Masqué » écrit 4 fois (ligne d'état, interrupteur 2 fois, titre de la feuille) |
+| Prestataire, feuille à mi-hauteur | « Utiliser ma position » et sa phrase avant la demande ; la demande n'apparaît qu'en bas |
+| Les deux | la même lecture part 2 fois (client) ou 3 fois (prestataire) à l'ouverture : non corrigé, voir A-FAIRE |
+
+Codé le 4/12 :
+1. Rayon commun de 5 m à 5 km (crans 5, 50, 100, 250, 500 m, 1, 2, 5 km ; 2 km au départ) : `src/lib/proximity.ts`. La base n'est plus lue au-delà de 5 km. Un réglage enregistré au-dessus de 5 km revient à 2 km.
+2. Client : la liste d'abord dans la feuille ; adresse et position après la liste (la phrase « Un seul relevé, jamais suivie ni partagée » reste à côté du bouton) ; « Revenir à la carte » seulement quand la feuille cache la carte : `DemoShell.tsx`.
+3. Client : filtre « ≤ 1 km » retiré de la Recherche (doublon du rayon).
+4. Prestataire : la ligne d'état dit « 1 demande à moins de 2 km » (plus de coupure) ; « Visible / Masqué » est dit une seule fois, par l'interrupteur ; titre de feuille « N demandes autour de vous » : `src/app/pro/carte/page.tsx`.
+5. Prestataire : les demandes d'abord dans la feuille, « Utiliser ma position » après (phrase conservée).
+
+Non fait, à trancher :
+- Le cran « 5 m » : les prestataires sont affichés à environ 50 m près et les demandes à environ 500 m près (flou voulu) ; en dessous de 50 m la carte sera presque toujours vide.
+- La proposition SQL n°5 (rayon du prestataire dans `providers_nearby_public`) n'a plus d'objet : le rayon est maintenant celui de l'appareil. Reste l'annonce du prestataire, qui propose encore 5 à 50 km (`src/lib/listing.ts:35`) : à aligner ou à retirer.

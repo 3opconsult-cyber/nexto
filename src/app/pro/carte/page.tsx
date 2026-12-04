@@ -366,9 +366,6 @@ export default function ProCartePage() {
       ) : showAll ? (
         <p style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--slate)', margin: '0 0 16px' }}>{available ? 'Les clients vous voient sur la carte.' : 'Les clients ne vous voient plus sur la carte.'}</p>
       ) : null}
-      {(isDesk || sheet !== 'peek') && (
-        <MyPositionRow initialAccuracyM={posSource === 'gps' ? posAccuracy : null} onLocate={async () => { const r = await locate(); if (r.ok === true) setRecenterTick(t => t + 1); return r }} />
-      )}
       {isDesk && vis.msg && <p role="alert" style={{ margin: '0 0 16px', fontSize: 15, lineHeight: 1.45, color: '#8E2F1D' }}>{vis.msg}</p>}
       {showAll && <LiveZoneCard compact />}
       <p style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--ink)', margin: '0 0 16px' }}>
@@ -406,6 +403,13 @@ export default function ProCartePage() {
           style={{ width: '100%', minHeight: 52, margin: '12px 0 0', borderRadius: 14, border: 'none', background: '#E8F6F3', color: '#0B8374', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' }}>
           {reqs.length > 3 ? `Voir les ${reqs.length - 3} autres` : 'Voir plus : zone, métiers, interventions'}
         </button>
+      )}
+
+      {/* Position : après les demandes (audit du 4/12 : la liste d'abord). La phrase sur le relevé unique reste à côté du bouton. */}
+      {(isDesk || sheet !== 'peek') && (
+        <div style={{ marginTop: 24 }}>
+          <MyPositionRow initialAccuracyM={posSource === 'gps' ? posAccuracy : null} onLocate={async () => { const r = await locate(); if (r.ok === true) setRecenterTick(t => t + 1); return r }} />
+        </div>
       )}
 
       {showAll && <div style={{ marginTop: 16 }}>
@@ -522,7 +526,7 @@ export default function ProCartePage() {
     ? `${missions.length} intervention${missions.length > 1 ? 's' : ''} à venir`
     : selected ? (selected.title || TRADES[selected.category] || 'Demande')
       : !loaded ? 'Demandes autour de vous'
-      : available ? `${reqs.length} ${reqWord} autour de vous` : `Masqué · ${reqs.length} ${reqWord}`
+      : `${reqs.length} ${reqWord} autour de vous`
 
   return (
     <div className="procarte-screen">
@@ -552,10 +556,10 @@ export default function ProCartePage() {
           {/* Pastille de session : en haut à droite, sous la ligne d'en-tête (menu + zone, qui occupe toute la largeur), seulement si le compte a les deux espaces. */}
           <div className="mobile-only" style={{ position: 'absolute', top: 172, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
 
-          {/* Ligne d'état : visible ou masqué, nombre de demandes et rayon. Le point de recherche et le rayon se règlent juste dessous. */}
+          {/* Ligne d'état : nombre de demandes et rayon (visible ou masqué : dit une seule fois, par l'interrupteur). Le point de recherche et le rayon se règlent juste dessous. */}
           <div className="searchbar map-search" style={{ background: '#fff', top: 66, padding: '11px 14px', minHeight: 44, cursor: 'default' }}>
             <Ic name="sun" size={20} style={{ color: '#F2A93B' }} />
-            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${available ? 'Visible' : 'Masqué'} · ${reqs.length} ${reqWord} à moins de ${radiusLabel(radiusKm * 1000)}`}</span>
+            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${reqs.length} ${reqWord} à moins de ${radiusLabel(radiusKm * 1000)}`}</span>
           </div>
           {view === 'demandes' && (
             <MapScopeBar desk={isDesk} top={isDesk ? 118 : 64} radiusM={radiusKm * 1000} onRadius={chooseRadius}

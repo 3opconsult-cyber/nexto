@@ -70,7 +70,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     try { const s = new URLSearchParams(window.location.search).get('service'); if (s && /^[a-z0-9_-]{2,40}$/i.test(s)) setSel([s]) } catch { }
   }, [])
   const [allPros, setRawPros] = useState<ProviderNearby[]>([])
-  // Rayon de recherche : curseur de 50 m à 20 km (src/lib/proximity.ts), mémorisé sur l'appareil. La base est lue une fois à 20 km.
+  // Rayon de recherche : curseur de 5 m à 5 km (src/lib/proximity.ts), mémorisé sur l'appareil. La base est lue une fois à 5 km.
   const [radiusM, setRadiusM] = useState(DEFAULT_RADIUS_M)
   useEffect(() => { setRadiusM(readRadiusM()) }, [])
   const pickRadius = (m: number) => { setRadiusM(m); saveRadiusM(m) }
@@ -272,7 +272,6 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     .filter(p => !flt.has('Disponible') || p.active)
     .filter(p => !flt.has('Pièce d’identité fournie') || p.identity)
     .filter(p => !flt.has('Assurance RC renseignée') || p.rcpro)
-    .filter(p => !flt.has('≤ 1 km') || p.dist <= 1000)
     .filter(p => !flt.has('4★ et +') || p.rate >= 4)
     .sort((a, b) =>
       sortMode === 'rated' ? b.rate - a.rate
@@ -547,16 +546,20 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 {!pvShow && (
                   <MapSheet snap={sheet} onSnap={setSheet} title={sheetTitle}
                     footer={<button type="button" onClick={() => router.push('/client/demandes/new')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, border: '1.5px solid #DCE5E3', borderRadius: 999, background: '#fff', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14.5, cursor: 'pointer' }}><Ic name="plus" size={16} />Déposer une demande</button>}>
-                    {sheet !== 'peek' && (<>
+                    {/* Feuille pleine : la carte est cachée, un bouton y ramène. À mi-hauteur la carte reste visible : la liste vient en premier. */}
+                    {sheet === 'full' && (
                       <button type="button" data-back-to-map onClick={() => setSheet('peek')}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 48, margin: '0 0 20px', border: '1.5px solid #0B8374', borderRadius: 14, background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
                         <Ic name="map" size={18} />Revenir à la carte
                       </button>
+                    )}
+                    {listBody}
+                    {/* Adresse de référence et position : après la liste (audit du 3/12 : aucun prestataire n'était visible à mi-hauteur). La phrase sur le relevé unique reste à côté du bouton. */}
+                    {sheet !== 'peek' && (<div style={{ marginTop: 24 }}>
                       <div style={{ margin: '0 0 20px' }}><ReferenceAddressLine kind="client" address={refAddr.address} uid={refAddr.uid} loaded={refAddr.loaded}
                         onSaved={(l, pt) => { refAddr.setAddress(l); chooseLoc(pt, undefined, 'profile'); setRecenterTick(t => t + 1) }} /></div>
                       <MyPositionRow initialAccuracyM={posSource === 'gps' ? posAccuracy : null} onLocate={async () => { const r = await locate(); if (r.ok === true) setRecenterTick(t => t + 1); return r }} />
-                    </>)}
-                    {listBody}
+                    </div>)}
                     <SheetFeedbackRow />
                   </MapSheet>
                 )}
@@ -685,7 +688,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
               <p className="sub" style={{ fontSize: 11, color: '#4E6470' }}>Choisissez une ou plusieurs activités : d&apos;abord ceux qui font tout, puis ceux qui en font une partie.</p>
               <div className="h2">Filtres</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {['Disponible', 'Pièce d’identité fournie', 'Assurance RC renseignée', '≤ 1 km', '4★ et +'].map(f => (
+                {['Disponible', 'Pièce d’identité fournie', 'Assurance RC renseignée', '4★ et +'].map(f => (
                   <div key={f} className={`chip ${flt.has(f) ? 'on' : ''}`} role="button" aria-pressed={flt.has(f)} onClick={() => tglFlt(f)}>{f}</div>
                 ))}
                 <div className={`chip ${cesuOnly ? 'on' : ''}`} role="button" aria-pressed={cesuOnly} onClick={() => setCesuOnly(c => !c)}>CESU préfinancé</div>

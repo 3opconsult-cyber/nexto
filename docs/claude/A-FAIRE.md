@@ -16,13 +16,16 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Fiche du pro en bas de carte avec critères + geste Accepter / Refuser (maquette v14) | à faire après accord |
 | Carte : le point « Adresse de référence » tombe au mauvais endroit (géocodage du profil) ; le client ne se voit pas par GPS. Décider si la règle 6 autorise un relevé GPS unique côté client (Romain, 27/11) | à faire, voir Règles métier |
 | Rayon de recherche du client : 50 m, 2, 3, 5, 10 km (aujourd'hui 15 km, puis 30 et 60 km si vide) ; proximité d'abord | à faire |
-| 3/12/2026 : audit de la carte (zone réduite, « less is more ») : `AUDIT-CARTE-PARTICULIER-2026-12-03.md`. Mesuré en production : champ d'environ 22 km à l'ouverture, 3 prestataires sur 4 entre 12 et 15 km, aucun prestataire visible dans la feuille à mi-hauteur. 5 changements proposés, rien codé | attend Romain : rayon par défaut et rayon maximum (mêmes valeurs client et pro), puis accord sur les 5 points |
+| 3 et 4/12/2026 : audit de la carte (zone réduite, « less is more ») : `AUDIT-CARTE-PARTICULIER-2026-12-03.md`. Codé le 4/12 : rayon de 5 m à 5 km, liste d'abord dans la feuille, filtre « ≤ 1 km » retiré | codé le 4/12, résultat en production : voir section 6 de l'audit |
+| 4/12 : la carte lit la base 2 fois à l'ouverture (3 fois côté prestataire), mesuré | à faire |
+| 4/12 : cran « 5 m » presque toujours vide (positions floutées à 50 m) ; annonce du prestataire encore de 5 à 50 km (`listing.ts:35`) | attend Romain |
 | Alerte du client au PING : être prévenu des prestataires qui peuvent répondre, liste de prestataires potentiels | à concevoir (maquette d'abord) |
 | 28/11/2026 : parrainage : voir combien de personnes j'ai parrainées, sur le compte client (page `/client/parrainage` existe, compteur non vérifié) | non vérifié |
 
 ## Prestataire
 | Point | Statut |
 |---|---|
+| 4/12 (fait par la session Particulier, à la demande de Romain) : carte prestataire simplifiée : ligne d'état sans « Masqué », demandes avant « Utiliser ma position », rayon de 5 m à 5 km. Détail : `AUDIT-CARTE-PARTICULIER-2026-12-03.md` section 6 | codé le 4/12 |
 | Adresse de référence dans Disponibilités | à faire |
 | D-10 : absence réelle et clôture sur preuve non rejouées | non vérifié |
 | GPS précis iPhone, « Masquer » en écriture réelle, remise en ligne sans tarif ni position | non vérifié |
@@ -166,7 +169,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Resserrer la RLS de `invoices` | décision Romain (A-TRANCHER h) |
 | Profils de démonstration : remplacer « Fictif N » par prénom + nom suivis de « (fictif) », métiers variés (ménage, repassage, nettoyage de fin de chantier) (Romain, 27/11) | à faire |
 | 28/11/2026 : suivi des parrainages (qui a parrainé qui, comptage par compte client et pro) : état de `src/lib/referral.ts` et de la base à vérifier | non vérifié |
-| 3/12 (vient de Particulier, audit carte n°5) : `providers_nearby_public` ne lit pas `service_radius_km` et accepte tout rayon ; migration à écrire après le choix des rayons par Romain | attend Romain (rayons), rien écrit |
+| 3/12 (vient de Particulier, audit carte n°5) : rayon du prestataire dans `providers_nearby_public` | sans objet depuis le 4/12 (rayon réglé sur l'appareil, 5 km au plus) ; rien à coller |
 | 29/11 Coller `supabase/a_coller/PING-A-POUSSER-SUPABASE.sql` (061 à 066 dans l'ordre, un seul collage) | attend Romain |
 | 29/11 À écrire ensuite : (litiges FAIT : `067_litige_reglement.sql`, à coller), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
 
