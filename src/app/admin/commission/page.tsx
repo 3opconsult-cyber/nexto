@@ -89,7 +89,7 @@ export default function AdminCommissionPage() {
     return (
       <div style={{ padding: 40, fontFamily: 'Inter, sans-serif', maxWidth: 480 }}>
         <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 20, color: '#123644' }}>Accès admin requis</h1>
-        <p style={{ fontSize: 14, color: '#4E6470', marginTop: 10, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 15, color: '#4E6470', marginTop: 10, lineHeight: 1.6 }}>
           Connectez-vous avec le compte admin (<code>3op.consult@gmail.com</code>) sur <a href="/auth/login">/auth/login</a>,
           puis revenez sur cette page.
         </p>
@@ -102,18 +102,18 @@ export default function AdminCommissionPage() {
   return (
     <div style={{ minHeight: '100vh', background: '#F3F6F5', fontFamily: 'Inter, sans-serif' }}>
       <div style={{ padding: '28px 24px', maxWidth: 560, margin: '0 auto' }}>
-        <a href="/admin" style={{ fontSize: 13, fontWeight: 700, color: '#4E6470', textDecoration: 'none' }}>← Retour à l'admin</a>
+        <a href="/admin" style={{ fontSize: 15, fontWeight: 700, color: '#4E6470', textDecoration: 'none' }}>← Retour à l'admin</a>
         <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 24, color: '#123644', marginTop: 10 }}>
           Commission et facturation horaire
         </h1>
-        <p style={{ fontSize: 13.5, color: '#4E6470', marginTop: 4, lineHeight: 1.5 }}>
+        <p style={{ fontSize: 15, color: '#4E6470', marginTop: 4, lineHeight: 1.5 }}>
           S'applique à toutes les nouvelles réservations et aux devis acceptés après l'enregistrement.
           Les missions déjà réservées gardent le taux qui était en vigueur au moment de la réservation.
         </p>
 
         <div style={{ background: '#fff', borderRadius: 16, padding: 20, marginTop: 20 }}>
           <label style={{ display: 'block', marginBottom: 16 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#123644' }}>Commission côté client (particulier)</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>Commission côté client (particulier)</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
               <input value={buyer} onChange={e => setBuyer(e.target.value)} inputMode="decimal"
                 style={{ width: 90, padding: '11px 13px', borderRadius: 10, border: '1px solid #DCE5E3', fontSize: 15, fontFamily: 'Quicksand, sans-serif', fontWeight: 700 }} />
@@ -121,7 +121,7 @@ export default function AdminCommissionPage() {
             </div>
           </label>
           <label style={{ display: 'block', marginBottom: 18 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#123644' }}>Commission côté prestataire</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>Commission côté prestataire</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
               <input value={seller} onChange={e => setSeller(e.target.value)} inputMode="decimal"
                 style={{ width: 90, padding: '11px 13px', borderRadius: 10, border: '1px solid #DCE5E3', fontSize: 15, fontFamily: 'Quicksand, sans-serif', fontWeight: 700 }} />
@@ -129,18 +129,18 @@ export default function AdminCommissionPage() {
             </div>
           </label>
 
-          <div style={{ padding: '10px 14px', borderRadius: 10, background: '#F3F6F5', fontSize: 12.5, color: '#4E6470', marginBottom: 16 }}>
+          <div style={{ padding: '10px 14px', borderRadius: 10, background: '#F3F6F5', fontSize: 15, color: '#4E6470', marginBottom: 16 }}>
             Total prélevé par PING sur chaque prestation : <b style={{ color: '#123644' }}>{total.toFixed(1)} %</b>
           </div>
 
           <div style={{ borderTop: '1px solid #E7EDEB', paddingTop: 16, marginBottom: 16 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#123644' }}>Heure entamée, heure due — à partir de</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>Heure entamée, heure due — à partir de</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
               <input value={threshold} onChange={e => setThreshold(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric"
                 style={{ width: 90, padding: '11px 13px', borderRadius: 10, border: '1px solid #DCE5E3', fontSize: 15, fontFamily: 'Quicksand, sans-serif', fontWeight: 700 }} />
               <span style={{ color: '#4E6470', fontWeight: 700 }}>minutes</span>
             </div>
-            <p style={{ fontSize: 12, color: '#4E6470', lineHeight: 1.55, margin: '8px 0 0' }}>
+            <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.55, margin: '8px 0 0' }}>
               Tarif horaire et dépassement de forfait uniquement (un forfait seul ne bouge jamais).
               Exemple avec {Number(threshold) || 0} min : {(() => { const t = Number(threshold) || 0; const ex = (m: number) => Math.floor(m / 60) + (m % 60 >= t ? 1 : 0); return `3 h 10 → ${ex(190)} h facturées, 3 h 20 → ${ex(200)} h` })()}.
               Mission plus courte que prévu : le client est remboursé de la différence avant le versement.
@@ -148,7 +148,7 @@ export default function AdminCommissionPage() {
           </div>
 
           <div style={{ borderTop: '1px solid #E7EDEB', paddingTop: 16, marginBottom: 16 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#123644' }}>Annulations, absences et clients sans réponse</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>Annulations, absences et clients sans réponse</span>
             {([
               ['Annulation du client avec motif sérieux possible jusqu\u2019à (avant l\u2019heure du rendez-vous)', freeMin, setFreeMin, 'minutes', 'Prestataire en route : au-delà de ce délai, le client doit donner un motif réel (maladie, urgence, accident). À moins de ce délai, ou prestataire arrivé : 100 % de la prestation et des frais de service sont facturés.'],
               ['Prestataire absent : déclaration possible après', noShowMin, setNoShowMin, 'minutes', 'Après l\u2019heure du rendez-vous, sans arrivée : le client annule sans frais, remboursement à 100 %, PING est alerté.'],
@@ -157,23 +157,23 @@ export default function AdminCommissionPage() {
               ['Alerte PING au-delà de (annulations d\u2019un prestataire sur 30 jours)', alertN, setAlertN, 'annulations', 'Compteur par prestataire dans l\u2019admin (Annulations) et alerte « provider_cancellations ».'],
             ] as [string, string, (v: string) => void, string, string][]).map(([label, val, set, unit, help]) => (
               <label key={label} style={{ display: 'block', marginTop: 12 }}>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: '#123644' }}>{label}</span>
+                <span style={{ fontSize: 15, fontWeight: 600, color: '#123644' }}>{label}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <input value={val} onChange={e => set(e.target.value.replace(/[^0-9,.]/g, ''))} inputMode="decimal"
                     style={{ width: 90, padding: '11px 13px', borderRadius: 10, border: '1px solid #DCE5E3', fontSize: 15, fontFamily: 'Quicksand, sans-serif', fontWeight: 700 }} />
                   <span style={{ color: '#4E6470', fontWeight: 700 }}>{unit}</span>
                 </div>
-                <span style={{ display: 'block', fontSize: 12, color: '#4E6470', lineHeight: 1.5, marginTop: 6 }}>{help}</span>
+                <span style={{ display: 'block', fontSize: 15, color: '#4E6470', lineHeight: 1.5, marginTop: 6 }}>{help}</span>
               </label>
             ))}
           </div>
 
-          {error && <p style={{ color: '#B3402F', fontSize: 12.5, marginBottom: 12 }}>{error}</p>}
+          {error && <p style={{ color: '#B3402F', fontSize: 15, marginBottom: 12 }}>{error}</p>}
 
           <button onClick={save} disabled={saving} style={{
             width: '100%', padding: 14, borderRadius: 999, border: 'none', cursor: 'pointer',
             background: saved ? '#0B8374' : '#12B39C', color: '#fff',
-            fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, opacity: saving ? 0.7 : 1,
+            fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, opacity: saving ? 0.7 : 1,
           }}>
             {saving ? 'Enregistrement…' : saved ? '✓ Enregistré' : 'Enregistrer'}
           </button>

@@ -442,7 +442,10 @@ textarea.minput{min-height:120px;resize:vertical}
   .qrow .m{width:100%}
 }
 @media (max-width:480px){
-  .grid.k4,.grid.k3{grid-template-columns:1fr}
+  /* Audit « less is more » 4/12 : deux chiffres par ligne (avant : un chiffre = un écran de carte) */
+  .grid.k4,.grid.k3{grid-template-columns:1fr 1fr}
+  .kpi{padding:12px}
+  .kpi .v{font-size:20px!important;margin-top:4px}
 }
 /* Rendu application une fois installee sur l'ecran d'accueil (sans barre de navigateur) */
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
@@ -5563,7 +5566,7 @@ try {
   if (localStorage.getItem('ping_hub_cle')) {
     var hb = document.createElement('a')
     hb.href = '/hub'; hb.setAttribute('aria-label', 'Retour au hub'); hb.textContent = 'Hub'
-    hb.style.cssText = 'position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:1400;min-width:52px;height:52px;padding:0 18px;border-radius:999px;background:#123644;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;font:700 16px Inter,system-ui,sans-serif;box-shadow:0 8px 20px rgba(18,54,68,.35)'
+    hb.style.cssText = 'position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:1400;width:44px;height:44px;border-radius:999px;background:#123644;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;font:700 13px Inter,system-ui,sans-serif;box-shadow:0 6px 16px rgba(18,54,68,.3);opacity:.92'
     document.body.appendChild(hb)
   }
 } catch (e) { /* stockage indisponible */ }
