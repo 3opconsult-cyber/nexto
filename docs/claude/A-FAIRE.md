@@ -190,6 +190,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Outil d'envoi, domaine d'e-mail, comptes réseaux, plafonds, validateurs | en attente |
 
 ## À classer
+- 4/12 (non-régression rejouée en production à 12 h, après la livraison des cartes) : 9 tests verts, 2 rouges qui ne viennent pas de cette livraison. `carte-identite` : le test attend la pastille de session à moins de 80 px du haut, elle est à 172 px depuis la barre « Ici / Mon adresse » du 3/12 (test à mettre à jour ou pastille à replacer : Design). `prestataire-ecrans` : aucune réservation « à accepter » dans l'agenda des comptes audit (donnée de test manquante, à vérifier : Prestataire).
 - 29/11/2026 : dépassement d'horaire. RÉPONSE DE ROMAIN (29/11) : pas de message automatique. Le supplément se demande à la validation de la mission, jamais au moment du dépassement. Reste à trancher : COMMENT être sûr d'être payé du supplément (dépôt sur séquestre, préautorisation de carte, autre) ; le séquestre étant éteint, à étudier avec le prestataire de paiement à choisir (D-19). Rien codé
 - Moyen de paiement (choix du prestataire de paiement, séquestre) et médiateur : session « PING · Paiement et médiation » ouverte le 26/11 (voir D-19, A-TRANCHER).
 - Non-régression du 27/11 : « Mission du jour » corrigé (Design, `todayMission.ts`) ; reste le test agenda « À accepter » qui a besoin d'une réservation en attente dans les comptes de test (session Données SQL ou Prestataire : recréer la donnée de test).
