@@ -14,7 +14,7 @@
      "height": 44
     }
    },
-   "ok": false
+   "ok": true
   },
   {
    "k": "pastille : explique et renvoie au menu",
@@ -98,7 +98,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"aa0b4283-1995-40cc-be3e-b53cc66a38d8\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"a8e4f4ac-2a25-4a6c-b2aa-1b5679741501\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -134,7 +134,7 @@
      "height": 44
     }
    },
-   "ok": false
+   "ok": true
   },
   {
    "k": "carte prestataire : interrupteur « Visible » + texte d’état",
@@ -165,7 +165,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"aa0b4283-1995-40cc-be3e-b53cc66a38d8\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"a8e4f4ac-2a25-4a6c-b2aa-1b5679741501\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -250,7 +250,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"aa0b4283-1995-40cc-be3e-b53cc66a38d8\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"a8e4f4ac-2a25-4a6c-b2aa-1b5679741501\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -276,7 +276,7 @@
     {
      "m": "POST",
      "t": "events",
-     "body": "{\"session_id\":\"aa0b4283-1995-40cc-be3e-b53cc66a38d8\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+     "body": "{\"session_id\":\"a8e4f4ac-2a25-4a6c-b2aa-1b5679741501\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
     }
    ],
    "ok": true
@@ -311,7 +311,7 @@
   {
    "m": "POST",
    "t": "events",
-   "body": "{\"session_id\":\"aa0b4283-1995-40cc-be3e-b53cc66a38d8\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
+   "body": "{\"session_id\":\"a8e4f4ac-2a25-4a6c-b2aa-1b5679741501\",\"user_id\":\"b9f8cd9a-16de-4a36-afd8-10a2135ab970\",\"event_type\":\"page_view\",\"path\":\"/client/profil\",\"qr_code\":null,\"metadata\":{\"mode\":\"particulier\"},\"user_agent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36\"}"
   }
  ],
  "mesures": {
