@@ -30,7 +30,7 @@ export default function MapScopeBar({ point, onHere, onHome, radiusM, onRadius, 
     const on = point === k
     return (
       <button type="button" aria-pressed={on} disabled={!!busy} onClick={() => pick(k)} data-scope-point={k}
-        style={{ minHeight: 44, padding: '0 12px', border: 'none', borderRadius: 11, cursor: 'pointer', whiteSpace: 'nowrap',
+        style={{ minHeight: 44, minWidth: 44, padding: '0 12px', border: 'none', borderRadius: 11, cursor: 'pointer', whiteSpace: 'nowrap',
           background: on ? '#0B8374' : 'transparent', color: on ? '#fff' : '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, opacity: busy && busy !== k ? .6 : 1 }}>
         {busy === k ? '…' : label}
       </button>
