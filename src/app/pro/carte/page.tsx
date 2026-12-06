@@ -589,7 +589,8 @@ export default function ProCartePage() {
               requests={mapPins}
               onSelectRequest={(id: string) => view === 'interventions' ? router.push(`/mission/${id}/chat`) : selectRequest(id)}
               recenterTick={recenterTick}
-              youLabel="Vous êtes ici"
+              // Libellé selon l'origine du point (6/12) : l'adresse du profil n'est pas « ici ».
+              youLabel={zoneCenter ? 'Ville choisie' : posSource === 'gps' ? 'Vous êtes ici' : posSource === 'profile' ? 'Mon adresse' : posSource === 'city' ? 'Ville choisie' : 'Position par défaut'}
               echo={available}
               selectedId={selectedId}
               fit

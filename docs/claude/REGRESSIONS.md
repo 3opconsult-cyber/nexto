@@ -18,7 +18,7 @@ Chaque ligne : ce qui est arrivé | cause | garde-fou à appliquer. LECTURE OBLI
 | 23/11 | Bandeau de mission recouvrait « Contacter », « Envoyer », « Réserver » | bandeau fixe sans réserve d'espace | variable --banner-h dans la barre du bas ; mesurer avec parcours rapide |
 | 23/11 | Contraste « corrigé » sur une variable seulement (#0C8F7E en dur à ~280 endroits) | correctif partiel annoncé comme complet | `grep` de toutes les occurrences ; mesure du contraste en production |
 | 23/11 | Carte vide sur iPhone : fond sans routes ni épingles | « load » du fond ≠ tuiles dessinées ; recadrage sur la position au zoom de quartier | contrôle de rendu (queryRenderedFeatures), rechargement du style, repli OpenStreetMap ; les 3 plus proches toujours cadrés |
-| 23/11 | « Zoom libre » : recadrage automatique supprimé sans remplacement | épingles hors écran | recadrage à l'ouverture et à « Recentrer » seulement |
+| 23/11 | « Zoom libre » : recadrage automatique supprimé sans remplacement | épingles hors écran | recadrage à l'ouverture, à « Recentrer » et à PING (PING recentre et recadre, règle de Romain du 6/12) ; jamais tout seul |
 | 23/11 | Point « Vous êtes ici » faux sur iPhone | relevé sans haute précision, libellé trompeur | relevé précis affiné, libellé honnête (approximative, adresse du profil, ville choisie) |
 | 23/11 | Phrase « prix figé, seul un litige peut le rouvrir » retirée par un agent | compaction | rétablie ; règle d'or 4 |
 | 23/11 | Parcours A/B rouges le soir ou pendant un déploiement | créneau du lendemain ; déploiement en cours | règle d'or 8 |

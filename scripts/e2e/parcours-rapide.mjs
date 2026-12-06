@@ -174,11 +174,13 @@ try {
     const ang = Math.abs(Math.atan2(p2.dot.y - C.y, p2.dot.x - C.x) - Math.atan2(p1.dot.y - C.y, p1.dot.x - C.x)) * 180 / Math.PI
     check('pincement : zoom autour du point touché (rapport > 1,5, direction conservée)', { rapport: +k.toFixed(2), ecartAngleDeg: +ang.toFixed(1) }, k > 1.5 && ang < 6)
     await shot(page, '10-zoom-2-apres-pincement')
-    // attente + actualisation (bouton PING) : la vue ne bouge pas toute seule
+    // attente : la vue ne bouge pas toute seule ; puis PING (règle de Romain du 6/12) : recentre et recadre sur le point
     await sleep(6000)
+    const p2b = await page.evaluate(POS)
+    check('aucun recadrage tout seul (8 s sans geste)', { ecart: +dist(p2b.dot, p2.dot).toFixed(1) }, dist(p2b.dot, p2.dot) < 3)
     await page.locator('.pingbtn').tap(); await sleep(5000)
     const p3 = await page.evaluate(POS)
-    check('aucun recadrage tout seul (8 s + actualisation PING)', { ecart: +dist(p3.dot, p2.dot).toFixed(1) }, dist(p3.dot, p2.dot) < 3)
+    check('PING recentre la carte sur le point (6/12)', { ecart: +dist(p3.dot, p2b.dot).toFixed(1) }, dist(p3.dot, p2b.dot) >= 3)
     // double appui sur un autre endroit
     const T = { x: 120, y: 260 }
     await page.touchscreen.tap(T.x, T.y); await sleep(110); await page.touchscreen.tap(T.x, T.y); await sleep(900)

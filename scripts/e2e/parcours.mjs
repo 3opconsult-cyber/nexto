@@ -149,6 +149,7 @@ async function scenario(browser, sbC, label, absent) {
 
   // 4. Le client fixe le rendez-vous : adresse du profil confirmée d'office (plus de case « Je confirme »)
   const rdvCard = cp.locator('text=Fixez le rendez-vous')
+  await rdvCard.first().waitFor({ timeout: 10000 }).catch(() => { }) // la carte suit la relecture de la mission (6/12)
   if (log('client : carte « Fixez le rendez-vous »', await rdvCard.count(), (await rdvCard.count()) > 0)) {
     log('plus de case « Je confirme l’adresse »', await cp.locator('label:has-text("Je confirme") input[type=checkbox]').count(), (await cp.locator('label:has-text("Je confirme") input[type=checkbox]').count()) === 0)
     const street = cp.locator('input[autocomplete="street-address"]')
