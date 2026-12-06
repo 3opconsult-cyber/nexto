@@ -183,9 +183,6 @@ export default function ProDashboard() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '0 2px' }}>
             <ProSuspensionBanner />
 
-            {/* Une question : où en sont mes commandes ? Réservation à accepter, en route, sur place, à valider, litige : une ligne chacune. */}
-            <OrdersInProgress role="pro" transactions={transactions} />
-
             {/* Grille de vignettes : tout Mon entreprise tient sur un écran ; le détail est derrière chaque vignette ou « Voir plus ». */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
               {tiles.map(t => (
@@ -197,6 +194,9 @@ export default function ProDashboard() {
                 </button>
               ))}
             </div>
+
+            {/* Une question : où en sont mes commandes ? Réservation à accepter, en route, sur place, à valider, litige : une ligne chacune. */}
+            <OrdersInProgress role="pro" transactions={transactions} />
 
             {!more && (
               <button type="button" onClick={() => setMore(true)} aria-expanded={false} aria-label="Voir plus : fiche, litiges, paiements, aide"
