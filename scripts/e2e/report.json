@@ -1,5 +1,5 @@
 {
- "started": "2026-12-06T09:20:42.501Z",
+ "started": "2026-12-06T09:26:03.182Z",
  "scenarios": {
   "setup": {
    "steps": [
@@ -15,12 +15,12 @@
    "steps": [
     {
      "k": "Contacter → conversation",
-     "v": "/mission/b439444a-1a85-41df-9724-7bc7998f465e/chat",
+     "v": "/mission/25a1e6a7-7328-4035-aeeb-34aac179abc3/chat",
      "ok": true
     },
     {
      "k": "demande titrée « QA parcours »",
-     "v": "QA parcours A — client sur place 2026-12-06 09:20",
+     "v": "QA parcours A — client sur place 2026-12-06 09:26",
      "ok": true
     },
     {
@@ -117,7 +117,7 @@
     {
      "k": "« Je pars » enregistré",
      "v": {
-      "en_route_at": "2026-12-06T09:21:47.453+00:00",
+      "en_route_at": "2026-12-06T09:27:14.906+00:00",
       "eta_minutes": 10
      },
      "ok": true
@@ -134,12 +134,12 @@
     },
     {
      "k": "client : code de secours sous le QR",
-     "v": "668788",
+     "v": "293203",
      "ok": true
     },
     {
      "k": "pro : arrivée validée (scanner intégré)",
-     "v": "Arrivée validée. Plus de 30 min avant l’heure du rendez-vous. Annuler Intervention en cours Arrivée à 10:22 ",
+     "v": "Arrivée validée. Plus de 30 min avant l’heure du rendez-vous. Annuler Intervention en cours Arrivée à 10:27 ",
      "ok": true
     },
     {
@@ -164,8 +164,8 @@
      "k": "mission terminée en base (preuves)",
      "v": {
       "status": "completed",
-      "arrived_at": "2026-12-06T09:22:04.446534+00:00",
-      "completed_at": "2026-12-06T09:22:12.665039+00:00",
+      "arrived_at": "2026-12-06T09:27:31.612508+00:00",
+      "completed_at": "2026-12-06T09:27:39.374076+00:00",
       "duration_minutes": 0,
       "arrival_proof": "code",
       "completion_proof": "qr",
@@ -194,19 +194,19 @@
      "k": "3 factures (montants)",
      "v": [
       {
-       "number": "PING-C-2026-00127",
+       "number": "FACT-2026-00129",
+       "kind": "prestation",
+       "net": "90,00 €"
+      },
+      {
+       "number": "PING-C-2026-00129",
        "kind": "commission_client",
        "net": "7,20 €"
       },
       {
-       "number": "PING-V-2026-00127",
+       "number": "PING-V-2026-00129",
        "kind": "commission_pro",
        "net": "15,30 €"
-      },
-      {
-       "number": "FACT-2026-00127",
-       "kind": "prestation",
-       "net": "90,00 €"
       }
      ],
      "ok": true
@@ -221,7 +221,7 @@
     },
     {
      "k": "facture (écran) : mention du mode de validation",
-     "v": "10:22 — 10:22 (arrivée : code du client saisi sur place ; fin : QR du client scanné sur place) · forfait 90,00 ",
+     "v": "10:27 — 10:27 (arrivée : code du client saisi sur place ; fin : QR du client scanné sur place) · forfait 90,00 ",
      "ok": true
     },
     {
@@ -240,14 +240,14 @@
       {
        "payer_role": "client",
        "payee": "pro",
-       "reference": "FACT-2026-00127",
+       "reference": "FACT-2026-00129",
        "status": "declare_paye",
        "amount_cents": 9000
       },
       {
        "payer_role": "client",
        "payee": "ping",
-       "reference": "PING-C-2026-00127",
+       "reference": "PING-C-2026-00129",
        "status": "declare_paye",
        "amount_cents": 720
       }
@@ -274,20 +274,18 @@
      "v": [
       "[client] 404 GET /bienvenue?_rsc=1q5z7",
       "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
-      "[client] 404 POST /rest/v1/rpc/provider_done_counts",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
-      "[client] 404 POST /rest/v1/rpc/provider_done_counts",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
-      "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
-      "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /map",
       "[pro] 404 GET /bienvenue?_rsc=1q5z7",
       "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
       "[client] 404 POST /rest/v1/rpc/provider_done_counts",
       "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
       "[client] 404 POST /rest/v1/rpc/provider_done_counts",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
+      "[client] 404 POST /rest/v1/rpc/provider_done_counts",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
       "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
-      "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970"
+      "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
+      "[client] 404 POST /rest/v1/rpc/provider_done_counts",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970"
      ],
      "ok": null
     }
@@ -295,37 +293,35 @@
    "errors": [
     "[client] 404 GET /bienvenue?_rsc=1q5z7",
     "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
-    "[client] 404 POST /rest/v1/rpc/provider_done_counts",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
-    "[client] 404 POST /rest/v1/rpc/provider_done_counts",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
-    "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
-    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /map",
     "[pro] 404 GET /bienvenue?_rsc=1q5z7",
     "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
     "[client] 404 POST /rest/v1/rpc/provider_done_counts",
     "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
     "[client] 404 POST /rest/v1/rpc/provider_done_counts",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
+    "[client] 404 POST /rest/v1/rpc/provider_done_counts",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
     "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
-    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970"
+    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
+    "[client] 404 POST /rest/v1/rpc/provider_done_counts",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970"
    ],
-   "tx": "b439444a-1a85-41df-9724-7bc7998f465e",
+   "tx": "25a1e6a7-7328-4035-aeeb-34aac179abc3",
    "invoices": [
     {
-     "number": "PING-C-2026-00127",
+     "number": "FACT-2026-00129",
+     "kind": "prestation",
+     "net": "90,00 €"
+    },
+    {
+     "number": "PING-C-2026-00129",
      "kind": "commission_client",
      "net": "7,20 €"
     },
     {
-     "number": "PING-V-2026-00127",
+     "number": "PING-V-2026-00129",
      "kind": "commission_pro",
      "net": "15,30 €"
-    },
-    {
-     "number": "FACT-2026-00127",
-     "kind": "prestation",
-     "net": "90,00 €"
     }
    ]
   },
@@ -333,12 +329,12 @@
    "steps": [
     {
      "k": "Contacter → conversation",
-     "v": "/mission/3180e06c-c9d6-40c5-afde-b108aefeffc4/chat",
+     "v": "/mission/1522e1d0-f823-4a1f-abde-e8068eae700f/chat",
      "ok": true
     },
     {
      "k": "demande titrée « QA parcours »",
-     "v": "QA parcours B — client absent 2026-12-06 09:23",
+     "v": "QA parcours B — client absent 2026-12-06 09:28",
      "ok": true
     },
     {
@@ -371,21 +367,31 @@
     },
     {
      "k": "client : carte « Fixez le rendez-vous »",
+     "v": 1,
+     "ok": true
+    },
+    {
+     "k": "plus de case « Je confirme l’adresse »",
      "v": 0,
-     "ok": false
+     "ok": true
+    },
+    {
+     "k": "adresse du profil présélectionnée",
+     "v": "Adresse retenue : vous la confirmez en validant.",
+     "ok": true
     },
     {
      "k": "RDV enregistré (adresse du profil, statut « profil »)",
      "v": {
-      "scheduled_at": null,
+      "scheduled_at": "2026-12-06T10:00:00+00:00",
       "address_status": "profil",
       "requests": {
        "lat": null,
        "lng": null,
-       "address": null
+       "address": "2 rue de l Audit, Grasse"
       }
      },
-     "ok": false
+     "ok": true
     },
     {
      "k": "adresse géocodée à la prise de RDV",
@@ -394,8 +400,8 @@
     },
     {
      "k": "chat : billet « Commande validée. Serez-vous sur place ? »",
-     "v": false,
-     "ok": false
+     "v": true,
+     "ok": true
     },
     {
      "k": "/commande client : « Commande validée » + « Serez-vous sur place ? »",
@@ -435,7 +441,7 @@
     {
      "k": "« Je pars » enregistré",
      "v": {
-      "en_route_at": "2026-12-06T09:23:55.615+00:00",
+      "en_route_at": "2026-12-06T09:29:16.201+00:00",
       "eta_minutes": 10
      },
      "ok": true
@@ -463,7 +469,7 @@
     {
      "k": "messagerie client : message avec photo (base)",
      "v": [
-      "Photo d'arrivée du prestataire, 10:24 — position à 74 m de l'adresse du rendez-vous, relevée une fois avec son accord. Confirmez son arrivée"
+      "Photo d'arrivée du prestataire, 10:29 — position à 74 m de l'adresse du rendez-vous, relevée une fois avec son accord. Confirmez son arrivée"
      ],
      "ok": true
     },
@@ -474,12 +480,12 @@
     },
     {
      "k": "client : « … indique être sur place » + distance",
-     "v": "Photo reçue à 10:24, à 74 m de votre adresse.",
+     "v": "Photo reçue à 10:29, à 74 m de votre adresse.",
      "ok": true
     },
     {
      "k": "pro : arrivée validée par la confirmation du client",
-     "v": "Arrivée à 10:24 · client absent, arrivée confirmée par le client ",
+     "v": "Arrivée à 10:29 · client absent, arrivée confirmée par le client Si vous terminez maintenant : prestation ",
      "ok": true
     },
     {
@@ -489,18 +495,18 @@
     },
     {
      "k": "client : « … indique avoir terminé » + durée et montant",
-     "v": "Fin annoncée à 10:24 : 0 min sur place → forfait, sans dépassement, 90,00 € + frais de service 7,20 €.",
+     "v": "Fin annoncée à 10:29 : 0 min sur place → forfait, sans dépassement, 90,00 € + frais de service 7,20 €.",
      "ok": true
     },
     {
      "k": "client : code de fin affiché",
-     "v": "153905",
+     "v": "978310",
      "ok": true
     },
     {
      "k": "code de fin posté dans la messagerie",
      "v": [
-      "Mon code de fin : 153 905 (à saisir dans « Mission du jour », valable jusqu'à 10:54)."
+      "Mon code de fin : 978 310 (à saisir dans « Mission du jour », valable jusqu'à 11:00)."
      ],
      "ok": true
     },
@@ -518,13 +524,13 @@
      "k": "mission terminée en base (preuves)",
      "v": {
       "status": "completed",
-      "arrived_at": "2026-12-06T09:24:09.850086+00:00",
-      "completed_at": "2026-12-06T09:24:31.597761+00:00",
+      "arrived_at": "2026-12-06T09:29:29.553134+00:00",
+      "completed_at": "2026-12-06T09:29:53.739286+00:00",
       "duration_minutes": 0,
       "arrival_proof": "distance_confirmation",
       "completion_proof": "distance_code",
       "arrival_method": "geoloc_code",
-      "arrival_photo_path": "b9f8cd9a-16de-4a36-afd8-10a2135ab970/3180e06c-c9d6-40c5-afde-b108aefeffc4/1796549048153.jpg",
+      "arrival_photo_path": "b9f8cd9a-16de-4a36-afd8-10a2135ab970/1522e1d0-f823-4a1f-abde-e8068eae700f/1796549368063.jpg",
       "subtotal_cents": 9000,
       "buyer_fee_cents": 720,
       "seller_fee_cents": 1530,
@@ -548,17 +554,17 @@
      "k": "3 factures (montants)",
      "v": [
       {
-       "number": "FACT-2026-00128",
+       "number": "FACT-2026-00130",
        "kind": "prestation",
        "net": "90,00 €"
       },
       {
-       "number": "PING-C-2026-00128",
+       "number": "PING-C-2026-00130",
        "kind": "commission_client",
        "net": "7,20 €"
       },
       {
-       "number": "PING-V-2026-00128",
+       "number": "PING-V-2026-00130",
        "kind": "commission_pro",
        "net": "15,30 €"
       }
@@ -576,7 +582,7 @@
     },
     {
      "k": "facture (écran) : mention du mode de validation",
-     "v": "10:24 — 10:24 (arrivée : client absent, photo et position envoyées, arrivée confirmée par le client ; fin : client absent, code de fin envoyé par le client et saisi par le prestataire) · forfait 90,00 ",
+     "v": "10:29 — 10:29 (arrivée : client absent, photo et position envoyées, arrivée confirmée par le client ; fin : client absent, code de fin envoyé par le client et saisi par le prestataire) · forfait 90,00 ",
      "ok": true
     },
     {
@@ -594,17 +600,17 @@
      "v": [
       {
        "payer_role": "client",
-       "payee": "pro",
-       "reference": "FACT-2026-00128",
+       "payee": "ping",
+       "reference": "PING-C-2026-00130",
        "status": "declare_paye",
-       "amount_cents": 9000
+       "amount_cents": 720
       },
       {
        "payer_role": "client",
-       "payee": "ping",
-       "reference": "PING-C-2026-00128",
+       "payee": "pro",
+       "reference": "FACT-2026-00130",
        "status": "declare_paye",
-       "amount_cents": 720
+       "amount_cents": 9000
       }
      ],
      "ok": true
@@ -669,20 +675,20 @@
     "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
     "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970"
    ],
-   "tx": "3180e06c-c9d6-40c5-afde-b108aefeffc4",
+   "tx": "1522e1d0-f823-4a1f-abde-e8068eae700f",
    "invoices": [
     {
-     "number": "FACT-2026-00128",
+     "number": "FACT-2026-00130",
      "kind": "prestation",
      "net": "90,00 €"
     },
     {
-     "number": "PING-C-2026-00128",
+     "number": "PING-C-2026-00130",
      "kind": "commission_client",
      "net": "7,20 €"
     },
     {
-     "number": "PING-V-2026-00128",
+     "number": "PING-V-2026-00130",
      "kind": "commission_pro",
      "net": "15,30 €"
     }
