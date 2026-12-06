@@ -1,6 +1,7 @@
 # PING : l'essentiel (chargé à chaque session, moins de 3 Ko)
 Romain, fondateur, non développeur : français simple, réponses courtes. « Fait » = vu sur capture ou mesuré en production ; sinon « non vérifié ».
 PING = place de marché de services de proximité (ménage, repassage, nettoyage), Côte d'Azur. Prod : nexto-eta.vercel.app. Dépôt : 3opconsult-cyber/nexto. Supabase `wmiawwaxwlvascyflpba` (pas `ahtdevozpbeargnmvzcn`).
+**Principe (Romain, 6/12) :** PING est une solution de PROXIMITÉ (carte de 5 m à 5 km, zoom jusqu'à 5 m) avec un achat quasi immédiat et un rendez-vous quasi immédiat dans le planning. Pièces d'identité, assurance et pièces complémentaires sont vérifiées pour la sécurité du client ET du prestataire. Toute décision se juge à cette aune.
 
 ## Règles qui ne bougent pas
 1. Aucun secret dans un fichier. Aucune suppression sans accord de Romain. Aucun accès admin créé.
