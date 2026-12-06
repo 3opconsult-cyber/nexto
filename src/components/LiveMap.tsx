@@ -73,7 +73,9 @@ function PingBaseLayer() {
     <TileLayer
       url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-      maxZoom={19}
+      // Tuiles OSM jusqu'au niveau 19, agrandies au-delà : la carte descend jusqu'à environ 5 m (6/12).
+      maxNativeZoom={19}
+      maxZoom={22}
     />
   )
 }
@@ -230,7 +232,7 @@ function FitAll({ userPos, pts, recenterTick, fit = false, fitKey, fitPad, inset
       const k = (avail: number, a: number, c: number) => (a + c > avail * 0.8 ? (avail * 0.8) / (a + c) : 1)
       const kx = k(size.x, pd.left, pd.right), ky = k(size.y, pd.top, pd.bottom)
       map.fitBounds(b, {
-        paddingTopLeft: [pd.left * kx, pd.top * ky], paddingBottomRight: [pd.right * kx, pd.bottom * ky], maxZoom: 15, animate: false,
+        paddingTopLeft: [pd.left * kx, pd.top * ky], paddingBottomRight: [pd.right * kx, pd.bottom * ky], maxZoom: 18, animate: false,
       })
       return true
     }
@@ -276,7 +278,7 @@ function FocusPts({ pts, focusKey, inset }: { pts: { lat: number; lng: number }[
     done.current = focusKey
     map.invalidateSize({ pan: false })
     const b = L.latLngBounds(pts.map(x => [x.lat, x.lng] as [number, number]))
-    map.fitBounds(b, { paddingTopLeft: [40, 110], paddingBottomRight: [40, 90 + inset], maxZoom: 15, animate: false })
+    map.fitBounds(b, { paddingTopLeft: [40, 110], paddingBottomRight: [40, 90 + inset], maxZoom: 21, animate: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, pts.length, map])
   return null
@@ -414,7 +416,8 @@ export default function LiveMap({
         // Zoom libre partout : molette et pincement sur le point touché, double appui géré par DoubleTapZoom.
         doubleClickZoom={false}
         style={{ width: '100%', height: '100%' }}
-        maxZoom={19}
+        // Proximité (5 m à 5 km) : zoom jusqu'au niveau 22, une rue et une entrée d'immeuble (6/12).
+        maxZoom={22}
         minZoom={4}
       >
         <AttributionPrefix />

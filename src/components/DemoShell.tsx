@@ -140,7 +140,9 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     if (!boot) return
     // Liste en cache lue ailleurs que sur le repli : on attend la vraie position au lieu d'afficher
     // un instant les prestataires autour de Grasse.
-    if (isFallbackPos(userPos) && boot.center && !isFallbackPos(boot.center)) return
+    // Repli = la SOURCE du point (pas ses coordonnées) : une adresse réelle au centre de Grasse vaut ce point exact
+    // et ne doit pas être prise pour l'absence de position (bogue du point vert, 6/12).
+    if (posSource === 'fallback' && boot.center && !isFallbackPos(boot.center)) return
     const seq = ++loadSeq.current
     const here = { lat: userPos.lat, lng: userPos.lng }
     fetchLiveZones(userPos.lat, userPos.lng, MAP_RADIUS_M).then(z => { if (seq === loadSeq.current) setZones(z) }).catch(() => { })
@@ -157,7 +159,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
       setWide(null)
       setRawPros(d.list); setActs(d.acts); setFlags(d.flags); setLoaded(true)
     })
-  }, [userPos, boot])
+  }, [userPos, boot, posSource])
   const actsOf = useCallback((x: { id: string; trade: string }) => acts[x.id] || (x.trade ? [x.trade] : []), [acts])
   const hitsOf = useCallback((x: { id: string; trade: string }) => {
     const a = actsOf(x); return sel.filter(k => a.includes(k)).length
@@ -530,7 +532,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 {serviceChips({ top: isDesk ? 182 : 120 })}
 
                 {!ctrlHidden && (<>
-                  <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => ping.run(async () => { await loadPros() })} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
+                  <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => ping.run(async () => { setRecenterTick(t => t + 1); const p = loadPros(); if (!p) throw new Error('position'); await p })} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
                   {/* Action principale : une seule, grosse, en bas de la carte (« Déposer une demande » est passée dans la feuille). */}
                   {!pvShow && !(isDesk && findOpen) && (
                     <button type="button" data-find-open onClick={() => setFindOpen(true)}

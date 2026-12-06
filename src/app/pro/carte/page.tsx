@@ -102,7 +102,9 @@ export default function ProCartePage() {
   const [tradeSel, setTradeSel] = useState<string[] | null>(null) // null = tous mes métiers
   const [showOthers, setShowOthers] = useState(false)
   const [zoneErr, setZoneErr] = useState('')
-  const posIsFallback = userPos.lat === FALLBACK_POS.lat && userPos.lng === FALLBACK_POS.lng
+  // Repli = la SOURCE du point, pas ses coordonnées : l'adresse d'un pro au centre de Grasse vaut exactement le point
+  // de repli ; la comparaison des coordonnées remplaçait alors son point vert par un ancien centre en cache (6/12).
+  const posIsFallback = posSource === 'fallback'
   const center = zoneCenter || (posIsFallback && cacheCenter ? cacheCenter : userPos)
   // Rayon de proximité : gardé sur l'appareil, le même que sur la carte du particulier ; l'annonce garde sa zone d'intervention.
   function chooseRadius(m: number) { setRadiusKm(m / 1000); saveRadiusM(m) }
@@ -219,7 +221,9 @@ export default function ProCartePage() {
   // Bouton PING (comme sur la carte du client) : relit les demandes autour de moi, en un appui.
   // Onde, puis ligne « N demandes autour de vous » pendant 3 s (src/lib/pingFeedback.ts) ; la relecture est requests_nearby.
   const ping = usePingFeedback()
-  const pingNow = () => { ping.run(() => Promise.resolve(load(false))) }
+  // PING (6/12) : recentre sur le point de référence et relit la zone comme une nouvelle recherche (la carte se recadre
+  // sur les demandes trouvées). Avant : simple relecture silencieuse, la carte ne bougeait pas.
+  const pingNow = () => { ping.run(() => { setRecenterTick(t => t + 1); return Promise.resolve(load(true)) }) }
   // Mémorise la dernière liste (et les compteurs) pour la prochaine ouverture ; pas une zone
   // choisie par ville (elle n'est pas gardée à la réouverture).
   useEffect(() => {
