@@ -17,9 +17,10 @@ import { useUnreadTotal } from '@/lib/unread'
 import { addressUsable, maskAddress } from '@/lib/address'
 import { fetchRequestsNearby, respondToRequest, type RequestNearby } from '@/lib/services'
 import { TRADES } from '@/lib/trades'
-import { fetchProTrades, proRadiusKm, proRequestMatches } from '@/lib/proNearby'
+import { fetchProTrades, proRequestMatches } from '@/lib/proNearby'
 import MapScopeBar from '@/components/MapScopeBar'
-import { DEFAULT_RADIUS_M, radiusLabel, readRadiusM, saveRadiusM } from '@/lib/proximity'
+import { DEFAULT_RADIUS_M, RADII_M, radiusLabel } from '@/lib/proximity'
+import { readProSeeM, saveProSeeM, readProSeenM, saveProSeenM } from '@/lib/proVisibility'
 import { createClient } from '@/lib/supabase/client'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
 import { FALLBACK_POS, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
@@ -85,7 +86,9 @@ export default function ProCartePage() {
   const [sendError, setSendError] = useState('')
   // Zone couverte : rayon autour de soi, ou autour d'une ville choisie.
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_M / 1000)
-  useEffect(() => { setRadiusKm(readRadiusM() / 1000) }, [])
+  useEffect(() => { setRadiusKm(readProSeeM() / 1000); setSeenM(readProSeenM()) }, [])
+  // « Où on me voit » : gardé sur l'appareil seulement (pas encore appliqué en base).
+  const [seenM, setSeenM] = useState(DEFAULT_RADIUS_M)
   const [zoneCenter, setZoneCenter] = useState<{ lat: number; lng: number } | null>(null)
   const [zoneCity, setZoneCity] = useState('')
   const [zoneOpen, setZoneOpen] = useState(false)
@@ -106,8 +109,9 @@ export default function ProCartePage() {
   // de repli ; la comparaison des coordonnées remplaçait alors son point vert par un ancien centre en cache (6/12).
   const posIsFallback = posSource === 'fallback'
   const center = zoneCenter || (posIsFallback && cacheCenter ? cacheCenter : userPos)
-  // Rayon de proximité : gardé sur l'appareil, le même que sur la carte du particulier ; l'annonce garde sa zone d'intervention.
-  function chooseRadius(m: number) { setRadiusKm(m / 1000); saveRadiusM(m) }
+  // « Ce que je vois » : rayon des demandes affichées, gardé sur l'appareil, distinct de celui de la carte du client.
+  function chooseRadius(m: number) { setRadiusKm(m / 1000); saveProSeeM(m) }
+  function chooseSeen(m: number) { setSeenM(m); saveProSeenM(m) }
   async function chooseCity() {
     setZoneErr('')
     const g = await geocodeAddress(zoneCity)
@@ -131,7 +135,7 @@ export default function ProCartePage() {
       if (!uid) { setBoot(true); return }
       const c = readScreenCache<CarteCache>(PRO_CARTE_CACHE, uid)
       if (c) {
-        setAllReqs(c.reqs || []); setRadiusKm(proRadiusKm()); setMyTrades(c.trades || []); setAvailable(c.available !== false)
+        setAllReqs(c.reqs || []); setRadiusKm(readProSeeM() / 1000); setMyTrades(c.trades || []); setAvailable(c.available !== false)
         setMissions(c.missions || []); setSent(c.sent || []); setDone(c.done || [])
         if (c.center) setCacheCenter(c.center)
         setLoaded(true)
@@ -141,7 +145,7 @@ export default function ProCartePage() {
         .then(async ({ data }) => {
           if (off || !data) return
           // Même rayon et mêmes métiers que le compteur du tableau de bord (src/lib/proNearby.ts).
-          setAvailable(!!data.is_active); setRadiusKm(proRadiusKm(data.service_radius_km))
+          setAvailable(!!data.is_active); setRadiusKm(readProSeeM() / 1000)
           const t = await fetchProTrades(supabase, uid, data.trade)
           if (!off) setMyTrades(t)
         })
@@ -338,7 +342,7 @@ export default function ProCartePage() {
   )
   // Puces de métiers (Tous mes métiers, chacun, autres métiers) : sous la barre de zone sur ordinateur, dans la feuille sur mobile.
   const tradeChips = (inSheet: boolean) => view === 'demandes' && myTrades.length > 0 && (
-    <div className="chips noscroll" style={inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: isDesk ? 174 : 120 }} role="group" aria-label="Métiers affichés">
+    <div className="chips noscroll" style={inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: isDesk ? 228 : 174 }} role="group" aria-label="Métiers affichés">
       <div className={`chip ${tradeSel == null ? 'on' : ''}`} role="button" aria-pressed={tradeSel == null} onClick={() => { setTradeSel(null); setSelectedId(null) }}>Tous mes métiers</div>
       {myTrades.map(k => (
         <div key={k} className={`chip ${activeTrades.includes(k) ? 'on' : ''}`} role="button" aria-pressed={activeTrades.includes(k)} onClick={() => toggleTrade(k)}>{TRADES[k] || k}</div>
@@ -508,8 +512,8 @@ export default function ProCartePage() {
   // Mobile : une seule ligne en haut (menu + zone), les épingles se cadrent entre cette ligne et la rangée
   // de boutons posée au-dessus de la feuille (réduite ou à mi-hauteur, bandeau d'action compris).
   const fitPad = isDesk
-    ? { top: 270, right: 420, bottom: 40, left: 40 }
-    : { top: 190, right: 48, bottom: (wrapH ? sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) : 300) + bannerH + 84, left: 48 }
+    ? { top: 324, right: 420, bottom: 40, left: 40 }
+    : { top: 244, right: 48, bottom: (wrapH ? sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) : 300) + bannerH + 84, left: 48 }
   function selectRequest(id: string) {
     setSelectedId(id)
     if (sheet === 'peek') setSheet('half')
@@ -558,7 +562,7 @@ export default function ProCartePage() {
           </div>
 
           {/* Pastille de session : en haut à droite, sous la ligne d'en-tête (menu + zone, qui occupe toute la largeur), seulement si le compte a les deux espaces. */}
-          <div className="mobile-only" style={{ position: 'absolute', top: 172, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
+          <div className="mobile-only" style={{ position: 'absolute', top: 226, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
 
           {/* Ligne d'état : nombre de demandes et rayon (visible ou masqué : dit une seule fois, par l'interrupteur). Le point de recherche et le rayon se règlent juste dessous. */}
           <div className="searchbar map-search" style={{ background: '#fff', top: 66, padding: '11px 14px', minHeight: 44, cursor: 'default' }}>
@@ -570,6 +574,18 @@ export default function ProCartePage() {
               point={posSource === 'gps' ? 'here' : posSource === 'profile' ? 'home' : null}
               onHere={async () => { const r = await locate(); if (r.ok === true) { setZoneCenter(null); setRecenterTick(t => t + 1) } return r.ok === true }}
               onHome={async () => { const c = await fetchProfileCenter('pro'); if (!c) return false; chooseLoc(c.point, c.label, 'profile'); setZoneCenter(null); setRecenterTick(t => t + 1); return true }} />
+          )}
+          {/* Seconde ligne, même style que la barre de zone : « Où on me voit » (rayon de visibilité du prestataire). */}
+          {view === 'demandes' && (
+            <div data-map-seen onClick={e => e.stopPropagation()}
+              style={{ position: 'absolute', zIndex: 28, top: (isDesk ? 118 : 64) + 54, left: isDesk ? 14 : 12, right: isDesk ? undefined : 12, width: isDesk ? 420 : undefined, boxSizing: 'border-box',
+                background: '#fff', borderRadius: 14, padding: '2px 12px', boxShadow: '0 6px 16px rgba(20,50,60,.2)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ flex: '0 0 auto', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>Où on me voit</span>
+              <input type="range" aria-label="Où on me voit : rayon" min={0} max={RADII_M.length - 1} step={1} value={Math.max(0, RADII_M.indexOf(seenM))}
+                onChange={e => chooseSeen(RADII_M[Number(e.target.value)])} aria-valuetext={radiusLabel(seenM)}
+                style={{ flex: 1, minWidth: 0, minHeight: 44, accentColor: '#0B8374' }} />
+              <b data-seen-value style={{ flex: '0 0 auto', minWidth: 46, textAlign: 'right', fontFamily: 'Quicksand, sans-serif', fontSize: 15, color: '#123644' }}>{radiusLabel(seenM)}</b>
+            </div>
           )}
 
           {/* Puces de métiers sur la carte (maquette) : tous mes métiers, chacun, puis les autres. */}
