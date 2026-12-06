@@ -142,7 +142,8 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     // un instant les prestataires autour de Grasse.
     // Repli = la SOURCE du point (pas ses coordonnées) : une adresse réelle au centre de Grasse vaut ce point exact
     // et ne doit pas être prise pour l'absence de position (bogue du point vert, 6/12).
-    if (posSource === 'fallback' && boot.center && !isFallbackPos(boot.center)) return
+    // Sans point réel (ni adresse, ni position, ni ville choisie) : rien n'est cherché, on demande « Où cherchez-vous ? ».
+    if (posSource === 'fallback') return
     const seq = ++loadSeq.current
     const here = { lat: userPos.lat, lng: userPos.lng }
     fetchLiveZones(userPos.lat, userPos.lng, MAP_RADIUS_M).then(z => { if (seq === loadSeq.current) setZones(z) }).catch(() => { })
@@ -467,7 +468,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
 
   return (
     <div className="stage" id="stage">
-      {askLoc && <LocationAsk onChoose={chooseLoc} onClose={dismissLoc} />}
+      {askLoc && <LocationAsk modal title="Où cherchez-vous ?" text="PING cherche autour de vous. Donnez votre position ou une ville (jamais suivie, jamais partagée)." onChoose={chooseLoc} />}
       {/* Mobile : feuille du bas. Bureau : le même parcours est dans le panneau latéral (plus bas), à côté de la carte. */}
       <FindSheet open={findOpen && !isDesk} onClose={() => setFindOpen(false)}
         services={tradeKeys.map(k => ({ key: k, label: lab(k), icon: svcIc(k) }))}
@@ -503,7 +504,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 <div className="mobile-only" style={{ position: 'absolute', top: 172, right: 12, zIndex: 25 }}><SessionBadge space="particulier" /></div>
 
                 <div className="mapscene" id="mapscene" style={{ isolation: 'isolate' }}>
-                  <LiveMap userPos={userPos} youLabel={youLabel} pros={rawVisible} onSelect={onSelectPro} recenterTick={recenterTick} onMapClick={closePreview} selectedId={pvId} newIds={newIds} zones={zonesVisible} onSelectZone={onSelectZone} inset={mapInset} focusPts={focusPts} focusKey={focusKey} />
+                  {posSource !== 'fallback' && <LiveMap userPos={userPos} youLabel={youLabel} pros={rawVisible} onSelect={onSelectPro} recenterTick={recenterTick} onMapClick={closePreview} selectedId={pvId} newIds={newIds} zones={zonesVisible} onSelectZone={onSelectZone} inset={mapInset} focusPts={focusPts} focusKey={focusKey} />}
                 </div>
 
                 {/* Ligne d'état unique : « 7 en ligne près de vous ». Au toucher : détail par métier et accès au filtre. */}

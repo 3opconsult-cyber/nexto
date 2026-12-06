@@ -219,7 +219,8 @@ export default function AgendaPage() {
   const [doneQuery, setDoneQuery] = useState('')
   const [doneShown, setDoneShown] = useState(10)
 
-  const open = (t: any) => router.push(DONE.includes(t.status) ? `/mission/${t.id}/facture` : `/mission/${t.id}/chat`)
+  // Règle du 6/12/2026 : depuis l'agenda, une mission (en cours, à venir ou terminée) ouvre directement son chat.
+  const open = (t: any) => router.push(`/mission/${t.id}/chat`)
 
   // lean : carte « Aujourd'hui » allégée (heure seule, sans report/annulation/frise : tout est dans « Mission du jour » et la
   // conversation) ; 'first' garde le bouton « Mission du jour », 'more' ouvre directement l'écran du jour.
@@ -229,8 +230,8 @@ export default function AgendaPage() {
     const foldable = fold && (actionsOk || (withSuivi && !bookingPending(t)))
     const shown = !foldable || openCards.has(t.id)
     return (
-    <div key={t.id} role="link" tabIndex={0} onClick={() => lean === 'more' ? router.push(`/mission/${t.id}/jour`) : open(t)} aria-label={`${names[t.id] || 'Mission'}, ${badge(t).label}`}
-      onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) { lean === 'more' ? router.push(`/mission/${t.id}/jour`) : open(t) } }}
+    <div key={t.id} role="link" tabIndex={0} onClick={() => open(t)} aria-label={`${names[t.id] || 'Mission'}, ${badge(t).label}`}
+      onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) { open(t) } }}
       style={A ? { background: 'transparent', borderTop: '1px solid #E3EAE8', padding: '20px 0', marginBottom: 0, cursor: 'pointer', opacity: muted ? .75 : 1 } : { background: '#fff', border: '1px solid #E7EDEB', borderRadius: 14, padding: 14, marginBottom: 10, cursor: 'pointer', opacity: muted ? .75 : 1 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>

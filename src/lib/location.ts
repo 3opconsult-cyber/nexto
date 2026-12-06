@@ -164,12 +164,14 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
               const dLat = (q.lat - p.lat) * 111000, dLng = (q.lng - p.lng) * 111000 * Math.cos(p.lat * Math.PI / 180)
               if (Math.hypot(dLat, dLng) > 150) setPos({ lat: q.lat, lng: q.lng })
             }).catch(() => { /* on garde le relevé rapide, marqué approximatif */ })
-          }).catch(() => { fromProfile(!dismissed) })
-        } else fromProfile(!dismissed)
+          }).catch(() => { fromProfile(true) })
+        } else fromProfile(true)
       })
     }
-    if (profileRef.current === 'pro') {
-      fetchProfileCenter('pro').then(c => {
+    // Règle de Romain (6/12/2026), client ET prestataire : 1. l'adresse enregistrée du profil ; 2. à défaut, la
+    // géolocalisation ; 3. sinon on demande « Où cherchez-vous ? ». Jamais de ville par défaut.
+    if (profileRef.current) {
+      fetchProfileCenter(profileRef.current).then(c => {
         if (off) return
         if (c) { setPos(c.point); setCity(c.label); setSource('profile'); return }
         run()

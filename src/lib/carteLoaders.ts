@@ -95,16 +95,19 @@ export async function loadMapPros(center: Point, uid: string | null, radiusM = M
 }
 
 /** Centre de /map sans rien demander (même ordre que useInitialPosition, sans jamais ouvrir de fenêtre). */
-async function clientCenterQuiet(): Promise<Point> {
+async function clientCenterQuiet(): Promise<Point | null> {
+  // Même ordre que la carte (6/12/2026) : adresse du profil, puis ville choisie, puis position. Jamais de ville par défaut.
+  const c = await fetchProfileCenter('client').catch(() => null)
+  if (c?.point) return c.point
   const saved = readSavedLocation()
   if (saved?.kind === 'city') return { lat: saved.lat, lng: saved.lng }
   try {
     if (await geoPermission() === 'granted') return await readPositionOnce(5000)
-  } catch { /* position indisponible : adresse du profil */ }
-  const c = await fetchProfileCenter('client')
-  return c?.point || FALLBACK_POS
+  } catch { /* position indisponible */ }
+  return null
 }
 
-export async function warmClientMap(uid: string): Promise<MapCache> {
-  return loadMapPros(await clientCenterQuiet(), uid)
+export async function warmClientMap(uid: string): Promise<MapCache | null> {
+  const c = await clientCenterQuiet()
+  return c ? loadMapPros(c, uid) : null
 }
