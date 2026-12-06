@@ -29,5 +29,12 @@ Renvoi : `REGLES-METIER.md` (Prix et facturation) ; factures reçues : `RUBRIQUE
 - Fin de mission (note, 5 photos, heures en plus, geste commercial) : base prête (migration appliquée, fichier à renommer 069), écrans sur la branche `claude/a-faire-a-classer-fin-mission` (demande n°28), PAS en ligne. Scénario Martine Test / Romain Test : pas joué.
 - Demandes n°29 (audit) et n°30 (carte de proximité) : contenu de la n°30 repris et mis en ligne ; les deux peuvent être fermées.
 
+## État au 6/12/2026 (profil renommé « Client »)
+- En ligne, vu en production (compte de test) : la carte s'ouvre sur l'adresse du profil (« Mon adresse »), même avec une position ailleurs ; « Ici » passe à la position ; curseur de 5 m à 10 km ; plus aucune ville par défaut dans le code client (sans adresse ni position : « Où cherchez-vous ? », NON VÉRIFIÉ à l'écran, le compte de test a une adresse).
+- En ligne, non vu à l'écran : agenda, un appui sur une mission ouvre son chat ; compte rendu de fin de mission (note, 5 photos) dans le chat du prestataire ; avis masqué pendant un litige. Migration correspondante : `069_cloture_note_photos_geste.sql` (déjà appliquée en base le 30/11).
+- Tests du 6/12 en production : `parcours-rapide.mjs` 36 OK, `agenda-historique.mjs` 30 OK.
+- Maquette du parcours client (validée par Romain le 6/12 sauf points ci-dessous) : https://claude.ai/artifact/8RpzGiCkbmA2rVht169Fxo
+- Reste à faire, dans l'ordre : pastilles de rayon à la place du curseur ; « Créer une alerte » (table, écran, e-mail par Resend) ; vue semaine de l'agenda pour plusieurs prestataires ; commande en 3 choix courts ; code et QR dans le chat (écrans `/jour` et `/commande`) ; fiche : retirer « Statut et paiement » et « jusqu'à 15 km » ; geste commercial à brancher dans `/admin` ; séquestre et empreinte bancaire (en attente du choix de l'établissement de paiement) ; carte du prestataire : même règle « jamais de ville par défaut » (`src/app/pro/carte`, session Prestataire).
+
 ## À faire et notes
 Voir `A-FAIRE.md`, section Particulier.

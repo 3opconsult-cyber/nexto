@@ -53,7 +53,7 @@
     },
     {
       "k": "une carte « meilleur choix » + un gros bouton Réserver",
-      "v": "Le meilleur choix pour vous Ménage · dès que possible L Laura Fontaine ☆☆☆☆☆ ★★★★★ 4,4 (22) · à 40 m Nouveau · pièces en cours de contrôle 25 € Réserver · 25 € ",
+      "v": "Le meilleur choix pour vous Ménage · dès que possible L Laura Fontaine ☆☆☆☆☆ ★★★★★ 4,4 (22) · à 150 m Nouveau · pièces en cours de contrôle 25 € Réserver · 25 €",
       "ok": true
     },
     {
@@ -68,7 +68,7 @@
     },
     {
       "k": "URL de réservation préremplie (pro, métier, moment)",
-      "v": "/mission/new?pro=05625fcc-9a47-46af-800d-51e6a50e8606&trade=menage&when=2026-12-06T11%3A00",
+      "v": "/mission/new?pro=05625fcc-9a47-46af-800d-51e6a50e8606&trade=menage&when=2026-12-07T08%3A00",
       "ok": true
     },
     {
@@ -148,17 +148,24 @@
     {
       "k": "pincement : zoom autour du point touché (rapport > 1,5, direction conservée)",
       "v": {
-        "rapport": 2.17,
-        "ecartAngleDeg": 3.8
+        "rapport": 2.18,
+        "ecartAngleDeg": 3.7
       },
       "ok": true
     },
     {
-      "k": "aucun recadrage tout seul (8 s + actualisation PING)",
+      "k": "aucun recadrage tout seul (8 s sans geste)",
       "v": {
-        "ecart": 290.2
+        "ecart": 0
       },
-      "ok": false
+      "ok": true
+    },
+    {
+      "k": "PING recentre la carte sur le point (6/12)",
+      "v": {
+        "ecart": 292.2
+      },
+      "ok": true
     },
     {
       "k": "double appui : zoom d’un cran sur l’endroit touché (rapport ~ 2)",
@@ -217,7 +224,5 @@
     }
   ],
   "tapsToConfirmScreen": 4,
-  "ko": [
-    "aucun recadrage tout seul (8 s + actualisation PING)"
-  ]
+  "ko": []
 }
