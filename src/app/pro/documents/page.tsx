@@ -32,7 +32,7 @@ type Rubrique = { kind: Kind; title: string; help: string; types: { key: string;
 const RUBRIQUES: Rubrique[] = [
   { kind: 'identite', title: 'Identité', help: 'Carte d’identité (recto et verso) ou passeport en cours de validité.',
     types: [{ key: 'cni-recto', label: 'Carte d’identité — recto' }, { key: 'cni-verso', label: 'Carte d’identité — verso' }, { key: 'passeport', label: 'Passeport' }] },
-  { kind: 'rcpro', title: 'Assurances', help: 'Attestations en cours de validité.',
+  { kind: 'rcpro', title: 'Assurance', help: 'À déposer si elle est obligatoire pour votre activité. Attestation en cours de validité.', optional: true,
     types: [{ key: 'rcpro', label: 'Responsabilité civile professionnelle' }, { key: 'decennale', label: 'Garantie décennale' }, { key: 'autre', label: 'Autre attestation' }] },
   // L'attestation URSSAF est rangée ici (type `urssaf`) : l'enum doc_kind ne connaît que identite, rcpro, kbis,
   // diplome, sap et rib. Une rubrique à part demanderait ALTER TYPE … ADD VALUE (migration séparée).
@@ -75,7 +75,7 @@ const isImage = (p: string) => /\.(jpe?g|png|gif|webp|heic)$/i.test(p)
 
 function StatusLine({ label, ok, okText, missing }: { label: string; ok: boolean; okText: string; missing: ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 12, lineHeight: 1.45 }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, fontSize: 15, lineHeight: 1.45 }}>
       <span style={{ fontWeight: 700, color: '#123644', minWidth: 128 }}>{label}</span>
       <span style={{ color: ok ? '#0B8374' : '#4E6470', fontWeight: ok ? 700 : 500 }}>{ok ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Ic name="check" size={15} />{okText}</span> : missing}</span>
     </div>
@@ -91,6 +91,7 @@ export default function ProDocumentsPage() {
   const [siret, setSiret] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [openRub, setOpenRub] = useState<Record<string, boolean>>({})
   const [openAdd, setOpenAdd] = useState<Record<string, boolean>>({})
   const [toRemove, setToRemove] = useState<Piece | null>(null)
   const [adding, setAdding] = useState<{ kind: Kind; type: string } | null>(null)
@@ -201,20 +202,20 @@ export default function ProDocumentsPage() {
 
       <div className="a-head" style={{ background: '#123644', padding: '16px 20px 26px' }}>
         <NavDrawer />
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'rgba(255,255,255,.72)', margin: '18px 0 4px' }}>Mon entreprise</div>
+        <div style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'rgba(255,255,255,.72)', margin: '18px 0 4px' }}>Mon entreprise</div>
         <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, color: '#fff' }}>Mes pièces</div>
-        <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,.8)', marginTop: 6, maxWidth: '46ch', lineHeight: 1.5 }}>
-          Visibles par vous et l&apos;équipe PING seulement. PDF, JPG ou PNG, 10 Mo maximum.
+        <p style={{ fontSize: 15, color: 'rgba(255,255,255,.8)', marginTop: 6, maxWidth: '52ch', lineHeight: 1.5 }}>
+          Vous pouvez publier votre annonce tout de suite. Déposez votre pièce d&apos;identité (carte d&apos;identité ou passeport) sous 72 heures, pour la sécurité du client et du prestataire.
         </p>
       </div>
 
-      <div style={{ maxWidth: 640, margin: '0 auto', padding: '28px 20px 0', display: 'flex', flexDirection: 'column', gap: 36 }}>
-        {error && <div style={{ background: '#fff', borderRadius: 12, padding: '10px 14px', color: '#B3402F', fontSize: 12.5, fontWeight: 600 }}>{error}</div>}
+      <div style={{ maxWidth: 640, margin: '0 auto', padding: '28px 20px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {error && <div style={{ background: '#fff', borderRadius: 12, padding: '10px 14px', color: '#B3402F', fontSize: 15, fontWeight: 600 }}>{error}</div>}
 
         {asked.length > 0 && (
           <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14 }}>
-            <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14.5, color: '#123644' }}>Demandées pour vos services</div>
-            <div style={{ fontSize: 12, color: '#4E6470', marginTop: 3, lineHeight: 1.45 }}>Pièces et qualifications demandées par PING pour les services que vous proposez. Déposez-les dans la rubrique indiquée ci-dessous.</div>
+            <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>Demandées pour vos services</div>
+            <div style={{ fontSize: 15, color: '#4E6470', marginTop: 3, lineHeight: 1.45 }}>Pièces et qualifications demandées par PING pour les services que vous proposez. Déposez-les dans la rubrique indiquée ci-dessous.</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
               {asked.map(a => {
                 const given = pieces.some(p => p.kind === a.kind && p.type === a.type)
@@ -222,12 +223,12 @@ export default function ProDocumentsPage() {
                 return (
                   <div key={a.kind + '--' + a.type} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 11px', borderRadius: 11, background: '#F7F9F8' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: '#123644' }}>{a.label}</div>
-                      <div style={{ fontSize: 11, color: '#4E6470' }}>Demandée pour {a.services.join(', ').toLowerCase()}{rub ? ` · rubrique ${rub.title}` : ''}</div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>{a.label}</div>
+                      <div style={{ fontSize: 15, color: '#4E6470' }}>Demandée pour {a.services.join(', ').toLowerCase()}{rub ? ` · rubrique ${rub.title}` : ''}</div>
                     </div>
                     {given
-                      ? <span className="a-pill" style={{ padding: '2px 9px', borderRadius: 999, fontSize: 10.5, fontWeight: 700, background: STATUS.valid.bg, color: STATUS.valid.fg }}>Fournie</span>
-                      : <span style={{ fontSize: 11, fontWeight: 700, color: '#4E6470' }}>{a.required ? 'À fournir' : 'Facultatif'}</span>}
+                      ? <span className="a-pill" style={{ padding: '2px 9px', borderRadius: 999, fontSize: 15, fontWeight: 700, background: STATUS.valid.bg, color: STATUS.valid.fg }}>Fournie</span>
+                      : <span style={{ fontSize: 15, fontWeight: 700, color: '#4E6470' }}>{a.required ? 'À fournir' : 'Facultatif'}</span>}
                   </div>
                 )
               })}
@@ -235,46 +236,50 @@ export default function ProDocumentsPage() {
           </div>
         )}
 
-        {rubriques.map(r => {
+        {rubriques.filter(r => r.kind !== 'rib').map(r => {
           const mine = pieces.filter(p => p.kind === r.kind)
           const row = rows[r.kind]
           const exp = expiryOf(row)
           const st = row ? (exp?.expired ? STATUS.expired : STATUS[row.status]) : null
           return (
             <div key={r.kind} style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+              <div role="button" tabIndex={0} aria-expanded={!!openRub[r.kind]} data-rubrique={r.kind} onClick={() => setOpenRub(o => ({ ...o, [r.kind]: !o[r.kind] }))} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenRub(o => ({ ...o, [r.kind]: !o[r.kind] })) } }} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, cursor: 'pointer' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 12, background: '#F3F6F5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#123644" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{ICON[r.kind]}</svg>
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14.5, color: '#123644' }}>{r.title}</span>
+                    <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>{r.title}</span>
                     {st
-                      ? <span className="a-pill" style={{ padding: '2px 9px', borderRadius: 999, fontSize: 10.5, fontWeight: 700, background: st.bg, color: st.fg, whiteSpace: 'nowrap', maxWidth: '100%' }}>{st.label}</span>
-                      : <span style={{ fontSize: 11, fontWeight: 700, color: '#4E6470' }}>{r.optional ? 'Facultatif' : 'À fournir'}</span>}
+                      ? <span className="a-pill" style={{ padding: '2px 9px', borderRadius: 999, fontSize: 15, fontWeight: 700, background: st.bg, color: st.fg, maxWidth: '100%' }}>{st.label}</span>
+                      : <span style={{ fontSize: 15, fontWeight: 700, color: '#4E6470' }}>{r.optional ? 'Facultatif' : 'À fournir'}</span>}
                   </div>
-                  <div style={{ fontSize: 12, color: '#4E6470', marginTop: 3, lineHeight: 1.45 }}>{r.help}</div>
+                </div>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E6470" strokeWidth={2} strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0, alignSelf: 'center', transform: openRub[r.kind] ? 'rotate(180deg)' : 'none' }}><path d="M6 9l6 6 6-6" /></svg>
+              </div>
+              {openRub[r.kind] && (<>
+              <div>
+                  <div style={{ fontSize: 15, color: '#4E6470', marginTop: 3, lineHeight: 1.45 }}>{r.help}</div>
                   {row?.status === 'rejected' && (
-                    <div role="status" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,122,102,.1)', color: '#B3402F', fontSize: 12, fontWeight: 600, lineHeight: 1.45 }}>
+                    <div role="status" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'rgba(255,122,102,.1)', color: '#B3402F', fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>
                       Refusée{row.rejection_reason ? ` : ${row.rejection_reason}` : ''}. Déposez une nouvelle pièce : elle repart en contrôle. Une pièce refusée ne compte pas pour « profil vérifié par PING ».
                     </div>
                   )}
                   {(row?.status === 'rejected' || row?.status === 'expired' || exp?.expired) && (
                     <button type="button" disabled={busy === r.kind} onClick={() => choose(r.kind, mine[0]?.type || r.types[0].key)}
-                      style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 18px', border: 'none', borderRadius: 999, background: '#123644', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                      style={{ marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '0 18px', border: 'none', borderRadius: 999, background: '#123644', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
                       Renvoyer une pièce
                     </button>
                   )}
                   {exp && row?.status !== 'rejected' && (
-                    <div role="status" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: exp.expired || exp.days <= 14 ? 'rgba(255,122,102,.1)' : 'rgba(242,169,59,.14)', color: exp.expired || exp.days <= 14 ? '#B3402F' : '#7A5717', fontSize: 12, fontWeight: 600, lineHeight: 1.45 }}>
+                    <div role="status" style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: exp.expired || exp.days <= 14 ? 'rgba(255,122,102,.1)' : 'rgba(242,169,59,.14)', color: exp.expired || exp.days <= 14 ? '#B3402F' : '#7A5717', fontSize: 15, fontWeight: 600, lineHeight: 1.45 }}>
                       {expiryText(exp)}.
                     </div>
                   )}
                   {row?.status === 'valid' && row.valid_until && !exp && (
-                    <div style={{ fontSize: 11, color: '#4E6470', marginTop: 4 }}>Valable jusqu&apos;au {new Date(`${row.valid_until}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                    <div style={{ fontSize: 15, color: '#4E6470', marginTop: 4 }}>Valable jusqu&apos;au {new Date(`${row.valid_until}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
                   )}
-                </div>
               </div>
 
               {/* Statut par ligne (qc-production B6) : SIRET déclaré, et chaque type de pièce déposé ou non. */}
@@ -294,10 +299,10 @@ export default function ProDocumentsPage() {
                         {isImage(p.path) ? <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="M21 17l-5-5-9 9" /></> : <><path d="M6 2h9l5 5v15H6z" /><path d="M14 2v6h6" /></>}
                       </svg>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12.5, fontWeight: 700, color: '#123644' }}>{typeLabel(r, p)}</div>
-                        {p.at > 0 && <div style={{ fontSize: 11, color: '#4E6470' }}>Déposée le {new Date(p.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</div>}
+                        <div style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>{typeLabel(r, p)}</div>
+                        {p.at > 0 && <div style={{ fontSize: 15, color: '#4E6470' }}>Déposée le {new Date(p.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</div>}
                       </div>
-                      <button onClick={() => open(p)} style={{ minWidth: 56, minHeight: 44, padding: '0 10px', border: 'none', borderRadius: 10, background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Voir</button>
+                      <button onClick={() => open(p)} style={{ minWidth: 56, minHeight: 44, padding: '0 10px', border: 'none', borderRadius: 10, background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Voir</button>
                       <button onClick={() => setToRemove(p)} aria-label={`Supprimer ${typeLabel(r, p)}`} style={{ width: 44, height: 44, border: 'none', borderRadius: 10, background: 'none', color: '#4E6470', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
                       </button>
@@ -311,38 +316,44 @@ export default function ProDocumentsPage() {
               {(() => { const fold = (mine.length > 0 || r.optional) && !openAdd[r.kind]; return (
               <div style={{ marginTop: 12 }}>
                 <button type="button" onClick={() => setOpenAdd(o => ({ ...o, [r.kind]: !o[r.kind] }))} aria-expanded={!fold}
-                  style={{ display: fold ? 'flex' : 'none', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, borderRadius: 999, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>
+                  style={{ display: fold ? 'flex' : 'none', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 44, borderRadius: 999, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
                   Ajouter une pièce
                 </button>
                 <div style={{ display: fold ? 'none' : 'flex', flexDirection: 'column', gap: 6 }}>
                   {r.types.map(t => (
                     <div key={t.key} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ flex: '1 1 160px', fontSize: 12.5, color: '#123644', fontWeight: 600 }}>{t.label}</span>
+                      <span style={{ flex: '1 1 160px', fontSize: 15, color: '#123644', fontWeight: 600 }}>{t.label}</span>
                       <button disabled={busy === r.kind} onClick={() => choose(r.kind, t.key)}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', borderRadius: 999, minHeight: 44, padding: '0 18px', background: '#123644', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 'none', borderRadius: 999, minHeight: 44, padding: '0 18px', background: '#123644', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
                         Ajouter
                       </button>
                     </div>
                   ))}
                 </div>
-                {busy === r.kind && <div style={{ fontSize: 12, color: '#0B8374', fontWeight: 600, marginTop: 8 }}>Envoi en cours…</div>}
+                {busy === r.kind && <div style={{ fontSize: 15, color: '#0B8374', fontWeight: 600, marginTop: 8 }}>Envoi en cours…</div>}
               </div>
               ) })()}
+              </>)}
             </div>
           )
         })}
+
+        <a href="/pro/paiements" data-link="paiement" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, padding: '10px 14px', border: '1px solid #E7EDEB', borderRadius: 16, textDecoration: 'none', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>
+          Paiement et réception
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth={2} strokeLinecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+        </a>
       </div>
 
       <Modal open={!!viewing} onClose={() => setViewing(null)} title={viewing ? (rubriques.find(r => r.kind === viewing.piece.kind) ? typeLabel(rubriques.find(r => r.kind === viewing.piece.kind)!, viewing.piece) : 'Pièce') : undefined}>
         {viewing && (
           <div>
-            <p style={{ fontSize: 12, color: '#4E6470', margin: '0 0 12px' }}>Visible uniquement par vous et l&apos;équipe PING — jamais par les clients.</p>
+            <p style={{ fontSize: 15, color: '#4E6470', margin: '0 0 12px' }}>Visible uniquement par vous et l&apos;équipe PING — jamais par les clients.</p>
             {isImage(viewing.piece.path)
               ? <img src={viewing.url} alt="Pièce" style={{ width: '100%', borderRadius: 12, border: '1px solid #E7EDEB', display: 'block' }} />
               : <iframe src={viewing.url} style={{ width: '100%', height: 420, border: '1px solid #E7EDEB', borderRadius: 12 }} />}
             <a href={viewing.url} download target="_blank" rel="noreferrer"
-              style={{ display: 'block', textAlign: 'center', marginTop: 14, padding: 13, borderRadius: 999, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' }}>
+              style={{ display: 'block', textAlign: 'center', marginTop: 14, padding: 13, borderRadius: 999, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>
               Télécharger
             </a>
           </div>

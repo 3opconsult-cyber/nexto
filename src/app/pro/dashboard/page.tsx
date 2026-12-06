@@ -134,6 +134,20 @@ export default function ProDashboard() {
   const docAlerts = documentAlerts(docRowsFull)
   const piecesTodo = docAlerts.length > 0 || !(idOk && rcOk)
 
+  // Vignettes : ligne d'état tirée des données déjà chargées, sinon rien.
+  const inProgress = transactions.filter(t => ['pending', 'held', 'arrived'].includes(t.status)).length
+  const tiles: { href: string; label: string; icon: React.ReactNode; state?: string; todo?: boolean }[] = [
+    { href: '/pro/annonce', label: 'Mon annonce', icon: HUB_ICONS.eye, state: listingPct == null ? undefined : listingPct < 100 ? 'À compléter' : 'Complète', todo: listingPct != null && listingPct < 100 },
+    { href: '/pro/tarifs', label: 'Mes tarifs', icon: HUB_ICONS.tag },
+    { href: '/pro/disponibilites', label: 'Mes disponibilités', icon: HUB_ICONS.agenda },
+    { href: '/pro/documents', label: 'Mes pièces', icon: HUB_ICONS.id,
+      state: docAlerts.length ? 'À mettre à jour' : idOk && rcOk ? 'À jour' : 'À compléter', todo: piecesTodo },
+    { href: '/pro/paiements', label: 'Paiement et réception', icon: HUB_ICONS.card, state: hasIban ? 'IBAN renseigné' : 'IBAN à renseigner', todo: !hasIban },
+    { href: '/agenda', label: 'Mes missions', icon: HUB_ICONS.list, state: inProgress ? `${inProgress} en cours` : undefined },
+    { href: '/agenda?onglet=factures', label: 'Facturation', icon: HUB_ICONS.doc },
+    { href: '/pro/revenus', label: 'Mes revenus', icon: HUB_ICONS.chart },
+  ]
+
   const live = available && !pro?.payments_suspended_at
   // Premier écran compact (passe 2, 23/11) : une ligne par bloc, l'action en attente d'abord ; la fiche
   // (couverture, logo, fiche publique, tarifs) est derrière un appui sur la ligne de l'entreprise.
@@ -164,14 +178,34 @@ export default function ProDashboard() {
         </>
       )}
 
-      <div style={{ background: '#fff', borderRadius: '18px 18px 0 0', padding: '24px 20px 128px', minHeight: '70vh' }}>
+      <div style={{ background: '#fff', borderRadius: '18px 18px 0 0', padding: '16px 20px 96px', minHeight: '70vh' }}>
         {tab === 'hub' && pro && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 28, padding: '4px 2px 0' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '0 2px' }}>
             <ProSuspensionBanner />
 
             {/* Une question : où en sont mes commandes ? Réservation à accepter, en route, sur place, à valider, litige : une ligne chacune. */}
             <OrdersInProgress role="pro" transactions={transactions} />
 
+            {/* Grille de vignettes : tout Mon entreprise tient sur un écran ; le détail est derrière chaque vignette ou « Voir plus ». */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+              {tiles.map(t => (
+                <button key={t.href} type="button" data-tile={t.href} onClick={() => router.push(t.href)}
+                  style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 4, minHeight: 88, padding: '12px 14px', borderRadius: 16, border: `1.5px solid ${t.todo ? 'rgba(242,169,59,.6)' : '#E7EDEB'}`, background: '#F3F6F5', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
+                  <b style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 16, lineHeight: 1.25, color: '#123644' }}>{t.label}</b>
+                  {t.state && <span style={{ fontSize: 15, lineHeight: 1.3, fontWeight: 600, color: t.todo ? '#8A6520' : '#0B8374' }}>{t.state}</span>}
+                </button>
+              ))}
+            </div>
+
+            {!more && (
+              <button type="button" onClick={() => setMore(true)} aria-expanded={false} aria-label="Voir plus : fiche, litiges, paiements, aide"
+                style={{ minHeight: 48, borderRadius: 14, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+                Voir plus
+              </button>
+            )}
+
+            {more && <>
             {/* Mon annonce : état, complétude, actions à un appui (mise en pause, remise en ligne, modifier, aperçu). */}
             <MonAnnonceCard pro={pro} pct={listingPct} canPublishNow={listingOk}
               onActive={v => { setAvailable(v); setPro((p: any) => ({ ...p, is_active: v })) }} />
@@ -285,15 +319,7 @@ export default function ProDashboard() {
             {/* Maquette : « Mon activité » vient après l'annonce, la fiche et les éléments à ajouter ; le résumé du mois suit. */}
             <ProMonthBlock pro={pro} transactions={transactions} hideDispute />
 
-            {!more && (
-              <button type="button" onClick={() => setMore(true)} aria-expanded={false} aria-label="Voir plus : historique, paiements, aide"
-                style={{ minHeight: 52, marginTop: 14, borderRadius: 14, border: '1.5px solid #12B39C', background: '#fff', color: '#0B8374', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
-                Voir plus
-              </button>
-            )}
-
             <LiveZoneCard />
-            {more && <>
             <HubGroup title="Mon activité">
               <HubRow icon={HUB_ICONS.history} label="Historique de mes missions" sub="Statut et montant net, mission par mission" onClick={() => setTab('missions')} />
             </HubGroup>
@@ -326,7 +352,7 @@ export default function ProDashboard() {
             </>}
 
             <button type="button" onClick={async () => { const supabase = createClient(); await supabase.auth.signOut(); router.push('/') }}
-              style={{ alignSelf: 'center', minHeight: 44, padding: '0 16px', marginTop: 12, border: 'none', background: 'none', color: '#4E6470', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+              style={{ alignSelf: 'center', minHeight: 44, padding: '0 16px', border: 'none', background: 'none', color: '#4E6470', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
               Se déconnecter
             </button>
           </div>

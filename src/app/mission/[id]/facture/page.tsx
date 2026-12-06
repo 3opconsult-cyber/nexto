@@ -129,7 +129,7 @@ export default function FacturePage() {
         <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, marginTop: 12 }}>
           {txInfo?.missing ? 'Mission introuvable' : txInfo?.self ? 'Mission de test sans facture' : txInfo?.completed ? 'Facture introuvable' : 'Pas encore de facture'}
         </h2>
-        <p style={{ fontSize: 13, color: '#4E6470', marginTop: 6, lineHeight: 1.55 }}>
+        <p style={{ fontSize: 15, color: '#4E6470', marginTop: 6, lineHeight: 1.55 }}>
           {txInfo?.missing
             ? 'Cette mission n\u2019existe plus ou ne vous concerne pas. Vos missions sont dans l\u2019agenda.'
             : txInfo?.self
@@ -139,10 +139,10 @@ export default function FacturePage() {
               : 'Les documents sont émis automatiquement à la fin de la mission, dès que la fin est validée avec le client (QR, code ou confirmation) : c\u2019est elle qui fixe la durée réelle, donc le montant.'}
         </p>
         {txInfo?.missing && (
-          <a href="/agenda" style={{ display: 'inline-block', marginTop: 12, color: '#0B8374', fontWeight: 700, fontSize: 13 }}>Ouvrir mon agenda</a>
+          <a href="/agenda" style={{ display: 'inline-block', marginTop: 12, color: '#0B8374', fontWeight: 700, fontSize: 15 }}>Ouvrir mon agenda</a>
         )}
         {txInfo?.completed && !txInfo.self && (
-          <a href="/support" style={{ display: 'inline-block', marginTop: 12, color: '#0B8374', fontWeight: 700, fontSize: 13 }}>Contacter le support</a>
+          <a href="/support" style={{ display: 'inline-block', marginTop: 12, color: '#0B8374', fontWeight: 700, fontSize: 15 }}>Contacter le support</a>
         )}
       </div>
     </div>
@@ -159,6 +159,8 @@ export default function FacturePage() {
         }
         @media print { .legal-closed { display: block !important } }
         .legal-closed { display: none }
+        .sheet { --inv-s: 15px; --inv-t: 15px; --inv-b: 15px }
+        @media print { .sheet { --inv-s: 11px; --inv-t: 9px; --inv-b: 13.5px } }
         @page { size: A4; margin: 0 }
       `}</style>
 
@@ -189,42 +191,47 @@ export default function FacturePage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 14 }}>
             {/* Le prestataire facture sous son propre en-tête : PING n'apparaît que sur ses propres relevés (PING-C, PING-V). */}
             {isFees ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                <Sign size={26} />
-                <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, letterSpacing: '-.02em' }}>ping</span>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                  <Sign size={26} />
+                  <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, letterSpacing: '-.02em' }}>ping</span>
+                </div>
+                <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 8 }}>
+                  {isFees ? 'Facturé à' : 'Client'} · <span style={{ color: '#123644', fontWeight: 600 }}>{[inv.client_snapshot?.nom, inv.client_snapshot?.ville].filter(Boolean).join(', ') || '—'}</span>
+                </div>
               </div>
             ) : (
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, letterSpacing: '-.01em', lineHeight: 1.25 }}>
                   {iss?.enseigne || iss?.nom || 'Prestataire'}
                 </div>
-                <div style={{ fontSize: 11, color: '#4E6470', marginTop: 2 }}>
+                <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 2 }}>
                   {inv.template === 'recapitulatif' ? 'Prestation entre particuliers' : iss?.siret ? `SIRET ${iss.siret}` : ''}
+                </div>
+                <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 8 }}>
+                  {isFees ? 'Facturé à' : 'Client'} · <span style={{ color: '#123644', fontWeight: 600 }}>{[inv.client_snapshot?.nom, inv.client_snapshot?.ville].filter(Boolean).join(', ') || '—'}</span>
                 </div>
               </div>
             )}
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.1em', color: '#4E6470', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: 'var(--inv-t)', fontWeight: 700, letterSpacing: '.1em', color: '#4E6470', textTransform: 'uppercase' }}>
                 {inv.template === 'recapitulatif' ? 'Reçu' : docTitle(inv)}
               </div>
               <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, marginTop: 3 }}>{inv.number}</div>
-              <div style={{ fontSize: 11, color: '#4E6470', marginTop: 2 }}>{new Date(inv.issued_at).toLocaleDateString('fr-FR')}</div>
+              <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 2 }}>{new Date(inv.issued_at).toLocaleDateString('fr-FR')}</div>
             </div>
           </div>
 
-          {/* Une ligne pour le client. */}
-          <div style={{ fontSize: 12.5, color: '#4E6470', margin: '14px 0 10px' }}>
-            {isFees ? 'Facturé à' : 'Client'} · <span style={{ color: '#123644', fontWeight: 600 }}>{[inv.client_snapshot?.nom, inv.client_snapshot?.ville].filter(Boolean).join(', ') || '—'}</span>
-          </div>
+          <div style={{ height: 14 }} />
 
           {/* Une ligne pour la prestation (ou les frais), le détail du calcul dessous. */}
           {isFees ? (
             (inv.lines || []).map((l, i) => { const dl = displayLine(inv, l); return (
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 13.5 }}>{dl.libelle}</div>
-                  {dl.detail && <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 2 }}>{dl.detail}</div>}
-                  {inv.legal?.taux && <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 4 }}>{tauxLabel(inv.legal.taux)}</div>}
+                  <div style={{ fontWeight: 600, fontSize: 'var(--inv-b)' }}>{dl.libelle}</div>
+                  {dl.detail && <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 2 }}>{dl.detail}</div>}
+                  {inv.legal?.taux && <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 4 }}>{tauxLabel(inv.legal.taux)}</div>}
                 </div>
                 <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>{EUR(Number(l.montant_cents ?? 0))}</div>
               </div>
@@ -242,16 +249,16 @@ export default function FacturePage() {
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14 }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 13.5 }}>{sup ? [l0.prestation, `forfait ${String(l0.heures_incluses).replace('.', ',')} h`].filter(Boolean).join(' · ') : (titre || 'Prestation')}</div>
-                    {sous && <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>{sous}</div>}
+                    <div style={{ fontWeight: 600, fontSize: 'var(--inv-b)' }}>{sup ? [l0.prestation, `forfait ${String(l0.heures_incluses).replace('.', ',')} h`].filter(Boolean).join(' · ') : (titre || 'Prestation')}</div>
+                    {sous && <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 3 }}>{sous}</div>}
                   </div>
                   {amt(sup ? (forfait as number) : montant)}
                 </div>
                 {sup > 0 && (
                   <div data-heures-sup style={{ display: 'flex', justifyContent: 'space-between', gap: 14, marginTop: 10 }}>
                     <div>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>Heures supplémentaires{supH ? ` · ${String(supH).replace('.', ',')} h` : ''}</div>
-                      <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 3 }}>{EUR(Number(l0.taux_horaire_cents))} de l’heure, au-delà du forfait</div>
+                      <div style={{ fontWeight: 600, fontSize: 'var(--inv-b)' }}>Heures supplémentaires{supH ? ` · ${String(supH).replace('.', ',')} h` : ''}</div>
+                      <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 3 }}>{EUR(Number(l0.taux_horaire_cents))} de l’heure, au-delà du forfait</div>
                     </div>
                     {amt(sup)}
                   </div>
@@ -267,15 +274,15 @@ export default function FacturePage() {
             <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 24 }}>{EUR(inv.net_cents)}</span>
           </div>
           {inv.legal?.franchise_tva && (
-            <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 4 }}>{inv.legal.franchise_tva}</div>
+            <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 4 }}>{inv.legal.franchise_tva}</div>
           )}
           {av && (
             <div style={{ marginTop: 14, padding: '12px 14px', borderRadius: 14, background: 'rgba(18,179,156,.08)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13.5, fontWeight: 700 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 'var(--inv-b)', fontWeight: 700 }}>
                 <span>Avoir{av.number ? ` n° ${av.number}` : ''}{av.date ? ` du ${new Date(av.date).toLocaleDateString('fr-FR')}` : ''}</span>
                 <span style={{ whiteSpace: 'nowrap' }}>− {EUR(av.cents)}</span>
               </div>
-              <div style={{ fontSize: 11.5, color: '#4E6470', marginTop: 2 }}>{av.reason}</div>
+              <div style={{ fontSize: 'var(--inv-s)', color: '#4E6470', marginTop: 2 }}>{av.reason}</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 }}>
                 <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14 }}>
                   {inv.template === 'recapitulatif' ? 'Montant perçu après avoir' : 'Net à payer après avoir'}
@@ -287,14 +294,14 @@ export default function FacturePage() {
 
           {/* Mentions légales : repliées à l'écran, toujours imprimées ; le PDF les contient en entier. */}
           <button type="button" className="no-print" onClick={() => setLegalOpen(o => ({ ...o, [inv.number]: !o[inv.number] }))} aria-expanded={legalShown}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 12, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: '#4E6470', font: '600 13px Inter, sans-serif', textAlign: 'left' }}>
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 12, padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: '#4E6470', font: '600 15px Inter, sans-serif', textAlign: 'left' }}>
             <span style={{ flex: 1 }}>{inv.template === 'recapitulatif' ? (inv.legal?.avertissement || 'Ce reçu n’est pas une facture.') : 'Mentions légales'}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true" style={{ flexShrink: 0, transform: legalShown ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}><path d="M9 6l6 6-6 6" /></svg>
           </button>
-          <div className={legalShown ? undefined : 'legal-closed'} style={{ fontSize: 11, color: '#4E6470', lineHeight: 1.6, marginTop: 6 }}>
+          <div className={legalShown ? undefined : 'legal-closed'} style={{ fontSize: 'var(--inv-s)', color: '#4E6470', lineHeight: 1.6, marginTop: 6 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 10 }}>
               <div>
-                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase' }}>{isFees ? 'Émis par' : inv.template === 'recapitulatif' ? 'Intervenant' : 'Émetteur'}</div>
+                <div style={{ fontSize: 'var(--inv-t)', fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase' }}>{isFees ? 'Émis par' : inv.template === 'recapitulatif' ? 'Intervenant' : 'Émetteur'}</div>
                 {isFees ? (
                   <>
                     <div style={{ fontWeight: 600 }}>{iss?.nom || PLATFORM_PENDING}</div>
@@ -319,7 +326,7 @@ export default function FacturePage() {
                 )}
               </div>
               <div>
-                <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase' }}>{isFees ? 'Facturé à' : 'Client'}</div>
+                <div style={{ fontSize: 'var(--inv-t)', fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase' }}>{isFees ? 'Facturé à' : 'Client'}</div>
                 <div style={{ fontWeight: 600 }}>{inv.client_snapshot?.nom || '—'}</div>
                 {inv.client_snapshot?.adresse && <div>{inv.client_snapshot.adresse}</div>}
                 {inv.client_snapshot?.ville && <div>{inv.client_snapshot.ville}</div>}

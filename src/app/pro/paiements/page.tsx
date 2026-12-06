@@ -35,6 +35,9 @@ const MANDAT: Record<string, { t: string; fg: string; bg: string; txt: string }>
 
 const maskIban = (raw: string) => { const c = cleanIban(raw); return c.length > 8 ? formatIban(c.slice(0, 4) + '•'.repeat(c.length - 8) + c.slice(-4)) : c }
 const input = { width: '100%', border: '1.5px solid #E7EDEB', borderRadius: 11, padding: '0 12px', minHeight: 48, fontSize: 16, fontFamily: 'Inter, sans-serif', boxSizing: 'border-box' as const }
+const LIMIT = 5
+const moreBtn = { width: '100%', minHeight: 48, marginTop: 8, border: '1.5px solid #E7EDEB', borderRadius: 999, background: '#fff', color: '#0B8374', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' } as const
+const part = { margin: 0, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644' } as const
 const label = { fontSize: 15, fontWeight: 700, color: '#4E6470', textTransform: 'uppercase' as const, letterSpacing: '.03em', margin: '10px 0 5px', display: 'block' }
 
 export default function ProPaiementsPage() {
@@ -60,6 +63,9 @@ export default function ProPaiementsPage() {
   const [copied, setCopied] = useState(false)
   const [askingNot, setAskingNot] = useState<string | null>(null)
   const [rowErr, setRowErr] = useState('')
+  // Listes courtes : 5 lignes les plus urgentes, le reste derrière « Voir les N autres ».
+  const [allOwed, setAllOwed] = useState(false)
+  const [allConfirm, setAllConfirm] = useState(false)
 
   async function load() {
     const supabase = createClient()
@@ -160,23 +166,28 @@ export default function ProPaiementsPage() {
 
   return (
     <div className="aere aere-pro a-lift" style={{ minHeight: '100vh', background: '#fff', fontFamily: 'Inter, sans-serif', paddingBottom: 100 }}>
-      <BackHeader title="Paiements" fallback="/pro/dashboard" />
+      <BackHeader title="Paiement et réception" fallback="/pro/dashboard" />
       <div style={{ padding: '24px 20px 28px' }}>
         <div className="a-stack" style={{ maxWidth: 560, margin: '0 auto' }}>
           <ProSuspensionBanner />
 
-          <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 16 }}>
-            <h2 style={{ margin: 0, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>Comment vous êtes payé</h2>
-            <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '6px 0 0' }}>
+          <section className="a-stack" aria-label="Recevoir mes paiements">
+          <h2 style={part}>Recevoir mes paiements</h2>
+          <details className="a-more" style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: '0 16px' }}>
+            <summary>Comment vous êtes payé</summary>
+            <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '0 0 14px' }}>
               Le client vous vire la prestation directement, avec la référence de la facture. Vous virez votre commission à PING{rate !== null ? ` (${String(Math.round(rate * 1000) / 10).replace('.', ',')} % pour les nouvelles réservations ; chaque mission garde son taux)` : ''}.
             </p>
-          </div>
+          </details>
 
           <div id="virement" style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 16 }}>
             <h2 style={{ margin: 0, fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>Votre IBAN</h2>
-            <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '4px 0 0' }}>
-              Donné seulement au client d&apos;une mission terminée et facturée. PING ne touche pas à cet argent ; votre IBAN n&apos;apparaît jamais sur votre fiche publique.
-            </p>
+            <details className="a-more">
+              <summary style={{ minHeight: 44 }}>Qui voit mon IBAN ?</summary>
+              <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '0 0 8px' }}>
+                Donné seulement au client d&apos;une mission terminée et facturée. PING ne touche pas à cet argent ; votre IBAN n&apos;apparaît jamais sur votre fiche publique.
+              </p>
+            </details>
             {!editIban ? (
               <>
                 <p style={{ margin: '10px 0 0', fontSize: 14, color: '#123644' }}>
@@ -208,46 +219,10 @@ export default function ProPaiementsPage() {
           </div>
 
           <div>
-          <div className="a-h" style={{ margin: '0 0 6px' }}>Commissions à régler à PING</div>
-          <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, overflow: 'hidden' }}>
-            {owed.length === 0 && <div style={{ padding: 16, fontSize: 15, color: '#4E6470' }}>Rien à régler.</div>}
-            {owed.map((t, i) => {
-              const sst = transferState(t)
-              const open = sst === 'a_payer' || sst === 'en_retard'
-              return (
-                <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '14px 0', borderTop: i ? '1px solid #E3EAE8' : 'none' }}>
-                  <a href={`/mission/${t.transaction_id}/facture`} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: '#123644' }}>
-                    <b style={{ display: 'block', fontSize: 15 }}>{t.reference} · {EUR(t.amount_cents)}</b>
-                    <small style={{ color: '#4E6470', fontSize: 15 }}>{sst === 'en_retard' ? 'en retard' : `avant le ${new Date(t.due_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</small>
-                  </a>
-                  {open
-                    ? <button type="button" disabled={vbusy === t.id} onClick={() => declare(t)} style={{ minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer', opacity: vbusy === t.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>J&apos;ai viré</button>
-                    : <span style={{ fontSize: 15, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: TRANSFER_STATUS[sst].bg, color: TRANSFER_STATUS[sst].fg, whiteSpace: 'nowrap' }}>{TRANSFER_STATUS[sst].t}</span>}
-                </div>
-              )
-            })}
-          </div>
-          <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14, marginTop: 20 }}>
-            <b style={{ fontSize: 15, color: '#123644' }}>Virer à PING</b>
-            {pingIban?.iban ? (
-              <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '4px 0 0' }}>
-                {pingIban.beneficiary} · IBAN {formatIban(pingIban.iban)}{pingIban.bic ? ` · BIC ${pingIban.bic}` : ''}
-                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(pingIban.iban.replace(/\s/g, '')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { } }}
-                  style={{ marginLeft: 8, minHeight: 44, minWidth: 68, border: '1px solid #E7EDEB', background: '#fff', color: '#0B8374', borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{copied ? 'Copié' : 'Copier'}</button>
-                <br />Référence : le numéro PING-V-… du document
-              </p>
-            ) : (
-              <p style={{ fontSize: 15, color: '#8A6520', lineHeight: 1.5, margin: '4px 0 0' }}>IBAN de PING pas encore renseigné : les coordonnées bancaires de PING vous seront communiquées très prochainement.</p>
-            )}
-          </div>
-
-          </div>
-
-          <div>
           <div className="a-h" style={{ margin: '0 0 6px' }}>Virements de vos clients à vérifier</div>
           <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, overflow: 'hidden' }}>
             {toConfirm.length === 0 && <div style={{ padding: 16, fontSize: 15, color: '#4E6470' }}>Tout est reçu.</div>}
-            {toConfirm.map((t, i) => {
+            {(allConfirm ? toConfirm : toConfirm.slice(0, LIMIT)).map((t, i) => {
               const sst = transferState(t)
               return (
                 <div key={t.id} style={{ padding: '14px 0', borderTop: i ? '1px solid #E3EAE8' : 'none' }}>
@@ -282,8 +257,10 @@ export default function ProPaiementsPage() {
             })}
             {rowErr && <p style={{ color: '#B3402F', fontSize: 15, margin: '0 0 8px' }}>{rowErr}</p>}
           </div>
+          {!allConfirm && toConfirm.length > LIMIT && <button type="button" onClick={() => setAllConfirm(true)} style={moreBtn}>Voir les {toConfirm.length - LIMIT} autres</button>}
           <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '12px 0 0' }}>Le client a annoncé son virement : notez « Reçu » dès qu’il apparaît sur votre compte, ou « Non reçu » s’il manque.</p>
           </div>
+
           {!st ? (
             <div style={{ textAlign: 'center', padding: 30, color: '#4E6470', fontWeight: 600, fontSize: 15 }}>Chargement…</div>
           ) : !st.actif ? (
@@ -360,6 +337,55 @@ export default function ProPaiementsPage() {
             </>
           )}
 
+          </section>
+
+          <section className="a-stack" aria-label="Régler ma commission PING">
+          <h2 style={part}>Régler ma commission PING</h2>
+          <div>
+          <div className="a-h" style={{ margin: '0 0 6px' }}>Commissions à régler à PING</div>
+          <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, overflow: 'hidden' }}>
+            {owed.length === 0 && <div style={{ padding: 16, fontSize: 15, color: '#4E6470' }}>Rien à régler.</div>}
+            {(allOwed ? owed : owed.slice(0, LIMIT)).map((t, i) => {
+              const sst = transferState(t)
+              const open = sst === 'a_payer' || sst === 'en_retard'
+              return (
+                <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '14px 0', borderTop: i ? '1px solid #E3EAE8' : 'none' }}>
+                  <a href={`/mission/${t.transaction_id}/facture`} style={{ flex: 1, minWidth: 0, textDecoration: 'none', color: '#123644' }}>
+                    <b style={{ display: 'block', fontSize: 15 }}>{t.reference} · {EUR(t.amount_cents)}</b>
+                    <small style={{ color: '#4E6470', fontSize: 15 }}>{sst === 'en_retard' ? 'en retard' : `avant le ${new Date(t.due_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</small>
+                  </a>
+                  {open
+                    ? <button type="button" disabled={vbusy === t.id} onClick={() => declare(t)} style={{ minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer', opacity: vbusy === t.id ? 0.6 : 1, whiteSpace: 'nowrap' }}>J&apos;ai viré</button>
+                    : <span style={{ fontSize: 15, fontWeight: 700, padding: '4px 10px', borderRadius: 999, background: TRANSFER_STATUS[sst].bg, color: TRANSFER_STATUS[sst].fg, whiteSpace: 'nowrap' }}>{TRANSFER_STATUS[sst].t}</span>}
+                </div>
+              )
+            })}
+          </div>
+          {!allOwed && owed.length > LIMIT && <button type="button" onClick={() => setAllOwed(true)} style={moreBtn}>Voir les {owed.length - LIMIT} autres</button>}
+          <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14, marginTop: 20 }}>
+            <b style={{ fontSize: 15, color: '#123644' }}>Virer à PING</b>
+            {pingIban?.iban ? (
+              <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '4px 0 0' }}>
+                {pingIban.beneficiary} · IBAN {formatIban(pingIban.iban)}{pingIban.bic ? ` · BIC ${pingIban.bic}` : ''}
+                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(pingIban.iban.replace(/\s/g, '')); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { } }}
+                  style={{ marginLeft: 8, minHeight: 44, minWidth: 68, border: '1px solid #E7EDEB', background: '#fff', color: '#0B8374', borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>{copied ? 'Copié' : 'Copier'}</button>
+                <br />Référence : le numéro PING-V-… du document
+              </p>
+            ) : (
+              <p style={{ fontSize: 15, color: '#8A6520', lineHeight: 1.5, margin: '4px 0 0' }}>IBAN de PING pas encore renseigné : les coordonnées bancaires de PING vous seront communiquées très prochainement.</p>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 56, marginTop: 12, padding: '0 14px', border: '1px solid #E7EDEB', borderRadius: 16, background: '#F6F8F7' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, fontWeight: 700, color: '#4E6470' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4E6470" strokeWidth="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>
+              Carte bancaire : bientôt
+            </span>
+            <button type="button" disabled aria-disabled="true" style={{ minHeight: 44, padding: '0 16px', borderRadius: 999, border: '1.5px solid #E7EDEB', background: '#fff', color: '#4E6470', fontWeight: 700, fontSize: 15, opacity: .6, cursor: 'not-allowed' }}>Bientôt</button>
+          </div>
+
+
+          </div>
+
           {st && (
             <div id="mandat" style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -397,6 +423,8 @@ export default function ProPaiementsPage() {
               <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '6px 0 0' }}>{st?.actif ? 'Retenu automatiquement sur votre prochain versement.' : 'À régler par virement à PING, avec la référence de la facture. Au-delà du plafond d’impayés, le compte est suspendu.'}</p>
             </div>
           )}
+
+          </section>
         </div>
       </div>
     </div>

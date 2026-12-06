@@ -58,7 +58,7 @@ export type ListingFacts = {
 
 export function listingChecks(f: ListingFacts): ListingCheck[] {
   return [
-    { key: 'photo', label: 'Une photo', done: f.photo, anchor: 'ann-photos', hint: 'Une photo de couverture ou un logo.' },
+    { key: 'photo', label: 'Une photo', done: f.photo, anchor: 'ann-photos', hint: 'Une photo de couverture ou une photo de vous.' },
     { key: 'bio', label: `Une présentation d’au moins ${BIO_MIN} caractères`, done: f.bioLength >= BIO_MIN, anchor: 'ann-bio', hint: f.bioLength ? `${f.bioLength} / ${BIO_MIN} caractères pour l’instant.` : 'Quelques phrases sur vous et votre façon de travailler.' },
     { key: 'tarif', label: 'Au moins un tarif', done: f.tarifs > 0, href: back('/pro/tarifs'), hint: 'Indispensable pour être réservé.' },
     { key: 'position', label: 'Votre position sur la carte', done: f.placed, href: back('/pro/onboarding'), hint: 'Votre adresse, pour apparaître près des clients.' },

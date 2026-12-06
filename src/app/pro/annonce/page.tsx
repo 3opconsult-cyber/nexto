@@ -57,6 +57,7 @@ export default function MonAnnoncePage() {
   const [uploading, setUploading] = useState<'cover' | 'logo' | 'gallery' | null>(null)
   const [publishing, setPublishing] = useState(false)
   const [view, setView] = useState<'edit' | 'preview'>('edit')
+  const [moreOpen, setMoreOpen] = useState(false)
 
   // ?apercu : ouvre l'aperçu client (lien « Aperçu » de Mon entreprise).
   useEffect(() => {
@@ -271,6 +272,10 @@ export default function MonAnnoncePage() {
     </div>
   )
 
+  const todo = checks.filter(c => !c.done)
+  // Libellés courts des vignettes (les libellés complets restent dans src/lib/listing.ts).
+  const todoLabel: Record<string, string> = { photo: 'Ma photo', bio: 'Ma présentation', tarif: 'Un tarif', position: 'Ma position', creneau: 'Un créneau libre', identite: 'Pièce d’identité' }
+
   const gauge = (
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
@@ -280,29 +285,31 @@ export default function MonAnnoncePage() {
       <div style={{ height: 8, borderRadius: 999, background: '#EEF3F2', overflow: 'hidden', margin: '8px 0 12px' }}>
         <div style={{ width: `${score}%`, height: '100%', background: TEAL, borderRadius: 999, transition: 'width .3s' }} />
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {checks.map(c => (
-          <div key={c.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-            <span style={{ width: 18, height: 18, borderRadius: '50%', flexShrink: 0, marginTop: 1, display: 'grid', placeItems: 'center', background: c.done ? TEAL : '#fff', border: c.done ? 'none' : '1.5px solid #C9D5D2' }}>
-              {c.done && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5"><path d="M20 6L9 17l-5-5" /></svg>}
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: NAVY }}>{c.label}</div>
-              {!c.done && <div style={{ fontSize: 15, color: SLATE, marginTop: 1 }}>{c.hint}</div>}
-            </div>
-            {!c.done && (c.href || c.anchor) && <button style={{ ...link, fontSize: 15, flexShrink: 0, minHeight: 44, minWidth: 44, padding: '0 6px' }} onClick={() => goComplete(c)}>Compléter</button>}
+      {/* Seuls les points manquants prennent de la place : une vignette chacune, qui mène au champ concerné. */}
+      {todo.length > 0 ? (
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+            {todo.map(c => (
+              <button key={c.key} type="button" data-todo={c.key} disabled={!(c.href || c.anchor)} onClick={() => goComplete(c)}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 56, padding: '8px 12px', borderRadius: 14, border: '1.5px solid rgba(242,169,59,.6)', background: '#fff', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, lineHeight: 1.25, color: NAVY }}>
+                <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TEAL_D} strokeWidth="2.4" strokeLinecap="round" style={{ flexShrink: 0 }}><path d="M12 5v14M5 12h14" /></svg>
+                <span style={{ flex: 1, minWidth: 0 }}>{todoLabel[c.key] || c.label}</span>
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
-      <p style={{ ...sub, margin: '12px 0 0' }}>Minimum pour être en ligne : un tarif et votre position. Le reste rend l’annonce plus rassurante.</p>
+          <p style={{ ...sub, margin: '10px 0 0' }}>Pour être en ligne : un tarif et votre position.</p>
+        </>
+      ) : (
+        <p style={{ ...sub, margin: 0, color: TEAL_D, fontWeight: 700 }}>Tous les points sont complets.</p>
+      )}
     </div>
   )
 
   const editor = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div id="ann-photos" style={{ ...card, scrollMarginTop: 16 }}>
         <div style={h3}>Photos principales</div>
-        <p style={sub}>La photo de couverture et votre logo ou portrait, en tête de l’annonce.</p>
+        <p style={sub}>Une photo de couverture et une photo de vous, en tête de l’annonce.</p>
         <div style={{ display: 'flex', gap: 10 }}>
           {(['cover', 'logo'] as const).map(kind => {
             const url = kind === 'cover' ? pro.photo_url : pro.logo_url
@@ -311,7 +318,7 @@ export default function MonAnnoncePage() {
                 background: url ? `url(${url}) center/cover` : '#F3F6F5', border: url ? 'none' : '1.5px dashed #C9D5D2', display: 'grid', placeItems: 'center' }}>
                 <input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) uploadMain(kind, f); e.target.value = '' }} />
                 <span style={{ background: url ? 'rgba(18,54,68,.6)' : 'transparent', color: url ? '#fff' : SLATE, fontSize: 15, fontWeight: 700, padding: '5px 10px', borderRadius: 999 }}>
-                  {uploading === kind ? 'Envoi…' : url ? 'Changer' : kind === 'cover' ? '+ Couverture' : '+ Logo ou portrait'}
+                  {uploading === kind ? 'Envoi…' : url ? 'Changer' : kind === 'cover' ? '+ Couverture' : '+ Ma photo'}
                 </span>
               </label>
             )
@@ -329,6 +336,7 @@ export default function MonAnnoncePage() {
       <div id="ann-bio" style={{ ...card, scrollMarginTop: 16 }}>
         <div style={h3}>Présentation</div>
         <p style={sub}>Qui vous êtes, votre expérience, votre façon de travailler. Au moins {BIO_MIN} caractères.</p>
+        <p data-ann-contact-note style={{ ...sub, margin: '-6px 0 12px', color: NAVY, fontWeight: 700 }}>Téléphone, e-mail, site et réseaux sociaux ne sont pas affichés : tout passe par PING.</p>
         <textarea style={{ ...input, minHeight: 120, resize: 'vertical', lineHeight: 1.5 }} value={bio} maxLength={1200}
           placeholder="Bonjour, je m’appelle…" onChange={e => edit(setBio)(e.target.value)} />
         <div style={{ fontSize: 15, color: bio.trim().length >= BIO_MIN ? TEAL_D : SLATE, textAlign: 'right', marginTop: 4, fontWeight: 600 }}>
@@ -336,6 +344,11 @@ export default function MonAnnoncePage() {
         </div>
       </div>
 
+      <button type="button" onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen} data-ann-more
+        style={{ minHeight: 52, borderRadius: 14, border: '1.5px solid #12B39C', background: '#fff', color: TEAL_D, fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' }}>
+        {moreOpen ? 'Masquer les réglages' : 'Plus de réglages : points forts, zone, tarifs, créneaux, galerie'}
+      </button>
+      {moreOpen && <>
       <div style={card}>
         <div style={h3}>Points forts</div>
         <p style={sub}>Ce que vous proposez en plus. Ce sont des informations que vous déclarez.</p>
@@ -442,6 +455,7 @@ export default function MonAnnoncePage() {
           Supprimer mon annonce
         </button>
       </div>
+      </>}
       <ConfirmSheet open={delAsk} danger busy={deleting} title="Supprimer votre annonce ?"
         text="Votre accroche, votre présentation et vos photos seront effacées, et vous ne serez plus visible sur la carte. Vos missions et vos factures ne sont pas touchées."
         confirmLabel="Supprimer" cancelLabel="Garder mon annonce" onConfirm={deleteListing} onCancel={() => setDelAsk(false)} />
@@ -471,7 +485,7 @@ export default function MonAnnoncePage() {
       </div>
 
       <div style={{ background: '#fff', borderRadius: '24px 24px 0 0', padding: '28px 20px', minHeight: '75vh', paddingBottom: dirty ? 160 : 110 }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 32 }}>
+        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 20 }}>
           {statusBox}
           {msg && (
             <div role="status" style={{ padding: '11px 14px', borderRadius: 12, fontSize: 15, fontWeight: 600, lineHeight: 1.45,
