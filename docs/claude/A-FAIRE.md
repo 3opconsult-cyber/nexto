@@ -96,6 +96,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 ## Design
 | Point | Statut |
 |---|---|
+| 7/12/2026 (Romain, depuis Admin) : maquettes jouables de validation, une par profil (Client, Prestataire, Admin), même navigation que sur Flow. Tout est dans `BRIEF-MAQUETTES-JOUABLES.md`. Session propriétaire : « PING · Design 2 · maquettes jouables », aucune autre | à faire, Client d'abord |
 | Remesure de fidélité à la maquette avec gardien-fidelite (dernière : 27,4 %) | à faire |
 | Pastilles « N RDV » coupées à 390 px, barre du bas | à faire |
 | Retirer `ping-legacy.css` | à faire |
