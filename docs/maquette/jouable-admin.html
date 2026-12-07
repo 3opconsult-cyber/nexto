@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>PING · Maquette jouable · Admin</title>
-<!-- Maquette jouable de validation, profil Admin (équipe PING). Demande de Romain du 7/12/2026
+<!-- Maquette jouable de validation, profil Admin. Demande de Romain du 7/12/2026
      (docs/claude/BRIEF-MAQUETTES-JOUABLES.md). App prise comme référence : 7/12/2026, commit 9f4c391.
      Fichier autonome : aucune donnée réelle, aucune écriture, aucun appel réseau hors polices.
      Copie identique : public/maquette-jouable-admin.html -->
@@ -33,7 +33,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 22px;-webkit-overflow-scrolling:touch}
 .body.flush{padding:0}
 .tabs{flex:none;display:flex;background:#fff;border-top:1px solid var(--line)}
-.tabs button{flex:1 1 auto;padding:0 3px;min-width:44px;letter-spacing:-.02em;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--slate)}
+.tabs button{flex:1;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--slate)}
 .tabs button.on{color:var(--tealD)}
 .tabs button.mis{color:var(--tealD)}
 .tabs button.mis span.r{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#0B8374,#08695D);color:#fff;display:grid;place-items:center;margin-top:-4px}
@@ -176,7 +176,14 @@ h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
 .cal button.on::after{background:#fff}
 .qr{width:190px;height:190px;margin:0 auto;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
 
+/* ---------- Couleurs par profil (le prestataire en or, comme l'app) ---------- */
+body[data-prof="prestataire"] .tabs button.on,body[data-prof="prestataire"] .tabs button.mis{color:#8A6520}
+body[data-prof="prestataire"] .tabs button.mis span.r{background:#2FD06E;color:#123644}
+body[data-prof="admin"] .tabs button{flex:1 1 auto;padding:0 3px;min-width:44px;letter-spacing:-.02em}
 /* ---------- Navigation de la maquette ---------- */
+.profsw{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px;margin:4px 0 6px}
+.profsw button{flex:1;min-height:44px;border-radius:11px;font-weight:700;font-size:15px;color:var(--slate);text-align:center}
+.profsw button.on{background:var(--ink);color:#fff}
 .nav header{margin-bottom:10px}
 .nav header .lg{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:700;font-size:22px}
 .nav header p{color:var(--slate);font-size:14px;margin-top:4px}
@@ -193,7 +200,7 @@ h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
 .nav footer{margin-top:22px;font-size:13px;color:var(--slate)}
 </style>
 </head>
-<body>
+<body data-prof="admin">
 <div class="wrap">
   <div class="phoneCol">
     <div class="phone" id="phone" aria-label="Téléphone de la maquette">
@@ -214,7 +221,7 @@ h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
   </div>
   <div class="nav">
     <header>
-      <div class="lg"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg>PING · Admin</div>
+      <div class="lg"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg><span id="navTitre">PING · Admin</span></div>
       <p>Maquette jouable de validation. Touchez une carte : la page s'ouvre dans le téléphone. Tout se joue aussi dans le téléphone.</p>
       <p>App prise comme référence : 7/12/2026. Les chiffres marqués <span class="ex">Exemple</span> sont inventés pour la démonstration.</p>
     </header>
@@ -266,10 +273,14 @@ phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
 };
 const ic=(n,sz)=>`<svg class="i"${sz?` style="width:${sz}px;height:${sz}px"`:''} viewBox="0 0 24 24" aria-hidden="true">${I[n]||I.doc}</svg>`;
 const EX='<span class="ex">Exemple</span>';
-const S={};            // état de la maquette (choix faits dans les écrans)
-const PAGES=[];        // {id,grp,name,desc,title,tab,back,bare,flush,render}
-const SHEETS={};       // id -> {title,render}
-const GROUPS=[];       // {id,name,color}
+// Registre du profil affiché (Client, Prestataire ou Admin) ; la maquette réunie bascule de l'un à l'autre (switchTo).
+let S={};              // état de la maquette (choix faits dans les écrans)
+let PAGES=[];          // {id,grp,name,desc,title,tab,back,bare,flush,render}
+let SHEETS={};         // id -> {title,render}
+let GROUPS=[];         // {id,name,color}
+let TABS=[];           // onglets du bas du profil
+const REG={};          // maquette réunie : un registre par profil
+let PROF='';           // profil affiché
 let cur=null,hist=[],curSheet=null;
 function page(o){PAGES.push(o)}
 function sheet(id,title,render){SHEETS[id]={title,render}}
@@ -279,7 +290,7 @@ function go(id,opt){
   if(cur&&cur!==id&&!(opt&&opt.noHist)) hist.push(cur);
   if(opt&&opt.reset) hist=[];
   cur=id; draw(); $('#body').scrollTop=0; if(p.open&&!(opt&&opt.noOpen)) openSheet(p.open);
-  try{history.replaceState(null,'','#'+id)}catch(e){}
+  try{history.replaceState(null,'','#'+(PROF?PROF+'/':'')+id)}catch(e){}
 }
 function back(){
   const p=PAGES.find(x=>x.id===cur);
@@ -306,11 +317,12 @@ function closeSheet(silent){curSheet=null;$('#veil').classList.remove('on');$('#
 function redraw(){ if(curSheet){const s=SHEETS[curSheet];const k=$('#shB').scrollTop;$('#shT').textContent=typeof s.title==='function'?s.title():s.title;$('#shB').innerHTML=s.render();$('#shB').scrollTop=k} draw(); }
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
-const ACT={};          // actions nommées : data-act="nom" data-v="valeur"
+let ACT={};            // actions nommées : data-act="nom" data-v="valeur"
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-go],[data-sheet],[data-act],[data-tab],[data-nav],[data-set],[data-close]'); if(!el) return;
+  const el=e.target.closest('[data-go],[data-sheet],[data-act],[data-tab],[data-nav],[data-set],[data-close],[data-sw]'); if(!el) return;
   const d=el.dataset;
   if(el.disabled) return;
+  if(d.sw){const [pr,pg,opt]=d.sw.split(':');if(REG[pr]){switchTo(pr,pg,opt);return}}
   if(d.nav){const np=PAGES.find(x=>x.id===d.nav);if(np&&np.init)np.init();hist=[];go(d.nav,{noHist:true});if(window.innerWidth<940)$('#phone').scrollIntoView({block:'start'});return}
   if(d.tab){const t=TABS.find(x=>x.id===d.tab);hist=[];go(t.page,{noHist:true});return}
   if(d.set){const [k,v]=d.set.split('=');S[k]=v===undefined?!S[k]:(v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v);}
@@ -343,14 +355,14 @@ GROUPS.push(
  {id:'c',name:'Communication et commercialisation',color:'#8A6520'},
  {id:'f',name:'Finances',color:'#123644'},
  {id:'k',name:'Contrôle',color:'#B3402F'});
-const TABS=[
+TABS=[
  {id:'accueil',label:'Accueil',icon:'home',page:'overview'},
  {id:'users',label:'Utilisateurs',icon:'prof',page:'users'},
  {id:'tx',label:'Transactions',icon:'card',page:'tx'},
  {id:'litiges',label:'Litiges',icon:'alert',page:'litiges'},
  {id:'menu',label:'Menu',icon:'menu',page:'menu'}];
 const PRO='Amélie R.',CL='Camille';
-Object.assign(S,{fictifs:false,voir:'Admin',uTab:'Propose des services',actF:'Tous',convF:'Toutes les conversations',prTab:'Flash terrain',crm:'CRM Pros',cat:{},catF:false,taux:{},piece:'À examiner',ltE:'ouvert',dec:0,virE:'Virement annoncé',susp:false,alerte:true,sigF:'À traiter',sigE:'À traiter',retF:'À traiter',retE:false,msgs:[],sup:[],perso:'pro',notifLues:false});
+Object.assign(S,{fictifs:false,voir:'Admin',uTab:'Propose des services',actF:'Tous',convF:'Toutes les conversations',prTab:'Flash terrain',crm:'CRM Pros',cat:{},catF:false,taux:{},piece:'À examiner',ltE:'ouvert',dec:0,virE:'Virement annoncé',seqE:'bloque',susp:false,alerte:true,sigF:'À traiter',sigE:'À traiter',retF:'À traiter',retE:false,msgs:[],sup:[],perso:'pro',notifLues:false});
 const row=(icn,t,sub,attr,right)=>`<button class="row" ${attr}><span class="ic">${ic(icn)}</span><span class="g"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</span>${right||`<span class="ch">${ic('chev')}</span>`}</button>`;
 const fld=(l,ph,type,val)=>`<label class="fld"><span>${l}</span><input type="${type||'text'}" placeholder="${ph||''}" value="${val||''}"></label>`;
 const demo=h=>`<div class="demo"><b>Maquette : jouer la suite</b>${h}</div>`;
@@ -377,7 +389,7 @@ ${S.alerte?row('card','1 alerte de paiement à traiter','Annulations, absences, 
 ${S.retE?'':row('msg','1 retour de testeur à traiter','','data-go="retours"','<span class="lk" style="text-decoration:none">Voir</span>')}
 ${row('doc','Export DAC7 · exercice 2026 (à brancher avant janvier 2027)','','data-go="dac7"','<span class="lk" style="text-decoration:none">Voir</span>')}</div>
 <p class="k">Voir comme</p><div class="seg">${['Admin','Prestataire','Client'].map(v=>`<button class="${S.voir===v?'on':''}" data-act="s" data-v="voir=${v}">${v}</button>`).join('')}</div>
-${S.voir!=='Admin'?`<div class="note"><b>Vous voyez l'espace ${S.voir==='Client'?'client':'prestataire'} avec votre compte administrateur. Les actions sont réelles.</b><br>${S.voir==='Client'?'Demandes, messages et réservations faits ici sont enregistrés pour de vrai.':'Si votre compte n\'a pas d\'activité prestataire, l\'application ouvre la création d\'activité.'}</div><div class="two"><button class="btn g2" data-sheet="voirS">Ouvrir dans un onglet</button><button class="btn" data-act="s" data-v="voir=Admin">Revenir à l'admin</button></div>`:''}
+${S.voir!=='Admin'?`<div class="note"><b>Vous voyez l'espace ${S.voir==='Client'?'client':'prestataire'} avec votre compte administrateur. Les actions sont réelles.</b><br>${S.voir==='Client'?'Demandes, messages et réservations faits ici sont enregistrés pour de vrai.':'Si votre compte n\'a pas d\'activité prestataire, l\'application ouvre la création d\'activité.'}</div><div class="two"><button class="btn g2" data-sw="${S.voir==='Client'?'client:carte':'prestataire:carte'}" data-sheet="voirS">Ouvrir dans un onglet</button><button class="btn" data-act="s" data-v="voir=Admin">Revenir à l'admin</button></div>`:''}
 <h3 class="s">Activité en cours <span class="sm">${perim()} · cliquer pour le détail</span></h3>
 <div class="two">${tile('1','Annonces en cours','activite')}${tile('2','Missions en attente ou en cours','activite')}</div>
 <div class="two">${tile('66 €','Facturé','tx')}${tile('—','Commissions PING','commissions')}</div>
@@ -419,7 +431,7 @@ page({id:'tx',grp:'m',name:'Transactions',desc:'Toutes les conversations et tout
 ${S.convF==='Intervention de PING demandée'&&S.ltE!=='med'?vide('Aucune conversation ne correspond.'):`<div class="list"><button class="row" data-sheet="mission"><span class="g"><b>${CL} ↔ ${PRO}</b><span>${S.msgs.length?'PING : '+S.msgs[S.msgs.length-1].replace(/</g,'&lt;'):'Bonjour, je peux passer jeudi matin.'} ${EX}</span><span>3 messages · dernier échange 7 déc.</span></span>${S.ltE==='ouvert'?'<span class="badge d">ouvert</span>':S.ltE==='med'?'<span class="badge d">PING demandé</span>':'<span class="badge n">clos</span>'}</button></div>`}
 <h3 class="s">Transactions</h3><p class="sm">2 missions · ${perim()} · les plus récentes d'abord</p>
 <div class="list">${[['7 déc. 09:00','Confirmée'],['21 nov. 09:00','Terminée']].map(x=>`<button class="row" data-sheet="mission"><span class="g"><b>${CL} → ${PRO}</b><span>${x[0]} · ${x[1]} ${EX}</span><span>Sous-total 66 € · frais client et commission pro : calculés par l'app</span></span></button>`).join('')}</div>
-<p class="sm">Le séquestre n'est pas actif : le client règle la prestation par virement. Clique une ligne pour ouvrir la mission.</p>`});
+<p class="sm">Le client paie à la réservation ; l'argent reste sous séquestre jusqu'au versement au prestataire. Clique une ligne pour ouvrir la mission.</p>`});
 sheet('mission','Ménage',()=>`<p class="sm">8 rue de France, Nice · Confirmée ${EX}</p><div class="two"><div class="card"><b>Prestataire</b><p class="sm">${PRO}</p></div><div class="card"><b>Client</b><p class="sm">${CL}</p></div></div>
 <div class="card">${kv('Sous-total','66 €')}${kv('Commission PING','calculée par l\'app')}${kv('Arrivée (QR)','Non scannée · ● Non validé')}${kv('Sortie (QR)','Non scannée · ● Non validé')}</div>
 <h3 class="s">Factures</h3>${vide('Pas encore de facture : elles sont émises automatiquement à la fin de la mission.')}
@@ -431,8 +443,8 @@ const CATS=[['Ménage','Proposé au choix'],['Repassage','Proposé au choix'],['
 ACT.cat=v=>{S.cat[S.catK]=v;closeSheet();toast({Masqué:'Service masqué','Proposé au choix':'Service proposé au choix','Affiché (carte), non proposé':'Service retiré du choix'}[v])};
 page({id:'catalogue',grp:'m',name:'Catalogue des services',desc:'Ajouter un service, le proposer au choix, le masquer ; pièces demandées par service.',title:'Catalogue des services',tab:'accueil',back:'menu',render:()=>`<p class="sm">une ligne = un service</p><button class="btn" data-set="catF=true">Ajouter un service</button>
 <p class="sm">Proposé au choix, un service apparaît dans l'inscription des prestataires, le dépôt de demande et « Mes tarifs » ; affiché, il reste dans les puces de la carte. Ses pièces demandées s'ajoutent à l'inscription et à « Mes pièces » des prestataires qui le proposent. Un service ne se supprime pas : il se masque (les missions passées gardent leur libellé).</p>
-${S.catF?`<div class="card"><b>Nouveau service</b>${fld('Nom du service','Ex. Petits travaux')}${fld('Ordre','','number')}<p class="k" style="margin-top:8px">Manières de tarifer</p><div class="chips">${['Forfait','À l\'heure','Forfait + heures incluses','Sur devis'].map(m=>`<button class="chip ${(S.catM||{})[m]?'on':''}" data-act="catM" data-v="${m}">${m}</button>`).join('')}</div><button class="chip ${S.catC?'on':''}" data-set="catC" style="border-radius:14px">Éligible au CESU préfinancé et au crédit d'impôt (service à la personne)</button><button class="btn gh" data-act="toast" data-v="Pièce ajoutée à la liste">Ajouter une pièce</button><div class="two"><button class="btn gh" data-set="catF=false">Annuler</button><button class="btn" data-set="catF=false" data-act="toast" data-v="Service ajouté au catalogue (masqué)">Ajouter au catalogue</button></div></div>`:''}
-${CATS.map((c,i)=>{const st=S.cat[i]||c[1];return `<div class="card"><div class="two" style="align-items:center"><b>${c[0]}</b><span class="badge ${st==='Masqué'?'n':st.startsWith('Affiché')?'w':''}" style="flex:none">${st}</span></div><p class="sm">Forfait, À l'heure · ${i<3?'Éligible CESU et crédit d\'impôt':'Non éligible'} · Pièces demandées : Aucune en plus</p><div class="two"><button class="btn gh" data-set="catF=true">Modifier</button><button class="btn gh" data-set="catK=${i}" data-sheet="catConf">${st==='Masqué'?'Réafficher':'Masquer'}</button></div><button class="btn gh" data-set="catK=${i}" data-sheet="catChoix">${st==='Proposé au choix'?'Ne plus proposer':'Proposer au choix'}</button></div>`}).join('')}
+${S.catF?`<div class="card"><b>Nouveau service</b>${fld('Nom du service','Ex. Petits travaux')}${fld('Ordre','','number')}<p class="k" style="margin-top:8px">Manières de tarifer</p><div class="chips">${['Forfait','À l\'heure','Forfait + heures incluses','Sur devis'].map(m=>`<button class="chip ${(S.catM||{})[m]?'on':''}" data-act="catM" data-v="${m}">${m}</button>`).join('')}</div><button class="chip ${S.catC?'on':''}" data-set="catC" style="border-radius:14px">Éligible au crédit d'impôt (service à la personne)</button><button class="btn gh" data-act="toast" data-v="Pièce ajoutée à la liste">Ajouter une pièce</button><div class="two"><button class="btn gh" data-set="catF=false">Annuler</button><button class="btn" data-set="catF=false" data-act="toast" data-v="Service ajouté au catalogue (masqué)">Ajouter au catalogue</button></div></div>`:''}
+${CATS.map((c,i)=>{const st=S.cat[i]||c[1];return `<div class="card"><div class="two" style="align-items:center"><b>${c[0]}</b><span class="badge ${st==='Masqué'?'n':st.startsWith('Affiché')?'w':''}" style="flex:none">${st}</span></div><p class="sm">Forfait, À l'heure · ${i<3?'Éligible au crédit d\'impôt':'Non éligible'} · Pièces demandées : Aucune en plus</p><div class="two"><button class="btn gh" data-set="catF=true">Modifier</button><button class="btn gh" data-set="catK=${i}" data-sheet="catConf">${st==='Masqué'?'Réafficher':'Masquer'}</button></div><button class="btn gh" data-set="catK=${i}" data-sheet="catChoix">${st==='Proposé au choix'?'Ne plus proposer':'Proposer au choix'}</button></div>`}).join('')}
 <p class="sm">Nouveau service : créé masqué et non proposé. L'ouvrir au public reste une décision de Romain (mono-produit au lancement : ménage, repassage, nettoyage, vitres en base).</p>`});
 ACT.catM=v=>{S.catM=S.catM||{};S.catM[v]=!S.catM[v]};
 sheet('catConf',()=>`${(S.cat[S.catK]||CATS[+S.catK][1])==='Masqué'?'Réafficher':'Masquer'} « ${CATS[+S.catK][0]} » ?`,()=>{const m=(S.cat[S.catK]||CATS[+S.catK][1])==='Masqué';return `<p class="p">1 prestataire a ce métier comme métier principal ; 2 prestations de « Mes tarifs » ; 1 demande ouverte. ${EX}</p><div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-act="cat" data-v="${m?'Affiché (carte), non proposé':'Masqué'}">${m?'Réafficher':'Masquer'}</button></div>`});
@@ -462,7 +474,7 @@ page({id:'comm',grp:'c',name:'Supports & visuels',desc:'Les liens à envoyer aux
 /* ================= 4. Finances ================= */
 page({id:'commissions',grp:'f',name:'Commissions',desc:'Le cumul des frais client et des commissions prestataire ; accès au réglage des taux.',title:'Commissions',tab:'accueil',back:'menu',render:()=>`<div class="card"><b>Réglages de facturation</b><p class="sm">taux client / prestataire · heure entamée due à partir de N minutes</p><button class="btn g2" data-go="commission">Régler</button><p class="sm">Taux réglables dans Commission (valeurs lues dans le réglage actuel). Une mission garde le taux en vigueur à sa réservation.</p></div>
 <div class="two">${tile('—','Frais de service client')}${tile('—','Commission prestataire')}</div>${tile('—','Total commissions')}<p class="sm">1 mission facturée · ${perim()}</p>
-<h3 class="s">Versements aux entreprises</h3>${vide('Données disponibles au lancement')}<p class="sm">Le client vire la prestation directement au prestataire : PING ne reverse rien. Le suivi des virements et des commissions à régler est dans Paiements.</p><button class="lk" data-go="paiements">Ouvrir Paiements</button>`});
+<h3 class="s">Versements aux entreprises</h3>${vide('Données disponibles au lancement')}<p class="sm">PING verse la prestation au prestataire depuis le séquestre, 24 h après la fin de la mission et sans réclamation, commission déduite. Le suivi est dans Paiements.</p><button class="lk" data-go="paiements">Ouvrir Paiements</button>`});
 ACT.tauxOk=()=>{S.tauxOk=true;toast('✓ Enregistré')};
 page({id:'commission',grp:'f',name:'Commission et facturation horaire',desc:'Régler les taux client et prestataire, l\'heure entamée, les délais d\'annulation.',title:'Commission et facturation horaire',tab:'accueil',back:'commissions',render:()=>`<button class="lk" data-go="commissions">← Retour à l'admin</button><p class="p">S'applique à toutes les nouvelles réservations et aux devis acceptés après l'enregistrement. Les missions déjà réservées gardent le taux qui était en vigueur au moment de la réservation.</p>
 ${fld('Commission côté client %','taux réglé en base','number')}${fld('Commission côté prestataire %','taux réglé en base','number')}<p class="sm">Total prélevé par PING sur chaque prestation : calculé à partir des deux taux. La maquette n'affiche aucun taux : il se règle ici, jamais en dur.</p>
@@ -473,8 +485,8 @@ ${fld('Heure entamée, heure due — à partir de (minutes)','','number')}<p cla
 page({id:'docs',grp:'f',name:'Documents & factures',desc:'Toutes les factures émises, avec leur numéro ; une ligne ouvre la mission.',title:'Documents & factures',tab:'accueil',back:'menu',render:()=>`<p class="sm">horodatés · conservation 10 ans</p><div class="list">${[['FACT-2026-00012','Facture de prestation',PRO+' → '+CL,'66 €'],['PING-C-2026-00012','Frais de service (client)','PING → '+CL,''],['PING-V-2026-00012','Commission PING (prestataire)','PING → '+PRO,'']].map(x=>`<button class="row" data-sheet="mission"><span class="g"><b>${x[0]}</b><span>${x[1]} · ${x[2]} · émis le 21 nov. ${EX}</span></span><b>${x[3]}</b></button>`).join('')}</div>
 <p class="sm">Lu dans la table des factures : mêmes numéros que les PDF reçus par les parties (FACT-/RECAP- pour la prestation, PING-C- et PING-V- pour les commissions). Cliquer une ligne ouvre la mission…</p><p class="note">Export comptable de la période et archivage : à brancher.</p>`});
 
-page({id:'pay',grp:'f',name:'Paiements & séquestre',desc:'L\'état de la brique de paiement : séquestre écrit mais éteint, virement sur facture.',title:'Paiements & séquestre',tab:'accueil',back:'menu',render:()=>`<div class="two"><div class="card center"><b>Aucun</b><p class="sm">Prestataire de paiement (PSP)</p></div><div class="card center"><b>0 €</b><p class="sm">Fonds détenus par PING</p></div></div>${tile('—','Profit net commissions (mois)')}
-<h3 class="s">Brique de paiement & séquestre <span class="sm">agnostique · remplaçable</span></h3><div class="card">${kv('Connecteur','Prêt, à brancher')}${kv('Séquestre','Modèle validé')}${kv('Libération automatique','Prêt, à brancher')}${kv('Données bancaires','Conforme')}</div>
+page({id:'pay',grp:'f',name:'Paiements & séquestre',desc:'Le paiement à la réservation, le séquestre, le versement automatique au prestataire.',title:'Paiements & séquestre',tab:'accueil',back:'menu',render:()=>`<div class="two"><div class="card center"><b>Stripe (bientôt)</b><p class="sm">Prestataire de paiement (PSP)</p></div><div class="card center"><b>${S.seqE==='bloque'?'66 €':'0 €'}</b><p class="sm">Fonds sous séquestre ${EX}</p></div></div>${tile('—','Profit net commissions (mois)')}
+<h3 class="s">Brique de paiement & séquestre <span class="sm">agnostique · remplaçable</span></h3><div class="card">${kv('Connecteur','Prêt, à brancher')}${kv('Séquestre','Modèle validé')}${kv('Modes de paiement','Virement · carte bancaire (bientôt)')}${kv('Libération automatique','24 h après la fin, sans réclamation')}${kv('Données bancaires','Conforme')}</div>
 <div class="list">${row('alert',(S.alerte?'1':'0')+' alerte de paiement à traiter','','data-go="paiements"','<span class="lk" style="text-decoration:none">Ouvrir</span>')}${row('card','Séquestre — vue OpConsult','','data-go="paiements"','<span class="lk" style="text-decoration:none">Ouvrir</span>')}</div>
 <h3 class="s">Coût & profit par opération</h3>${vide('Données disponibles au lancement')}
 <h3 class="s">Modèle de facturation</h3><div class="list"><div class="row"><span class="g"><b>Facture de prestation</b><span>Prestataire → Client</span></span></div><div class="row"><span class="g"><b>Frais de service</b><span>PING → Client · taux réglable</span></span></div><div class="row"><span class="g"><b>Commission</b><span>PING → Prestataire · taux réglable</span></span></div></div>`});
@@ -482,12 +494,12 @@ page({id:'pay',grp:'f',name:'Paiements & séquestre',desc:'L\'état de la brique
 ACT.vir=v=>{S.virE=v;closeSheet();toast(v==='Reçu'?'Virement noté reçu':'Le payeur est prévenu')};
 ACT.suspendre=()=>{S.susp=true;S.alerte=false;closeSheet();toast('Prestataire suspendu : retrait de la carte, versements bloqués')};
 page({id:'paiements',grp:'f',name:'Paiements (rapprochement)',desc:'Noter les virements reçus, renseigner l\'IBAN de PING, suspendre ou rétablir un prestataire.',title:'Paiements',tab:'accueil',back:'pay',render:()=>`<button class="lk" data-go="pay">← Retour à l'admin</button>
-<h3 class="s">Virements SEPA · mode de paiement actuel</h3>${fld('Bénéficiaire')}${fld('IBAN de PING')}${fld('BIC')}<button class="btn g2" data-act="toast" data-v="Coordonnées de PING enregistrées">Enregistrer les coordonnées de PING</button><p class="note">IBAN de PING non renseigné : clients et prestataires voient « coordonnées communiquées prochainement ».</p>
-<h3 class="s">À rapprocher sur le compte PING</h3>${S.virE==='Reçu'?vide('Rien à rapprocher.'):`<div class="card"><div class="two" style="align-items:center"><b>PING-V-2026-00012</b><span class="badge ${S.virE==='Non reçu'?'d':'w'}" style="flex:none">${S.virE}</span></div><p class="sm">${PRO} · commission prestataire · échéance 22 déc. · annoncé le 8 déc. ${EX}</p><div class="two"><button class="btn" data-sheet="virR">Reçu</button><button class="btn dg" data-sheet="virN">Non reçu</button></div><button class="lk" data-sheet="mission">Mission</button></div>`}
-<h3 class="s">Séquestre (paiement en ligne, en suspens)</h3><p class="sm">Réglage · éteint</p>
+<h3 class="s">Compte séquestre · virements des clients</h3>${fld('Bénéficiaire')}${fld('IBAN de PING')}${fld('BIC')}<button class="btn g2" data-act="toast" data-v="Coordonnées de PING enregistrées">Enregistrer les coordonnées de PING</button><p class="note">IBAN de PING non renseigné : clients et prestataires voient « coordonnées communiquées prochainement ».</p>
+<h3 class="s">À rapprocher sur le compte séquestre</h3>${S.virE==='Reçu'?vide('Rien à rapprocher.'):`<div class="card"><div class="two" style="align-items:center"><b>Réservation · 66 € + frais</b><span class="badge ${S.virE==='Non reçu'?'d':'w'}" style="flex:none">${S.virE}</span></div><p class="sm">${CL} · paiement de la réservation · annoncé le 7 déc. ${EX}</p><div class="two"><button class="btn" data-sheet="virR">Reçu</button><button class="btn dg" data-sheet="virN">Non reçu</button></div><button class="lk" data-sheet="mission">Mission</button></div>`}
+<h3 class="s">Séquestre</h3><p class="sm">Réglage · actif (virement ; carte bancaire bientôt)</p>
 <h3 class="s">Pare-feu des commissions</h3><p class="k" style="margin-top:8px">Prestataires suspendus</p>${S.susp?`<div class="card"><p class="p">${PRO} · depuis le 7 déc. ${EX}</p><button class="btn" data-set="susp=false" data-act="toast" data-v="Suspension levée">Lever la suspension</button></div>`:vide('Aucun.')}
-<p class="k">Alertes à traiter</p>${S.alerte?`<div class="card"><b>Commission par virement en retard</b> <span class="badge d">Grave</span><p class="sm">${PRO} ${EX}</p><div class="two"><button class="btn dg" data-sheet="suspS">Suspendre</button><button class="btn gh" data-sheet="traitee">Traitée</button></div></div>`:vide('Aucune alerte.')}
-<h3 class="s">Missions au séquestre</h3>${vide('Aucun argent bloqué en ce moment.')}
+<p class="k">Alertes à traiter</p>${S.alerte?`<div class="card"><b>Virement signalé non reçu</b> <span class="badge d">Grave</span><p class="sm">${CL} → ${PRO} ${EX}</p><div class="two"><button class="btn dg" data-sheet="suspS">Suspendre</button><button class="btn gh" data-sheet="traitee">Traitée</button></div></div>`:vide('Aucune alerte.')}
+<h3 class="s">Missions au séquestre</h3>${S.seqE==='bloque'?`<div class="card"><div class="two" style="align-items:center"><b>${CL} → ${PRO} · 66 €</b><span class="badge" style="flex:none">Bloqué (payé)</span></div><p class="sm">Versé automatiquement 24 h après la fin, sauf réclamation ${EX}</p><div class="two"><button class="btn" data-act="s" data-v="seqE=verse">Verser au prestataire</button><button class="btn dg" data-act="s" data-v="seqE=rembourse">Rembourser le client</button></div></div>`:`${vide(S.seqE==='verse'?'Versé au prestataire.':'Remboursé au client.')}${demo(`<button class="btn gh" data-act="s" data-v="seqE=bloque">Remettre la mission d'exemple au séquestre</button>`)}`}
 ${demo(`<button class="btn gh" data-set="alerte=true" data-act="s" data-v="virE=Virement annoncé">Remettre l'alerte et le virement d'exemple</button>`)}`});
 sheet('virR','Noter reçu le virement PING-V-2026-00012 ?',()=>`<div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-act="vir" data-v="Reçu">Oui, noter reçu</button></div>`);
 sheet('virN','Virement PING-V-2026-00012 absent du relevé ?',()=>`${fld('Précision pour le payeur (facultatif)')}<div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn red" data-act="vir" data-v="Non reçu">Prévenir le payeur</button></div>`);
@@ -521,7 +533,7 @@ sheet('decision','Décision PING',()=>`<p class="p">${CL} (client) et ${PRO} (pr
 ACT.ltMsg=(v,el)=>{const i=el.parentElement.querySelector('input');const t=i.value.trim();if(!t){toast('Écrivez votre message');return false}S.msgs.push(t)};
 ACT.decOk2=()=>{if(!S.decConf){S.decConf=true;return}S.decConf=false;S.ltE='decide';toast('Décision appliquée · parties prévenues')};
 page({id:'dossier',grp:'k',name:'Dossier de litige',desc:'Le fil à trois : PING y écrit, voit l\'argent de la mission et applique sa décision.',title:'Litige · '+CL,tab:'litiges',back:'litiges',render:()=>`<p class="sm">Dossier suivi par PING · les deux parties et PING voient ce fil</p><span class="badge ${S.ltE==='decide'?'':'d'}">${S.ltE==='decide'?'Résolu':'En cours'}</span>
-<h3 class="s">Argent de la mission</h3><div class="card">${kv('Total payé par le client','0 €')}${kv('Encaissé (séquestre)','0 €')}${kv('Versé au prestataire','0 €')}${kv('Déjà remboursé','0 €')}<p class="sm">Paiement en ligne non activé : aucun argent n’a transité par PING pour cette mission.</p></div>
+<h3 class="s">Argent de la mission</h3><div class="card">${kv('Total payé par le client','66 € + frais')}${kv('Encaissé (séquestre)','66 € + frais')}${kv('Versé au prestataire','0 €')}${kv('Déjà remboursé','0 €')}<p class="sm">Sous séquestre chez le prestataire de paiement : rien n’a été versé au prestataire. ${EX}</p></div>
 <h3 class="s">Décision PING</h3>${S.ltE==='decide'?`<p class="note t">Décision de PING : ${S.dec} € rendus au client, ${66-S.dec} € pour le prestataire (sur le prix de la prestation).</p>`:`${decForm(true)}<p class="sm">10 caractères au moins pour le motif.</p><div class="two">${S.decConf?`<button class="btn gh" data-set="decConf=false">Retour</button>`:''}<button class="btn" data-act="decOk2">${S.decConf?`Confirmer : ${decTxt()}`:'Appliquer la décision'}</button></div>`}
 <h3 class="s">Fil de discussion</h3><div class="msg"><span class="sm">${CL} (client) · 7 déc.</span><br>Message du client. ${EX}</div>${S.msgs.map(m=>`<div class="msg me2"><span class="sm" style="color:#D5E3E0">PING · médiation</span><br>${m.replace(/</g,'&lt;')}</div>`).join('')}
 ${S.ltE==='decide'?'<p class="sm">Litige clos : le fil reste consultable.</p>':`<div class="inp"><input aria-label="Message de PING" placeholder="Votre message"><button data-act="ltMsg" aria-label="Envoyer">${ic('send')}</button></div>`}
@@ -550,6 +562,7 @@ sheet('notifs','À traiter',()=>{S.notifLues=true;return `<p class="sm">L'admin 
 /* ================= Démarrage ================= */
 buildNav();
 go(PAGES.some(p=>p.id===location.hash.slice(1))?location.hash.slice(1):'login',{noHist:true});
+
 </script>
 </body>
 </html>

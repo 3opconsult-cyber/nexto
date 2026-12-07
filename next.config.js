@@ -5,7 +5,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/:path(admin|demo|client|demo-parcours|presentation|parcours-navigable|landing-particulier|landing-pro|planche-de-marque|maquette-inscription-telephone|plaquettes|animation|animation-pro|animation-inscription|animation-ping|animation-client|animation-prestataire|animation-tuto|animation-tuto-absent|animation-courte|animation-courte-client|animation-courte-prestataire|bienvenue|plan-marketing|maquette|maquette-jouable-client|maquette-jouable-prestataire|maquette-jouable-admin).html',
+        source: '/:path(admin|demo|client|demo-parcours|presentation|parcours-navigable|landing-particulier|landing-pro|planche-de-marque|maquette-inscription-telephone|plaquettes|animation|animation-pro|animation-inscription|animation-ping|animation-client|animation-prestataire|animation-tuto|animation-tuto-absent|animation-courte|animation-courte-client|animation-courte-prestataire|bienvenue|plan-marketing|maquette|maquette-jouable|maquette-jouable-client|maquette-jouable-prestataire|maquette-jouable-admin).html',
         headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
       },
       {
@@ -59,6 +59,7 @@ const nextConfig = {
         { source: '/plan-marketing', destination: '/plan-marketing.html' },
         { source: '/maquette', destination: '/maquette.html' },
         // Maquettes jouables de validation, une par profil (docs/claude/BRIEF-MAQUETTES-JOUABLES.md).
+        { source: '/maquette-jouable', destination: '/maquette-jouable.html' },
         { source: '/maquette-jouable-client', destination: '/maquette-jouable-client.html' },
         { source: '/maquette-jouable-prestataire', destination: '/maquette-jouable-prestataire.html' },
         { source: '/maquette-jouable-admin', destination: '/maquette-jouable-admin.html' },
