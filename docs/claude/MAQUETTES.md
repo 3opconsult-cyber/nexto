@@ -11,4 +11,5 @@
 | Vidéos MP4, PDF, affiches | `public/brand/files/` | MP4 régénérés à part |
 | E-mails modèles | `public/brand/emails/`, `brand/emails/` | jamais envoyés |
 | Sources de marque | `brand/` (`kit.py`, `tokens.css`, `logomark.svg`) | source de vérité des supports |
+| Maquettes jouables par profil (à venir) | `docs/maquette/jouable-*.html` ; demande et règles : `BRIEF-MAQUETTES-JOUABLES.md` | demandées le 7/12, session Design 2 |
 Mise à jour : une ligne par nouveau visuel livré, ajoutée par la session qui le produit.
