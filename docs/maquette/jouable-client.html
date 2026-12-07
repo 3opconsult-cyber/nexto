@@ -67,6 +67,7 @@ h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
 .row .ic{width:40px;height:40px;border-radius:12px;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center;flex:none}
 
 .row .g span.ex,.row .g span.stars{display:inline-block}
+.row .g b span.badge{display:inline-flex;font-size:13px}
 .row .ch{color:var(--slate);flex:none}
 .list{background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 12px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;background:var(--tealD);color:#fff;font-weight:700;font-size:15px;text-align:center;overflow-wrap:anywhere}
@@ -294,7 +295,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-go],[data-sheet],[data-act],[data-tab],[data-nav],[data-set],[data-close]'); if(!el) return;
   const d=el.dataset;
   if(el.disabled) return;
-  if(d.nav){hist=[];go(d.nav,{noHist:true});if(window.innerWidth<940)$('#phone').scrollIntoView({block:'start'});return}
+  if(d.nav){const np=PAGES.find(x=>x.id===d.nav);if(np&&np.init)np.init();hist=[];go(d.nav,{noHist:true});if(window.innerWidth<940)$('#phone').scrollIntoView({block:'start'});return}
   if(d.tab){const t=TABS.find(x=>x.id===d.tab);hist=[];go(t.page,{noHist:true});return}
   if(d.set){const [k,v]=d.set.split('=');S[k]=v===undefined?!S[k]:(v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v);}
   if(d.act&&ACT[d.act]){ if(ACT[d.act](d.v,el)===false) return; }
