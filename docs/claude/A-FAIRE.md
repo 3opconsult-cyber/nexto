@@ -96,7 +96,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 ## Design
 | Point | Statut |
 |---|---|
-| 7/12/2026 (Romain, depuis Admin) : maquettes jouables de validation, une par profil (Client, Prestataire, Admin), même navigation que sur Flow. Tout est dans `BRIEF-MAQUETTES-JOUABLES.md`. Session propriétaire : « PING · Design 2 · maquettes jouables », aucune autre | à faire, Client d'abord |
+| 7/12/2026 (Romain, depuis Admin) : maquettes jouables de validation, une par profil (Client, Prestataire, Admin), même navigation que sur Flow. Tout est dans `BRIEF-MAQUETTES-JOUABLES.md`. Session propriétaire : « PING · Design 2 · maquettes jouables », aucune autre | 7/12 : les trois maquettes sont écrites (`docs/maquette/jouable-client.html` 38 pages, `-prestataire` 34, `-admin` 25), branche `claude/maquette-jouable-client`, pas encore sur `main` ; parcours complets joués par vrais clics à 360, 390, 430 px (32, 41 et 34 appuis, 0 erreur) ; contrôles de tous les boutons : voir la demande de fusion. Reste : validation de Romain écran par écran, fusion sur `main` pour les liens `/maquette-jouable-*`, puis seulement après son « go » le code de l'app. Non vérifié : admin vu connecté, rendu sur un vrai téléphone |
 | Remesure de fidélité à la maquette avec gardien-fidelite (dernière : 27,4 %) | à faire |
 | Pastilles « N RDV » coupées à 390 px, barre du bas | à faire |
 | Retirer `ping-legacy.css` | à faire |
