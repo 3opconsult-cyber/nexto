@@ -286,6 +286,19 @@ export default function AgendaPage() {
       )}
       {/* Frise de suivi (lot 30) : Confirmée → En route → Sur place → Terminée → Facturée. */}
       {withSuivi && shown && !lean && !bookingPending(t) && <div style={{ marginTop: 10 }}><MissionSuivi tx={t} invoiced={invoicedIds.has(t.id)} compact airy={A} /></div>}
+      {/* Entrées de la mission (7/12) : commande, mission du jour, fiche de l'autre partie, sans quitter l'agenda au hasard. */}
+      {!muted && lean !== 'more' && t.price_confirmed && !bookingPending(t) && !bookingEnded(t) && t.buyer_id !== t.seller_id && (
+        <div data-agenda-links style={{ display: 'flex', flexWrap: 'wrap', columnGap: 18, marginTop: 6 }} onClick={e => e.stopPropagation()}>
+          {[
+            ...(!isTodayMission(t) ? [{ l: 'Mission du jour', h: `/mission/${t.id}/jour?retour=agenda` }] : []),
+            { l: mode === 'pro' ? 'Commande reçue' : 'Commande', h: `/mission/${t.id}/commande` },
+            mode === 'pro' ? { l: 'Fiche du client', h: `/mission/${t.id}/fiche-client` } : { l: 'Fiche du prestataire', h: `/pro/${t.seller_id}` },
+          ].map(a => (
+            <button key={a.l} type="button" onClick={e => { e.stopPropagation(); router.push(a.h) }}
+              style={{ border: 'none', background: 'none', minHeight: 44, padding: 0, color: '#0B8374', fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' }}>{a.l}</button>
+          ))}
+        </div>
+      )}
       {foldable && (
         <button type="button" aria-expanded={shown} onClick={e => { e.stopPropagation(); setOpenCards(set => { const n = new Set(set); n.has(t.id) ? n.delete(t.id) : n.add(t.id); return n }) }}
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: 44, marginTop: 8, border: 'none', background: 'none', color: '#0B8374', fontWeight: 700, fontSize: z(13, 15), cursor: 'pointer', fontFamily: 'inherit' }}>
