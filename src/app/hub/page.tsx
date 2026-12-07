@@ -27,10 +27,19 @@ const Svg = ({ d, s }: { d: JSX.Element; s: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 )
 
+// Présentation « tableau de bord » (demande Romain 30/11 et 7/12) : grandes vignettes colorées sur deux colonnes.
 const tile: React.CSSProperties = {
-  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 124, padding: '14px 6px',
-  borderRadius: 18, background: '#fff', border: '1px solid #E7EDEB', color: '#123644', fontFamily: 'Inter, sans-serif', cursor: 'pointer',
+  display: 'block', textAlign: 'left', minHeight: 168, padding: 18, borderRadius: 26, border: 'none', color: '#fff', width: '100%', boxSizing: 'border-box',
+  boxShadow: '0 5px 0 rgba(18,54,68,.22)', fontFamily: 'Inter, sans-serif', cursor: 'pointer',
 }
+const GRAD: Record<Role | 'invite', string> = {
+  client: 'linear-gradient(135deg,#F0883A,#EA6234)', pro: 'linear-gradient(135deg,#4A78E8,#2E4FD0)',
+  admin: 'linear-gradient(135deg,#6B7280,#3A4050)', invite: 'linear-gradient(135deg,#4FB083,#35805E)',
+}
+const SUB: Record<Role, string> = { admin: 'Gérer l’application', client: 'L’app, comme un client', pro: 'L’espace prestataire' }
+const badge: React.CSSProperties = { width: 50, height: 50, borderRadius: 16, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }
+const tileTitle: React.CSSProperties = { display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 21, marginTop: 14 }
+const tileSub: React.CSSProperties = { display: 'block', fontSize: 15, fontWeight: 600, marginTop: 6, lineHeight: 1.35 }
 const pill: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, padding: '10px 18px', borderRadius: 999,
   border: '1px solid #CFDAD7', background: '#fff', color: '#123644', fontSize: 16, fontWeight: 700, fontFamily: 'Inter, sans-serif', cursor: 'pointer',
@@ -100,23 +109,30 @@ export default function Hub() {
   }
 
   return (
-    <main style={{ minHeight: '100dvh', background: '#F3F6F5', fontFamily: 'Inter, sans-serif', color: '#123644' }}>
+    <main style={{ minHeight: '100dvh', background: 'linear-gradient(180deg,#BFE0E6,#E4F1F2 55%)', fontFamily: 'Inter, sans-serif', color: '#123644' }}>
       <div style={{ maxWidth: 520, margin: '0 auto', padding: '20px 16px calc(20px + env(safe-area-inset-bottom))' }}>
-        <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 28, margin: '0 0 16px' }}>PING</h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 16px' }}>
+          <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 26, margin: 0 }}>Accueil PING</h1>
+          <span style={{ padding: '9px 16px', borderRadius: 999, background: '#FBE3DC', color: '#B5482E', fontWeight: 700, fontSize: 15 }}>Hub</span>
+        </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
           {ROLES.map(r => (
-            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy === r.key} style={tile}>
-              <span style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(18,179,156,.12)', color: '#0B8374', display: 'grid', placeItems: 'center' }}>
-                <Svg d={ICON[r.key]} s={28} />
-              </span>
-              <b style={{ fontSize: 16 }}>{busy === r.key ? '…' : r.label}</b>
+            <button key={r.key} type="button" onClick={() => open(r)} disabled={busy === r.key} style={{ ...tile, background: GRAD[r.key] }}>
+              <span style={badge}><Svg d={ICON[r.key]} s={26} /></span>
+              <b style={tileTitle}>{busy === r.key ? 'Ouverture…' : r.label}</b>
+              <span style={tileSub}>{SUB[r.key]}</span>
             </button>
           ))}
+          <a href="#inviter" style={{ ...tile, background: GRAD.invite, textDecoration: 'none' }}>
+            <span style={badge}><Svg d={SHARE} s={26} /></span>
+            <b style={tileTitle}>Inviter</b>
+            <span style={tileSub}>QR code et lien d’inscription</span>
+          </a>
         </div>
-        <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B8374', margin: note ? '12px 0 0' : 0, minHeight: note ? undefined : 0 }}>{note}</p>
+        <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B6B5F', margin: note ? '14px 0 0' : 0, minHeight: note ? undefined : 0 }}>{note}</p>
 
-        <section style={{ marginTop: 16, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
+        <section id="inviter" style={{ marginTop: 20, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
           <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Inviter à tester PING</h2>
           {link && (
             <div style={{ display: 'inline-block', padding: 10, background: '#fff', borderRadius: 14, border: '1px solid #E7EDEB' }}>
