@@ -146,6 +146,8 @@ try {
   {
     const c = await ctx(browser, SAINT_RAPHAEL); const page = await c.newPage()
     await login(page); await openMap(page); await sleep(2500)
+    // 6/12/2026 (Romain) : la carte s'ouvre sur l'adresse du profil ; « Ici » passe à la position (Saint-Raphaël).
+    await page.locator('[data-scope-point="here"]').tap(); await sleep(5000)
     const st = (await statusText(page)).replace(/\s+/g, ' ').trim()
     // 3/12/2026 (Romain) : plus d'élargissement automatique ; la carte dit le rayon et invite à l'élargir au curseur.
     check('message « aucun à moins de <rayon> »', st, /Aucun prestataire à moins de \d+(,\d+)? (m|km)/.test(st))
