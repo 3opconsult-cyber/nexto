@@ -72,7 +72,7 @@ export default function VillePage({ params }: { params: { ville: string } }) {
 
       <div style={{ padding: '24px 20px' }}>
         <p style={{ fontSize: 13.5, color: '#4E6470', lineHeight: 1.6 }}>
-          PING met en relation les particuliers de {city.name} — {city.areas.join(', ')} — avec des
+          PING met en relation les clients de {city.name} — {city.areas.join(', ')} — avec des
           prestataires de ménage, repassage et nettoyage disponibles près de chez eux. Le prix est
           affiché avant de réserver, sans devis à négocier ni surprise à la fin.
         </p>

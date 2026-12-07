@@ -80,9 +80,9 @@ console.log('\n=== /auth/signup')
   check(await p.locator('input[autocomplete=new-password]').inputValue() === '', 'rechargement : le mot de passe n’est JAMAIS conservé')
   const draft = await p.evaluate(() => sessionStorage.getItem('ping_signup_draft') || '')
   check(!/MotDePasse2026/.test(draft), 'le brouillon ne contient pas le mot de passe')
-  // Bascule Particulier / Professionnel : le brouillon reste
-  await p.getByRole('button', { name: 'Professionnel' }).click(); await p.waitForTimeout(300)
-  check(await p.locator('input[type=email]').inputValue() === 'simule@ping-demo.invalid', 'bascule Professionnel : saisie conservée')
+  // Bascule Client / Prestataire : le brouillon reste
+  await p.getByRole('button', { name: 'Prestataire' }).click(); await p.waitForTimeout(300)
+  check(await p.locator('input[type=email]').inputValue() === 'simule@ping-demo.invalid', 'bascule Prestataire : saisie conservée')
   // Inscription simulée : « Vérifiez votre boîte mail »
   await p.locator('input[autocomplete=new-password]').fill('MotDePasse2026'); await p.locator('input[type=checkbox]').check()
   await p.getByRole('button', { name: 'Créer mon compte' }).click(); await p.waitForTimeout(1500)

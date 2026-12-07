@@ -84,13 +84,13 @@ async function agenda(p, who) {
   for (let i = 0; i < n; i++) {
     const r = rows.nth(i)
     const conv = await r.getByRole('button', { name: 'Conversation', exact: true }).count()
-    const mis = await r.getByRole('button', { name: 'Mission', exact: true }).count()
+    const mis = await r.getByRole('button', { name: /^Commande/ }).count()
     const fac = await r.getByRole('button', { name: 'Facture', exact: true }).count()
     const h = await r.getByRole('button', { name: 'Conversation', exact: true }).evaluate(el => el.getBoundingClientRect().height)
     info(`${who} ligne ${i + 1}`, { conversation: conv, mission: mis, facture: fac, hauteurBouton: Math.round(h), texte: (await r.innerText()).replace(/\n+/g, ' | ') })
     if (conv !== 1 || mis !== 1 || h < 44) okActions = false
   }
-  check(`${who} feuille « jour » : Conversation et Mission sur chaque ligne (>= 44 px)`, '', okActions)
+  check(`${who} feuille « jour » : Conversation et Commande sur chaque ligne (>= 44 px)`, '', okActions)
   // les 3 actions mènent au bon écran (lecture seule : on ouvre et on revient)
   const first = rows.first()
   const id = await first.getAttribute('data-mission-line')

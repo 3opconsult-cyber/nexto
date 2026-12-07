@@ -30,13 +30,13 @@ type Editing =
   | { kind: 'row'; id: string }
   | { kind: 'new' }
 
-const label: React.CSSProperties = { display: 'block', fontSize: 11.5, color: '#4E6470', fontWeight: 700, marginBottom: 5 }
+const label: React.CSSProperties = { display: 'block', fontSize: 15, color: '#4E6470', fontWeight: 700, marginBottom: 5 }
 const input: React.CSSProperties = {
   display: 'block', width: '100%', boxSizing: 'border-box', border: '1.5px solid #E7EDEB', borderRadius: 11,
   minHeight: 44, padding: '10px 12px', fontSize: 16, fontFamily: 'Inter, sans-serif', outline: 'none', color: '#123644',
 }
 const chip = (on: boolean): React.CSSProperties => ({
-  minHeight: 44, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontWeight: 700, fontSize: 13,
+  minHeight: 44, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontWeight: 700, fontSize: 15,
   border: on ? '1.5px solid #12B39C' : '1.5px solid #E7EDEB', background: on ? 'rgba(18,179,156,.08)' : '#fff', color: on ? '#0B8374' : '#4E6470',
 })
 const DESC_MAX = 280
@@ -237,22 +237,22 @@ export default function ProTarifsPage() {
         {thumb(opts.photo ?? null)}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, color: '#123644' }}>{title}</span>
-            {opts.tag && <span className="a-pill" style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: 'rgba(18,179,156,.12)', color: '#0B8374' }}>{opts.tag}</span>}
-            {opts.trade && TRADES[opts.trade] !== title && <span className="a-pill" style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: '#F3F6F5', color: '#4E6470' }}>{TRADES[opts.trade]}</span>}
-            {opts.row?.hidden && <span className="a-pill" style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: '#FFF4DD', color: '#8A5A00' }}>Masquée</span>}
+            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>{title}</span>
+            {opts.tag && <span className="a-pill" style={{ fontSize: 15, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: 'rgba(18,179,156,.12)', color: '#0B8374' }}>{opts.tag}</span>}
+            {opts.trade && TRADES[opts.trade] !== title && <span className="a-pill" style={{ fontSize: 15, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: '#F3F6F5', color: '#4E6470' }}>{TRADES[opts.trade]}</span>}
+            {opts.row?.hidden && <span className="a-pill" style={{ fontSize: 15, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: '#FFF4DD', color: '#8A5A00' }}>Masquée</span>}
           </div>
-          <div style={{ fontSize: 12, color: '#4E6470', marginTop: 3 }}>{pricingSummary(cols)}</div>
-          {opts.desc && <div style={{ fontSize: 12, color: '#4E6470', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.desc}</div>}
+          <div style={{ fontSize: 15, color: '#4E6470', marginTop: 3 }}>{pricingSummary(cols)}</div>
+          {opts.desc && <div style={{ fontSize: 15, color: '#4E6470', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opts.desc}</div>}
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(cols) ?? 'Prix à fixer'}</div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: '#0B8374', marginTop: 2 }}>modifier</div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#0B8374', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>Modifier</div>
         </div>
       </div>
       {opts.row && ext && (
         <button type="button" onClick={() => toggleHidden(opts.row!)}
-          style={{ marginTop: 4, minHeight: 44, padding: '0 4px 0 0', border: 'none', background: 'none', fontSize: 13, fontWeight: 700, color: opts.row.hidden ? '#0B8374' : '#4E6470', cursor: 'pointer' }}>
+          style={{ marginTop: 4, minHeight: 44, padding: '0 4px 0 0', border: 'none', background: 'none', fontSize: 15, fontWeight: 700, color: opts.row.hidden ? '#0B8374' : '#4E6470', cursor: 'pointer' }}>
           {opts.row.hidden ? 'Afficher sur ma fiche' : 'Masquer de ma fiche'}
         </button>
       )}
@@ -266,20 +266,15 @@ export default function ProTarifsPage() {
       <RetourLink />
       <div className="a-head" style={{ background: '#123644', padding: '16px 20px 24px' }}>
         <NavDrawer />
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'rgba(255,255,255,.72)', margin: '16px 0 4px' }}>Espace prestataire</div>
+        <div style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'rgba(255,255,255,.72)', margin: '16px 0 4px' }}>Espace prestataire</div>
         <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, color: '#fff' }}>Mes tarifs</div>
       </div>
 
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '28px 20px 40px' }}>
-        <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644' }}>Mes prestations</div>
-        <p style={{ fontSize: 15, color: '#4E6470', margin: '8px 0 24px', lineHeight: 1.55 }}>
-          Autant de prestations que vous voulez, chacune avec son prix, que vous fixez librement : forfait, forfait
-          avec heures incluses, à l&apos;heure, par vêtement (repassage) ou au m² (vitres). Vos clients réservent
-          directement celle de leur choix.
-        </p>
+        <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644', marginBottom: 8 }}>Mes prestations</div>
 
-        {loading && <div style={{ textAlign: 'center', padding: 30, color: '#4E6470', fontWeight: 600, fontSize: 13 }}>Chargement…</div>}
-        {error && <div style={{ background: '#fff', borderRadius: 12, padding: '10px 14px', color: '#B3402F', fontSize: 12.5, fontWeight: 600, marginBottom: 10 }}>{error}</div>}
+        {loading && <div style={{ textAlign: 'center', padding: 30, color: '#4E6470', fontWeight: 600, fontSize: 15 }}>Chargement…</div>}
+        {error && <div style={{ background: '#fff', borderRadius: 12, padding: '10px 14px', color: '#B3402F', fontSize: 15, fontWeight: 600, marginBottom: 10 }}>{error}</div>}
 
         {!loading && (
           <>
@@ -294,13 +289,14 @@ export default function ProTarifsPage() {
               <button key={k} type="button" onClick={() => openSheet({ kind: 'new' }, k)}
                 style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 10, background: 'transparent', border: 'none', borderBottom: '1px solid #E3EAE8', borderRadius: 0, padding: '16px 0', marginBottom: 0, cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>{TRADES[k]}</span>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#0B8374' }}>+ Fixer un prix</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: '#0B8374' }}>+ Fixer un prix</span>
               </button>
             ))}
             <button onClick={() => openSheet({ kind: 'new' })}
               style={{ display: 'block', width: '100%', marginTop: 28, padding: 14, minHeight: 54, borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
               + Ajouter une prestation
             </button>
+            <p style={{ fontSize: 15, color: '#4E6470', margin: '16px 0 0', lineHeight: 1.55 }}>Vous fixez vos prix ; vos clients réservent la prestation de leur choix.</p>
           </>
         )}
       </div>
@@ -330,12 +326,6 @@ export default function ProTarifsPage() {
                       <input value={name} onChange={e => setName(e.target.value)} maxLength={80}
                         placeholder={trade === OTHER ? 'Remise à blanc, fin de chantier…' : `${TRADES[trade]} 2 h, grand ${TRADES[trade].toLowerCase()}…`} style={input} />
                     </label>
-                    <label style={{ display: 'block', marginBottom: 14 }}>
-                      <span style={label}>Description courte (facultatif)</span>
-                      <textarea value={description} onChange={e => setDescription(e.target.value.slice(0, DESC_MAX))} rows={2}
-                        placeholder="Ce qui est compris, matériel fourni…" style={{ ...input, resize: 'vertical' }} />
-                      <span style={{ display: 'block', textAlign: 'right', fontSize: 11, color: '#4E6470', marginTop: 3 }}>{description.length}/{DESC_MAX}</span>
-                    </label>
 
                     {ext && (
                       <div style={{ marginBottom: 14 }}>
@@ -351,12 +341,12 @@ export default function ProTarifsPage() {
                           )}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             <button type="button" onClick={() => fileRef.current?.click()}
-                              style={{ minHeight: 44, padding: '0 16px', borderRadius: 999, border: '1.5px solid #DCE5E3', background: '#fff', color: '#123644', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>
+                              style={{ minHeight: 44, padding: '0 16px', borderRadius: 999, border: '1.5px solid #DCE5E3', background: '#fff', color: '#123644', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
                               {shownPhoto ? 'Changer la photo' : 'Ajouter une photo'}
                             </button>
                             {shownPhoto && (
                               <button type="button" onClick={() => { setPhoto(null); setPhotoRemoved(true) }}
-                                style={{ minHeight: 44, padding: 0, border: 'none', background: 'none', color: '#B3402F', fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left' }}>Retirer la photo</button>
+                                style={{ minHeight: 44, padding: 0, border: 'none', background: 'none', color: '#B3402F', fontWeight: 700, fontSize: 15, cursor: 'pointer', textAlign: 'left' }}>Retirer la photo</button>
                             )}
                           </div>
                           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden
@@ -371,32 +361,40 @@ export default function ProTarifsPage() {
 
             {(editing.kind === 'primary' || trade) && (
               <>
-                <span style={label}>Manière de tarifer</span>
+                <span style={label}>Déclinaison et prix</span>
                 <PricingEditor value={draft} onChange={setDraft} showError={showErr} allowUnits
                   allowedModes={trade && trade !== OTHER ? catalog.get(trade)?.pricing_modes : undefined} />
+                {editing.kind !== 'primary' && trade && (
+  <label style={{ display: 'block', marginTop: 16, marginBottom: 4 }}>
+                  <span style={label}>Ce qui est proposé (facultatif)</span>
+                  <textarea value={description} onChange={e => setDescription(e.target.value.slice(0, DESC_MAX))} rows={2}
+                    placeholder="Ce qui est compris, matériel fourni, conditions…" style={{ ...input, resize: 'vertical' }} />
+                  <span style={{ display: 'block', textAlign: 'right', fontSize: 15, color: '#4E6470', marginTop: 3 }}>{description.length}/{DESC_MAX}</span>
+                </label>
+                )}
               </>
             )}
 
             {editing.kind !== 'primary' && trade && ext && (
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 16, minHeight: 44, cursor: 'pointer' }}>
                 <input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} style={{ width: 24, height: 24, margin: 0, flexShrink: 0, accentColor: '#12B39C' }} />
-                <span style={{ fontSize: 13, color: '#123644' }}>Masquer de ma fiche <span style={{ color: '#4E6470', fontSize: 12 }}>(gardée ici, non réservable)</span></span>
+                <span style={{ fontSize: 15, color: '#123644' }}>Masquer de ma fiche <span style={{ color: '#4E6470', fontSize: 15 }}>(gardée ici, non réservable)</span></span>
               </label>
             )}
 
-            {sheetError && <p style={{ color: '#B3402F', fontSize: 12.5, fontWeight: 600, margin: '12px 0 0' }}>{sheetError}</p>}
+            {sheetError && <p style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '12px 0 0' }}>{sheetError}</p>}
 
             {/* Boutons collants en bas de la fenêtre (audit 19/11, correction 17) : « Enregistrer » toujours
                 visible, sans défiler sous le formulaire de prix. */}
             <div style={{ display: 'flex', gap: 8, position: 'sticky', bottom: -20, zIndex: 2, margin: '18px -20px -20px', padding: '12px 20px calc(16px + env(safe-area-inset-bottom, 0px))', background: '#fff', borderTop: '1px solid #EEF2F1' }}>
               {editing.kind === 'row' && (
                 <button type="button" onClick={() => setAskRemove(editing.id)}
-                  style={{ minHeight: 48, padding: '12px 16px', borderRadius: 999, border: '1.5px solid #F3D3CC', background: '#fff', color: '#B3402F', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>Retirer</button>
+                  style={{ minHeight: 48, padding: '12px 16px', borderRadius: 999, border: '1.5px solid #F3D3CC', background: '#fff', color: '#B3402F', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Retirer</button>
               )}
               <button type="button" onClick={close}
-                style={{ flex: 1, minHeight: 48, padding: 12, borderRadius: 999, border: '1.5px solid #DCE5E3', background: '#fff', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}>Annuler</button>
+                style={{ flex: 1, minHeight: 48, padding: 12, borderRadius: 999, border: '1.5px solid #DCE5E3', background: '#fff', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Annuler</button>
               <button type="button" onClick={save} disabled={saving}
-                style={{ flex: 1.4, minHeight: 48, padding: 12, borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', opacity: saving ? .6 : 1 }}>
+                style={{ flex: 1.4, minHeight: 48, padding: 12, borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer', opacity: saving ? .6 : 1 }}>
                 {saving ? 'Enregistrement…' : 'Enregistrer'}
               </button>
             </div>

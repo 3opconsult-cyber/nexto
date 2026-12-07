@@ -14,7 +14,7 @@ type Row = {
   commentaire: string | null
 }
 
-const ROLE_LABEL: Record<Row['role'], string> = { particulier: 'Particulier', pro: 'Pro', les_deux: 'Les deux' }
+const ROLE_LABEL: Record<Row['role'], string> = { particulier: 'Client', pro: 'Pro', les_deux: 'Les deux' }
 
 function avg(rows: Row[], key: 'simplicite' | 'ergonomie' | 'utilite') {
   if (!rows.length) return 0

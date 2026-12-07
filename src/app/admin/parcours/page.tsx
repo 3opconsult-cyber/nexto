@@ -98,7 +98,7 @@ export default function AdminParcours() {
                 <span style={{ fontSize: 12, color: '#4E6470', minWidth: 100 }}>{fmt(a.created_at)}</span>
                 <span style={{ fontSize: 13.5, fontWeight: 700, color: '#123644' }}>{name || 'Sans nom'}</span>
                 <span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: p?.is_pro ? 'rgba(242,169,59,.15)' : 'rgba(18,179,156,.1)', color: p?.is_pro ? '#8a6520' : '#0B8374' }}>
-                  {p?.is_pro ? 'Pro' : 'Particulier'}
+                  {p?.is_pro ? 'Pro' : 'Client'}
                 </span>
                 <span style={{ fontSize: 12, color: '#4E6470', marginLeft: 'auto' }}>
                   {[a.utm_source, a.utm_medium, a.utm_content].filter(Boolean).join(' · ') || 'source directe'}

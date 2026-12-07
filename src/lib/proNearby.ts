@@ -2,8 +2,8 @@
 import { createClient } from '@/lib/supabase/client'
 import { fetchRequestsNearby, type RequestNearby } from '@/lib/services'
 import { tradeOfServiceName } from '@/lib/trades'
-import { readRadiusM } from '@/lib/proximity'
-import { geoPermission, readPositionOnce, readSavedLocation, type Point } from '@/lib/location'
+import { readProSeeM } from '@/lib/proVisibility'
+import { fetchProfileCenter, geoPermission, readPositionOnce, readSavedLocation, type Point } from '@/lib/location'
 
 // Demandes autour d'un prestataire : une seule règle pour la carte (/pro/carte) et le compteur du
 // tableau de bord (audit ergonomie 18/11 : le tableau de bord disait 5-6, la carte en montrait 3).
@@ -11,10 +11,10 @@ import { geoPermission, readPositionOnce, readSavedLocation, type Point } from '
 
 type Sb = ReturnType<typeof createClient>
 
-/** Rayon des demandes affichées (km) : le rayon de proximité réglé sur l'appareil (2 km au départ, 5 km au plus),
- *  le même que sur la carte du particulier. Le rayon de l'annonce (`service_radius_km`) n'entre plus ici. */
+/** Rayon des demandes affichées (km) : « Ce que je vois » du prestataire (src/lib/proVisibility.ts, gardé sur l'appareil),
+ *  distinct du rayon de la carte du client. Le rayon de l'annonce (`service_radius_km`) n'entre plus ici. */
 export function proRadiusKm(_serviceRadiusKm?: number | null) {
-  return readRadiusM() / 1000
+  return readProSeeM() / 1000
 }
 
 /** Métiers du prestataire : métier principal + métiers de ses prestations (/pro/tarifs). */
@@ -35,10 +35,13 @@ export function proRequestMatches(r: RequestNearby, myTrades: string[], activeTr
 }
 
 /**
- * Centre de la carte pro sans rien demander : ville choisie sur l'appareil, sinon la position si
- * elle est déjà autorisée, sinon la position déclarée du prestataire (comme useInitialPosition).
+ * Centre de la carte pro sans rien demander (règle 9) : adresse enregistrée du profil d'abord, puis ville choisie
+ * sur l'appareil, puis la position si elle est déjà autorisée, puis la position déclarée du prestataire.
+ * Jamais de ville par défaut : null si rien n'est connu.
  */
 export async function proCenterQuiet(pro: { lat?: number | null; lng?: number | null }): Promise<Point | null> {
+  const home = await fetchProfileCenter('pro').catch(() => null)
+  if (home?.point) return home.point
   const saved = readSavedLocation()
   if (saved?.kind === 'city') return { lat: saved.lat, lng: saved.lng }
   try {

@@ -113,7 +113,7 @@ export default function AdminCommissionPage() {
 
         <div style={{ background: '#fff', borderRadius: 16, padding: 20, marginTop: 20 }}>
           <label style={{ display: 'block', marginBottom: 16 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>Commission côté client (particulier)</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>Commission côté client</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
               <input value={buyer} onChange={e => setBuyer(e.target.value)} inputMode="decimal"
                 style={{ width: 90, padding: '11px 13px', borderRadius: 10, border: '1px solid #DCE5E3', fontSize: 15, fontFamily: 'Quicksand, sans-serif', fontWeight: 700 }} />

@@ -1,5 +1,5 @@
 "use client"
-import { useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { createClient } from '@/lib/supabase/client'
@@ -182,6 +182,11 @@ export default function Commande() {
             Chat avec {pn || (isSeller ? 'le client' : 'le prestataire')}
           </button>
         )}
+        {!ended && (
+          <button type="button" className="a-link" data-fiche-link style={{ minHeight: 48 }} onClick={() => isSeller ? go('fiche-client') : router.push(`/pro/${tx.seller_id}`)}>
+            {isSeller ? 'Fiche du client' : 'Fiche du prestataire'}
+          </button>
+        )}
         <p className="a-info">Le prix ne se modifie pas ici : il est figé, seul un litige peut le rouvrir.</p>
       </div>
 
@@ -189,7 +194,7 @@ export default function Commande() {
       {accepted && !cancelled && (
         <div className="a-block">
           <h2 className="a-h2" style={{ marginBottom: 4 }}>Déroulé</h2>
-          <Deroule tx={tx} invoices={invoices} isBuyer={isBuyer} go={go} back={back} />
+          <Deroule tx={tx} invoices={invoices} isBuyer={isBuyer} go={go} back={back} cancelled={cancelled} ended={ended} />
         </div>
       )}
 
@@ -316,7 +321,7 @@ function Shell({ title, onBack, children }: { title: string; onBack: () => void;
 }
 
 /** Déroulé de la mission (28/11) : une ligne par étape, heure si elle a eu lieu, un appui ouvre l'écran utile. */
-function Deroule({ tx, invoices, isBuyer, go, back }: { tx: any; invoices: number; isBuyer: boolean; go: (p: string) => void; back: () => void }) {
+function Deroule({ tx, invoices, isBuyer, go, back, cancelled, ended }: { tx: any; invoices: number; isBuyer: boolean; go: (p: string) => void; back: () => void; cancelled: boolean; ended: boolean }) {
   const fmt = (iso?: string | null) => iso ? new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null
   const done = !!tx.completed_at || ['completed', 'released'].includes(tx.status)
   const steps: { label: string; when: string | null; ok: boolean; open: () => void; action: string }[] = [
@@ -328,13 +333,29 @@ function Deroule({ tx, invoices, isBuyer, go, back }: { tx: any; invoices: numbe
     { label: 'Facture', when: null, ok: invoices > 0, open: () => go('facture'), action: 'PDF, WhatsApp, e-mail' },
   ]
   const cur = steps.findIndex(s => !s.ok)
+  // Prestataire : validation sans chercher, sous l'étape concernée. Mêmes écrans qu'avant (/jour?scan ouvre la caméra,
+  // /jour?scan=code la saisie du code à 6 chiffres seule ; /jour?absent ouvre la démarche client absent). Aucune validation ici.
+  const sellerLive = !isBuyer && !cancelled && !ended && !done
+  const arrivalPending = sellerLive && !!tx.en_route_at && !tx.arrived_at
+  const endPending = sellerLive && !!tx.arrived_at
+  const btn: React.CSSProperties = { flex: 1, minHeight: 48, padding: '0 12px', borderRadius: 14, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer' }
+  const quick = (fin: boolean) => (
+    <div style={{ padding: '0 0 12px 36px' }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" data-deroule-scan style={btn} onClick={() => go('jour?scan')}>{fin ? 'Scanner le QR code de fin' : 'Scanner le QR code'}</button>
+        <button type="button" data-deroule-code style={{ ...btn, background: '#fff', color: '#123644', boxShadow: 'inset 0 0 0 1.5px #DCE5E3' }} onClick={() => go('jour?scan=code')}>{fin ? 'Saisir le code de fin' : 'Saisir le code'}</button>
+      </div>
+      {!fin && <button type="button" className="a-link" data-deroule-absent style={{ minHeight: 44, marginTop: 4 }} onClick={() => go('jour?absent')}>Le client n’est pas là</button>}
+    </div>
+  )
   return (
     <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
       {steps.map((s, i) => {
         const now = i === cur
         const reachable = s.ok || now
         return (
-          <li key={s.label} style={{ display: 'flex', gap: 14, alignItems: 'stretch' }}>
+          <Fragment key={s.label}>
+          <li style={{ display: 'flex', gap: 14, alignItems: 'stretch' }}>
             <div aria-hidden style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 22, flexShrink: 0 }}>
               <span style={{ width: 22, height: 22, marginTop: 13, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', background: s.ok ? '#12B39C' : '#fff', border: `2px solid ${s.ok ? '#12B39C' : now ? '#123644' : '#DCE5E3'}` }}>
                 {s.ok && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round"><path d="M20 6L9 17l-5-5" /></svg>}
@@ -350,6 +371,9 @@ function Deroule({ tx, invoices, isBuyer, go, back }: { tx: any; invoices: numbe
               {reachable && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4E6470" strokeWidth="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>}
             </button>
           </li>
+          {s.label === 'Arrivée validée' && arrivalPending && <li style={{ listStyle: 'none' }}>{quick(false)}</li>}
+          {s.label === 'Fin validée' && endPending && <li style={{ listStyle: 'none' }}>{quick(true)}</li>}
+          </Fragment>
         )
       })}
     </ol>

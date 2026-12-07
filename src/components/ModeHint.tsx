@@ -7,7 +7,7 @@ import type { Mode } from '@/lib/mode'
 // (décision Romain 30/10, « sinon on va perdre le navigant »).
 export default function ModeHint({ mode, otherCount, what, compact = false }: { mode: Mode; otherCount: number; what: string; onSwitch?: () => void; compact?: boolean }) {
   if (otherCount <= 0) return null
-  const other = mode === 'pro' ? 'particulier' : 'prestataire'
+  const other = mode === 'pro' ? 'client' : 'prestataire'
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1px solid #E7EDEB', borderRadius: 14, padding: compact ? '6px 12px' : '10px 14px', marginBottom: compact ? 10 : 14, minHeight: compact ? 44 : undefined }}>
       <span style={{ position: 'relative', display: 'inline-flex', color: '#123644', flexShrink: 0 }} aria-hidden>

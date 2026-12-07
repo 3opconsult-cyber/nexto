@@ -152,7 +152,7 @@ export default function Disponibilites() {
       <RetourLink />
       <div className="a-head" style={{ background: '#123644', padding: '16px 20px 26px' }}>
         <NavDrawer />
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'rgba(255,255,255,.72)', margin: '18px 0 4px' }}>Espace prestataire</div>
+        <div style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em', color: 'rgba(255,255,255,.72)', margin: '18px 0 4px' }}>Espace prestataire</div>
         <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, color: '#fff' }}>Mes disponibilités</div>
         <p style={{ fontSize: 15, lineHeight: 1.55, color: 'rgba(255,255,255,.85)', marginTop: 8, maxWidth: '52ch' }}>
           Touchez un jour pour choisir vos horaires. Vos clients réservent ensuite l&apos;un de ces créneaux, sans aller-retour.
@@ -172,7 +172,14 @@ export default function Disponibilites() {
           {!loading && slots !== null && (
             <>
               {msg && <p style={{ fontSize: 15, color: msg.ok ? '#0B8374' : '#B3402F', margin: '0 0 10px', fontWeight: 600 }}>{msg.text}</p>}
-              <Calendar aere events={events} views={['month']} defaultView="month" bigCells onDayClick={openDay} />
+              {/* Cases du mois : le texte « n RDV » / « n libres » est remplacé par un point (le détail est dans la fiche du jour). */}
+              <style>{`
+                .dispo-cal button { align-items: center !important; text-align: center !important; justify-content: flex-start !important; }
+                .dispo-cal button > span:not(:first-child) { font-size: 0 !important; line-height: 0 !important; width: 10px; height: 10px; padding: 0 !important; border-radius: 999px !important; align-self: center !important; box-sizing: border-box; }
+              `}</style>
+              <div className="dispo-cal">
+                <Calendar aere events={events} views={['month']} defaultView="month" bigCells onDayClick={openDay} />
+              </div>
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 20, fontSize: 15, color: '#4E6470' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 4, background: 'rgba(18,179,156,.14)', border: '1.5px solid #12B39C' }} />Créneaux libres</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 12, height: 12, borderRadius: 4, background: '#123644' }} />Rendez-vous</span>

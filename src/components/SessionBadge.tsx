@@ -6,7 +6,7 @@ import { sessionUserId } from '@/lib/screenCache'
 import { useMode, type Mode } from '@/lib/mode'
 import Modal from '@/components/Modal'
 
-// Pastille de session (24/11) : « Prestataire » (teal) ou « Particulier » (navy), seulement quand le compte a les
+// Pastille de session (24/11) : « Prestataire » (teal) ou « Client » (navy), seulement quand le compte a les
 // deux espaces. Un appui l'explique et ouvre le MENU, où se fait la bascule (règle : la bascule reste uniquement
 // dans le menu ; cette pastille ne change jamais d'espace elle-même).
 // `space` : espace de l'écran affiché (carte du prestataire = pro) ; par défaut le mode de src/lib/mode.ts (`ping_mode`).
@@ -32,8 +32,8 @@ export default function SessionBadge({ space, style, onDark = false }: { space?:
   const shown: Mode | null = hasPro ? (space ?? mode) : null
   if (!shown) return null
   const pro = shown === 'pro'
-  const label = pro ? 'Prestataire' : 'Particulier'
-  const other = pro ? 'Particulier' : 'Prestataire'
+  const label = pro ? 'Prestataire' : 'Client'
+  const other = pro ? 'Client' : 'Prestataire'
 
   function openMenu() {
     setOpen(false)
@@ -61,7 +61,7 @@ export default function SessionBadge({ space, style, onDark = false }: { space?:
             style={{ minHeight: 48, border: 'none', borderRadius: 14, background: '#F0F4F3', color: '#123644', fontWeight: 700, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' }}>Fermer</button>
         </>}>
         <p style={{ fontSize: 16, lineHeight: 1.55, margin: '4px 0 16px', color: '#123644' }}>
-          Votre compte a deux espaces : <b>Particulier</b> (vous réservez) et <b>Prestataire</b> (vous proposez vos services). Ici, vous êtes en <b>{label}</b>.
+          Votre compte a deux espaces : <b>Client</b> (vous réservez) et <b>Prestataire</b> (vous proposez vos services). Ici, vous êtes en <b>{label}</b>.
         </p>
         <p style={{ fontSize: 16, lineHeight: 1.55, margin: '0 0 16px', color: '#4E6470' }}>
           Pour passer en {other}, ouvrez le menu : le changement d’espace se fait uniquement là.

@@ -23,13 +23,13 @@ const ET_SI: Record<Role, { title: string; body: string }[]> = {
     { title: 'Et si votre prestataire se trouvait juste à côté ?', body: 'Faites une recherche sur PING et regardez qui est disponible autour de vous.' },
   ],
   prestataire: [
-    { title: 'Et si votre prochain client était juste à côté ?', body: 'PING réduit l’attente entre la demande d’un particulier et votre intervention — visible tout de suite sur la carte.' },
+    { title: 'Et si votre prochain client était juste à côté ?', body: 'PING réduit l’attente entre la demande d’un client et votre intervention — visible tout de suite sur la carte.' },
     { title: 'Et si vos factures s’éditaient seules ?', body: 'Générée automatiquement dès la fin de l’intervention, au prix que vous avez fixé. Plus de secrétariat.' },
     { title: 'Et si plus aucun litige n’était possible sur le temps passé ?', body: 'QR code à l’arrivée, QR code au départ : la durée est actée pour tout le monde, sans contestation.' },
   ],
 }
 
-const KICKER: Record<Role, string> = { particulier: 'VOUS ÊTES UN PARTICULIER', prestataire: 'VOUS ÊTES UN PRO' }
+const KICKER: Record<Role, string> = { particulier: 'VOUS ÊTES UN CLIENT', prestataire: 'VOUS ÊTES UN PRO' }
 
 // Thème clair pour "prestataire" (comme les posts pro), sombre partout ailleurs.
 function theme(role: Role | null) {
