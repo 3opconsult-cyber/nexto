@@ -28,7 +28,7 @@ for (const [label, viewport] of [['mobile', { width: 390, height: 844 }], ['ordi
   await go('/messages'); let t = await text()
   check(/Audit C/.test(t) && !/Fictif 2/.test(t), 'Messages (prestataire) : seulement les clients, pas l’achat personnel')
   check(/dans votre espace particulier/.test(t), 'cloche : signale ce qui attend côté particulier')
-  check(!(await p.locator('button', { hasText: /^Particulier$/ }).count()), 'aucun bouton de bascule dans la page')
+  check(!(await p.locator('button', { hasText: /^Client$/ }).count()), 'aucun bouton de bascule dans la page')
 
   // Bascule par le menu : seul chemin autorisé.
   if (label === 'mobile') { await p.locator('.app-burger').first().click(); await p.waitForTimeout(800) }

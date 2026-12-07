@@ -182,6 +182,11 @@ export default function Commande() {
             Chat avec {pn || (isSeller ? 'le client' : 'le prestataire')}
           </button>
         )}
+        {!ended && (
+          <button type="button" className="a-link" data-fiche-link style={{ minHeight: 48 }} onClick={() => isSeller ? go('fiche-client') : router.push(`/pro/${tx.seller_id}`)}>
+            {isSeller ? 'Fiche du client' : 'Fiche du prestataire'}
+          </button>
+        )}
         <p className="a-info">Le prix ne se modifie pas ici : il est figé, seul un litige peut le rouvrir.</p>
       </div>
 
