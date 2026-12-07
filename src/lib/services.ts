@@ -228,7 +228,7 @@ export async function openConversation(
   if (!pro) return { missionId: null, error: 'pro_not_found' }
   // Prix par vêtement / au m² (colonne `price_unit`, migration 068) : le montant dépend de la quantité, pas de
   // départ indicatif de la conversation ; la quantité se fixe à la réservation (ou dans la proposition de tarif du chat).
-  const unitPriced = pro.price_unit === 'vetement' || pro.price_unit === 'm2'
+  const unitPriced = pro.price_unit === 'vetement' || pro.price_unit === 'm2' || pro.price_unit === 'fenetre'
 
   // Prix indicatif de départ (le vrai se fixe dans le chat) ; base à 0 pour un pro horaire = pas de
   // prix, on prend alors son tarif horaire. Taux de commission : réglage courant (pas 5 %/11 % figés).

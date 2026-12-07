@@ -35,7 +35,7 @@ export type Prestation = {
   photo_path: string | null
   hidden: boolean
   /** Unité du prix de base : 'vetement' | 'm2' (migration 068) ; null = forfait, heure ou colonne absente. */
-  price_unit?: 'vetement' | 'm2' | null
+  price_unit?: 'vetement' | 'm2' | 'fenetre' | null
 }
 
 function normalize(r: any): Prestation {

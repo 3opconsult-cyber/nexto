@@ -29,7 +29,7 @@ export default function PricingEditor({
   const error = validateDraft(value)
   const preview = error ? null : pricingLabel(toColumns(value))
 
-  const unitMeta = value.mode === 'vetement' || value.mode === 'm2' ? UNIT_META[value.mode] : null
+  const unitMeta = value.mode === 'vetement' || value.mode === 'm2' || value.mode === 'fenetre' ? UNIT_META[value.mode] : null
   const field = (label: string, key: 'flat' | 'hours' | 'hourly', suffix: string) => (
     <label style={{ display: 'block', flex: 1, minWidth: 0 }}>
       <span style={{ display: 'block', fontSize: 11.5, color: '#4E6470', fontWeight: 700, marginBottom: 5 }}>{label}</span>

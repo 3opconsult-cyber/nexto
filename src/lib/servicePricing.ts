@@ -14,8 +14,8 @@ import { EUR } from './invoice-pdf'
 //   vetement / m2   → pricing_type 'forfait', base = PRIX UNITAIRE > 0, price_unit 'vetement' | 'm2'
 //                     (colonne `price_unit`, migration 068 ; le montant réservé = prix unitaire x quantité)
 //   (ancien) devis  → pricing_type 'devis', rien d'autre : lu comme « prix à fixer », jamais réécrit ici
-export type PricingMode = 'forfait' | 'horaire' | 'forfait_heures' | 'vetement' | 'm2'
-export type PriceUnit = 'vetement' | 'm2'
+export type PricingMode = 'forfait' | 'horaire' | 'forfait_heures' | 'vetement' | 'm2' | 'fenetre'
+export type PriceUnit = 'vetement' | 'm2' | 'fenetre'
 
 export const MAIN_MODES: { key: PricingMode; label: string; hint: string }[] = [
   { key: 'forfait', label: 'Forfait', hint: 'Prix fixe, quelle que soit la durée.' },
@@ -23,9 +23,10 @@ export const MAIN_MODES: { key: PricingMode; label: string; hint: string }[] = [
   { key: 'forfait_heures', label: 'Forfait + heures sup.', hint: 'Un forfait qui inclut un nombre d’heures, puis un tarif horaire au-delà.' },
   { key: 'vetement', label: 'Par vêtement', hint: 'Votre prix pour un vêtement ; le client indique le nombre de vêtements à la réservation.' },
   { key: 'm2', label: 'Au m²', hint: 'Votre prix au mètre carré, pour les vitres ; le client indique la surface à la réservation.' },
+  { key: 'fenetre', label: 'Par fenêtre', hint: 'Votre prix pour une fenêtre (ou une vitrine) ; le client indique le nombre de fenêtres à la réservation.' },
 ]
 /** Modes de prix unitaire (quantité saisie par le client à la réservation). */
-export const UNIT_MODES: PricingMode[] = ['vetement', 'm2']
+export const UNIT_MODES: PricingMode[] = ['vetement', 'm2', 'fenetre']
 
 export type PricingColumns = {
   pricing_type: 'forfait' | 'horaire'
@@ -51,25 +52,26 @@ export const UNIT_META: Record<PriceUnit, {
   /** Libellé du prix unitaire côté pro. */ priceLabel: string; fieldSuffix: string
 }> = {
   vetement: { suffix: '/ vêtement', qtyLabel: 'Nombre de vêtements', plural: 'vêtements', singular: 'vêtement', min: 1, max: 300, step: 1, priceLabel: 'Prix par vêtement', fieldSuffix: '€ / vêtement' },
+  fenetre: { suffix: '/ fenêtre', qtyLabel: 'Nombre de fenêtres', plural: 'fenêtres', singular: 'fenêtre', min: 1, max: 500, step: 1, priceLabel: 'Prix par fenêtre', fieldSuffix: '€ / fenêtre' },
   m2: { suffix: '/ m²', qtyLabel: 'Surface à nettoyer (m²)', plural: 'm²', singular: 'm²', min: 1, max: 2000, step: 1, priceLabel: 'Prix au m²', fieldSuffix: '€ / m²' },
 }
 
 /** Le m² n'existe que pour les vitres (décision Romain 29/11) ; le vêtement pour le repassage et jamais pour les vitres. */
 export function unitAllowedForTrade(unit: PriceUnit, trade: string | null | undefined): boolean {
-  if (unit === 'm2') return trade === 'vitres'
+  if (unit === 'm2' || unit === 'fenetre') return trade === 'vitres'
   return trade !== 'vitres'
 }
 
 export function unitOf(c: Cols): PriceUnit | null {
-  return (c.price_unit === 'vetement' || c.price_unit === 'm2') && (c.base_price_cents ?? 0) > 0 ? c.price_unit : null
+  return (c.price_unit === 'vetement' || c.price_unit === 'm2' || c.price_unit === 'fenetre') && (c.base_price_cents ?? 0) > 0 ? c.price_unit : null
 }
 
 /** Quantité valide (entier de vêtements, m² entier ou à 0,5) ; message en français sinon. */
 export function quantityError(unit: PriceUnit, q: number): string | null {
   const m = UNIT_META[unit]
-  if (!Number.isFinite(q) || q < m.min) return unit === 'vetement' ? 'Indiquez le nombre de vêtements.' : 'Indiquez la surface en m².'
-  if (q > m.max) return unit === 'vetement' ? `Au plus ${m.max} vêtements par réservation.` : `Au plus ${m.max} m² par réservation.`
-  if (unit === 'vetement' && !Number.isInteger(q)) return 'Indiquez un nombre entier de vêtements.'
+  if (!Number.isFinite(q) || q < m.min) return unit === 'm2' ? 'Indiquez la surface en m².' : `Indiquez le nombre de ${m.plural}.`
+  if (q > m.max) return `Au plus ${m.max} ${m.plural} par réservation.`
+  if (unit !== 'm2' && !Number.isInteger(q)) return `Indiquez un nombre entier de ${m.plural}.`
   return null
 }
 
@@ -109,7 +111,7 @@ export function draftFromColumns(c: Cols): PricingDraft {
   const base = c.base_price_cents && c.base_price_cents > 0 ? c.base_price_cents : (mode === 'forfait' ? c.price_cents ?? 0 : 0)
   return {
     mode,
-    flat: mode === 'forfait' || mode === 'forfait_heures' || mode === 'vetement' || mode === 'm2' ? euros(base) : '',
+    flat: mode === 'forfait' || mode === 'forfait_heures' || mode === 'vetement' || mode === 'm2' || mode === 'fenetre' ? euros(base) : '',
     hours: mode === 'forfait_heures' && c.included_hours != null ? String(c.included_hours) : '',
     hourly: mode === 'horaire' || mode === 'forfait_heures' ? euros(c.hourly_rate_cents) : '',
   }
@@ -122,6 +124,7 @@ const cents = (s: string) => Math.round(num(s) * 100)
 export function validateDraft(d: PricingDraft): string | null {
   if (d.mode === 'vetement' && !(num(d.flat) > 0)) return 'Indiquez votre prix par vêtement.'
   if (d.mode === 'm2' && !(num(d.flat) > 0)) return 'Indiquez votre prix au m².'
+  if (d.mode === 'fenetre' && !(num(d.flat) > 0)) return 'Indiquez votre prix par fenêtre.'
   if ((d.mode === 'forfait' || d.mode === 'forfait_heures') && !(num(d.flat) > 0)) return 'Indiquez le prix du forfait.'
   if (d.mode === 'forfait_heures' && !(num(d.hours) > 0)) return 'Indiquez le nombre d’heures incluses dans le forfait.'
   if (d.mode === 'horaire' && !(num(d.hourly) > 0)) return 'Indiquez votre taux horaire.'
@@ -132,7 +135,8 @@ export function validateDraft(d: PricingDraft): string | null {
 export function toColumns(d: PricingDraft): PricingColumns {
   switch (d.mode) {
     case 'vetement':
-    case 'm2': {
+    case 'm2':
+    case 'fenetre': {
       const u = cents(d.flat)
       return { pricing_type: 'forfait', base_price_cents: u, included_hours: null, hourly_rate_cents: null, price_cents: u, price_unit: d.mode }
     }

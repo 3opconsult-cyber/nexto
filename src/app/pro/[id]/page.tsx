@@ -16,7 +16,7 @@ import { legalFormLabel, VAT_FRANCHISE_MENTION } from '@/lib/proStatus'
 function unitTxt(a: { pricing_type?: string | null; included_hours?: number | null; hourly_rate_cents?: number | null; base_price_cents?: number | null; price_unit?: string | null }) {
   if (a.pricing_type === 'devis') return PRICE_TO_SET_LABEL
   const u = unitOf(a)
-  if (u) return u === 'vetement' ? 'Par vêtement' : 'Au m²'
+  if (u) return u === 'vetement' ? 'Par vêtement' : u === 'fenetre' ? 'Par fenêtre' : 'Au m²'
   if ((a.base_price_cents ?? 0) > 0 && a.included_hours && a.hourly_rate_cents) return `Forfait ${String(a.included_hours).replace('.', ',')} h, puis à l’heure`
   if (a.pricing_type === 'horaire' || (!(a.base_price_cents ?? 0) && a.hourly_rate_cents)) return 'Par heure'
   return 'Forfait'

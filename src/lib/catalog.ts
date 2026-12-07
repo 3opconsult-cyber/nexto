@@ -12,9 +12,9 @@ import { createClient } from '@/lib/supabase/client'
 import { TRADES, TRADE_LIST, cesuEligible, applyCatalogToTrades } from '@/lib/trades'
 
 /** Manières de tarifer connues de l'app (src/lib/servicePricing.ts). */
-export type CatalogPricingMode = 'forfait' | 'horaire' | 'forfait_heures' | 'vetement' | 'm2'
+export type CatalogPricingMode = 'forfait' | 'horaire' | 'forfait_heures' | 'vetement' | 'm2' | 'fenetre'
 /** « Sur devis » n'existe plus (décision Romain 27/11) : une ancienne valeur « devis » lue en base est ignorée. */
-export const PRICING_MODES: CatalogPricingMode[] = ['forfait', 'horaire', 'forfait_heures', 'vetement', 'm2']
+export const PRICING_MODES: CatalogPricingMode[] = ['forfait', 'horaire', 'forfait_heures', 'vetement', 'm2', 'fenetre']
 /** Modes proposés tant que la migration 068 n'est pas collée (repli) : les prix unitaires y sont absents. */
 export const BASE_PRICING_MODES: CatalogPricingMode[] = ['forfait', 'horaire', 'forfait_heures']
 
@@ -79,7 +79,7 @@ function normalize(r: any): CatalogService | null {
   if (!r || typeof r.key !== 'string' || typeof r.label !== 'string' || !r.label.trim()) return null
   // Règle Romain 29/11 : le m² n'existe que pour les vitres, le vêtement jamais pour les vitres (même si la base dit autre chose).
   const modes = (Array.isArray(r.pricing_modes) ? r.pricing_modes : [])
-    .filter((m: any) => PRICING_MODES.includes(m) && (m !== 'm2' || r.key === 'vitres') && (m !== 'vetement' || r.key !== 'vitres'))
+    .filter((m: any) => PRICING_MODES.includes(m) && (m !== 'm2' || r.key === 'vitres') && (m !== 'fenetre' || r.key === 'vitres') && (m !== 'vetement' || r.key !== 'vitres'))
   const fields = (Array.isArray(r.request_fields) ? r.request_fields : []).filter((f: any) => REQUEST_FIELDS.includes(f))
   const docs: CatalogDoc[] = (Array.isArray(r.required_docs) ? r.required_docs : [])
     .filter((d: any) => d && DOC_RUBRIQUES.includes(d.kind) && typeof d.type === 'string' && TYPE_RX.test(d.type) && typeof d.label === 'string' && d.label.trim())

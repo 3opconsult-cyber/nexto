@@ -20,7 +20,7 @@ type Cols = {
   pricing_type: 'forfait' | 'horaire' | 'devis'
   base_price_cents: number; included_hours: number | null; hourly_rate_cents: number | null
   price_cents?: number | null
-  price_unit?: 'vetement' | 'm2' | null
+  price_unit?: 'vetement' | 'm2' | 'fenetre' | null
 }
 type Primary = Cols & { trade: string }
 

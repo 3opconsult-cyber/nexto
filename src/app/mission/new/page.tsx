@@ -614,7 +614,7 @@ function MissionForm() {
         {unit && (
           <label id="mn-qty" style={{ display: 'block', marginBottom: 24 }}>
             <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>{UNIT_META[unit].qtyLabel}</span>
-            <input type="number" inputMode={unit === 'vetement' ? 'numeric' : 'decimal'} value={quantity} min={UNIT_META[unit].min} max={UNIT_META[unit].max} step={UNIT_META[unit].step}
+            <input type="number" inputMode={unit === 'm2' ? 'decimal' : 'numeric'} value={quantity} min={UNIT_META[unit].min} max={UNIT_META[unit].max} step={UNIT_META[unit].step}
               onChange={e => { setQuantity(e.target.value); if (fieldErr?.field === 'qty') setFieldErr(null) }}
               style={{ display: 'block', width: '100%', minHeight: 52, marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '12px 16px', fontSize: 16, boxSizing: 'border-box' }} />
             <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 6 }}>Prix du prestataire : {pricingShort(pricing)}. Le montant est calculé avec cette quantité et reste figé à la réservation.</span>
