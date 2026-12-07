@@ -234,7 +234,7 @@ function SignupForm() {
                 background: role === r ? '#12B39C' : 'transparent', color: role === r ? '#fff' : 'rgba(255,255,255,.85)',
                 transition: 'background .2s',
               }}>
-              {r === 'client' ? 'Particulier' : 'Professionnel'}
+              {r === 'client' ? 'Client' : 'Professionnel'}
             </button>
           ))}
         </div>

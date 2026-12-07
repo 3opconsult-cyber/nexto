@@ -395,23 +395,37 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     if (s.dy > 70 && s.dy > Math.abs(s.dx)) closePreview()
     else if (Math.abs(s.dx) > 60 && Math.abs(s.dx) > Math.abs(s.dy)) step(s.dx < 0 ? 1 : -1)
   }
-  // Ligne de liste (maquette, .row) : avatar, nom, « services · prix · distance », puis les étoiles
-  // et le nombre d'avis (ou « Nouveau »), le CESU accepté, et un chevron.
+  // Fiche de liste (Romain, 7/12 : « des fiches bien délimitées avec le prix à côté ») : un cadre par prestataire,
+  // nom, services et distance, les étoiles (ou « Nouveau »), le nombre de prestations réalisées, et le prix à droite.
+  // Toucher la fiche ouvre l'aperçu (réserver, voir la fiche complète).
   const row = (p: Pro, onOpen: (p: Pro) => void = q => router.push(`/pro/${q.id}`)) => (
-    <button type="button" key={p.id} className="mq-row" onClick={() => onOpen(p)} aria-label={`${p.n}, ${p.active ? p.p || 'disponible' : 'hors ligne pour le moment'}`}>
+    <button type="button" key={p.id} className={`mq-pcard${p.active ? '' : ' off'}`} onClick={() => onOpen(p)} aria-label={`${p.n}, ${p.active ? p.p || 'disponible' : 'hors ligne pour le moment'}`}>
       <span className="mq-av" style={{ background: p.active ? `linear-gradient(160deg,${p.g})` : '#4E6470' }}>{p.av}</span>
       <span className="grow">
         <b>{p.n}</b>
-        <small>{[p.svc, p.active ? p.p : 'hors ligne pour le moment', `à ${p.distTxt}`].filter(Boolean).join(' · ')}</small>
-        <small>{p.reviews > 0
-          ? <><Stars r={p.rate} /> {r1(p.rate)} ({p.reviews} avis)</>
-          : (p.pend ? 'Nouveau · pièces en cours de contrôle' : 'Nouveau')}
-          {p.cesu ? ' · Accepte le CESU préfinancé' : ''}</small>
+        <small>{[p.svc, `à ${p.distTxt}`].filter(Boolean).join(' · ')}</small>
+        <span className="rate">{p.reviews > 0
+          ? <><Stars r={p.rate} size={15} /> <b>{r1(p.rate)}</b> ({p.reviews} avis)</>
+          : (p.pend ? 'Nouveau · pièces en cours de contrôle' : 'Nouveau')}</span>
+        <small>{[p.done ? `${p.done} prestation${p.done > 1 ? 's' : ''} réalisée${p.done > 1 ? 's' : ''}` : null, p.cesu ? 'Accepte le CESU préfinancé' : null].filter(Boolean).join(' · ')}</small>
         {p.hits < sel.length && <small style={{ color: '#8A6520', fontWeight: 600 }}>Ne fait pas : {missingOf(p).map(lab).join(', ').toLowerCase()}</small>}
       </span>
-      <span className="chev"><Ic name="chev" size={18} /></span>
+      <span className="price">{p.active ? (p.p || '') : 'Hors ligne'}<span className="go">Voir<Ic name="chev" size={14} /></span></span>
     </button>
   )
+  // Liste par pages (Romain, 7/12 : plus de défilement sans fin) : 5 fiches par groupe, puis « Voir les N autres ».
+  const [listMax, setListMax] = useState<Record<string, number>>({})
+  const paged = (key: string, list: Pro[]) => {
+    const max = listMax[key] ?? 5
+    return (<>
+      {list.slice(0, max).map(p => row(p, q => onSelectPro(q)))}
+      {list.length > max && (
+        <button type="button" className="mq-more" onClick={() => setListMax(m => ({ ...m, [key]: max + 5 }))}>
+          Voir les {list.length - max} autres
+        </button>
+      )}
+    </>)
+  }
   // Étiquettes de l'aperçu (maquette) : services faits, puis profil vérifié par PING (pièce d'identité
   // validée par un admin) ou « Nouveau · pièces en cours de contrôle », puis CESU. Tant que l'état du
   // contrôle est inconnu (migration absente), on garde le langage déclaratif (pièce fournie, assurance
@@ -435,17 +449,17 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   )
   const listBody = (
     <>
-      {onlineFull.map(p => row(p, q => onSelectPro(q)))}
+      {paged('full', onlineFull)}
       {sel.length > 1 && searchList.length > 0 && fullList.length === 0 && (
         <p className="sub" style={{ color: 'var(--slate)', padding: '8px 0' }}>Personne ne fait {selTxt.toLowerCase()} à la fois près de vous.</p>
       )}
       {onlinePart.length > 0 && (<>
         <div className="mq-hubt">Font une partie de vos choix</div>
-        {onlinePart.map(p => row(p, q => onSelectPro(q)))}
+        {paged('part', onlinePart)}
       </>)}
       {offList.length > 0 && (<>
         <div className="mq-hubt">Hors ligne pour le moment</div>
-        {offList.map(p => row(p, q => onSelectPro(q)))}
+        {paged('off', offList)}
       </>)}
       {searchList.length === 0 && <p className="sub" style={{ color: 'var(--slate)', padding: '10px 0' }}>{flt.size ? 'Aucun prestataire ne correspond à vos filtres. Retirez-en un dans la recherche pour élargir.' : 'Aucun prestataire disponible pour ce choix. Déposez une demande : les prestataires proches la verront.'}</p>}
     </>

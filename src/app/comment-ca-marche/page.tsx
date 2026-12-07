@@ -101,7 +101,7 @@ export default function CommentCaMarche() {
                 flex: 1, padding: '10px 0', borderRadius: 999, border: 'none', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 13,
                 background: mode === m ? '#12B39C' : 'rgba(255,255,255,.08)', color: '#fff', transition: 'background .2s',
               }}>
-              {m === 'particulier' ? 'Côté particulier' : 'Côté professionnel'}
+              {m === 'particulier' ? 'Côté client' : 'Côté professionnel'}
             </button>
           ))}
         </div>

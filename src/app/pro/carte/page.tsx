@@ -22,7 +22,7 @@ import MapScopeBar from '@/components/MapScopeBar'
 import { DEFAULT_RADIUS_M, radiusLabel, readRadiusM, saveRadiusM } from '@/lib/proximity'
 import { createClient } from '@/lib/supabase/client'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
-import { FALLBACK_POS, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
+import { FALLBACK_POS, isFallbackPos, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
 import MapSheet, { SHEET_H, SHEET_LIFT, SheetFeedbackRow, sheetPx, useSheetSnap } from '@/components/MapSheet'
 import { useFeedbackBubbleSlot, useIsDesktop, useElementHeight, useBannerH } from '@/lib/mapChrome'
 
@@ -105,7 +105,12 @@ export default function ProCartePage() {
   // Repli = la SOURCE du point, pas ses coordonnées : l'adresse d'un pro au centre de Grasse vaut exactement le point
   // de repli ; la comparaison des coordonnées remplaçait alors son point vert par un ancien centre en cache (6/12).
   const posIsFallback = posSource === 'fallback'
-  const center = zoneCenter || (posIsFallback && cacheCenter ? cacheCenter : userPos)
+  // Ancien centre en cache égal au repli (Grasse) : ignoré, jamais de ville par défaut (règle 9, Romain 6/12 et 7/12).
+  const cacheOk = !!cacheCenter && !isFallbackPos(cacheCenter)
+  const center = zoneCenter || (posIsFallback && cacheOk ? cacheCenter! : userPos)
+  // Rien de connu (ni adresse du profil, ni position, ni ville) : la carte ne s'affiche pas sur le repli, comme /map ;
+  // l'encart « Où êtes-vous ? » demande le point de recherche.
+  const noPoint = !zoneCenter && posIsFallback && !cacheOk
   // Rayon de proximité : gardé sur l'appareil, le même que sur la carte du particulier ; l'annonce garde sa zone d'intervention.
   function chooseRadius(m: number) { setRadiusKm(m / 1000); saveRadiusM(m) }
   async function chooseCity() {
@@ -206,6 +211,8 @@ export default function ProCartePage() {
   const load = useCallback((newZone = false) => {
     if (newZone) zoneSeq.current += 1
     const seq = zoneSeq.current
+    // Point encore inconnu : on ne lit pas les demandes autour du repli (Grasse) ; la lecture part dès que l'adresse arrive.
+    if (noPoint) return Promise.resolve()
     return fetchRequestsNearby(center.lat, center.lng, radiusKm * 1000).then(list => {
       if (seq !== zoneSeq.current) return
       setAllReqs(list); setLoaded(true)
@@ -216,7 +223,7 @@ export default function ProCartePage() {
       }
       seen.current = new Set(list.map(r => r.id))
     })
-  }, [center.lat, center.lng, radiusKm])
+  }, [center.lat, center.lng, radiusKm, noPoint])
   useEffect(() => { if (boot) load(true) }, [load, boot])
   // Bouton PING (comme sur la carte du client) : relit les demandes autour de moi, en un appui.
   // Onde, puis ligne « N demandes autour de vous » pendant 3 s (src/lib/pingFeedback.ts) ; la relecture est requests_nearby.
@@ -582,7 +589,7 @@ export default function ProCartePage() {
           )}
 
           <div className="mapscene" id="mapscene" style={{ isolation: 'isolate' }}>
-            <LiveMap
+            {!noPoint && <LiveMap
               userPos={center}
               pros={[]}
               onSelect={() => { }}
@@ -597,7 +604,7 @@ export default function ProCartePage() {
               fitKey={fitKey}
               fitPad={fitPad}
               inset={isDesk || !wrapH ? 0 : sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) + bannerH}
-            />
+            />}
           </div>
 
           {fresh && (

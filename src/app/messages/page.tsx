@@ -105,7 +105,7 @@ export default function MessagesPage() {
       {!loading && visible.length > 0 && (
         <div style={{ padding: '24px 20px 0' }}>
           {/* Décompte de la maquette, en simple phrase (plus de cadre). */}
-          {mode && <p style={{ margin: '0 0 16px', fontSize: 16, lineHeight: 1.55, color: '#4E6470' }}>{nbConv} conversation{nbConv > 1 ? 's' : ''} dans votre espace {mode === 'pro' ? 'prestataire' : 'particulier'}</p>}
+          {mode && <p style={{ margin: '0 0 16px', fontSize: 16, lineHeight: 1.55, color: '#4E6470' }}>{nbConv} conversation{nbConv > 1 ? 's' : ''} dans votre espace {mode === 'pro' ? 'prestataire' : 'client'}</p>}
           <div style={{ position: 'relative' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E6470" strokeWidth="2.2" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)' }}>
               <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />

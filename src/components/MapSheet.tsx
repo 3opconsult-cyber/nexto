@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 // - replié (peek) : seule la poignée et le titre dépassent ;
 // - mi-hauteur (half) : la liste et la carte se partagent l'écran ;
 // - plein (full) : la liste, jusque sous la barre du haut.
-// Toucher la poignée fait passer à la position suivante ; la glisser la suit puis se cale
-// sur la position la plus proche (un glisser n'est jamais compté comme un toucher).
+// Toucher la poignée ouvre le volet à mi-hauteur s'il est replié, et le replie d'un seul appui sinon (Romain, 7/12 :
+// « il faut 2 clics pour le faire redescendre et laisser place à la carte »). La glisser la suit puis se cale sur la
+// position la plus proche (un glisser n'est jamais compté comme un toucher) : c'est le seul chemin vers « plein ».
 // Le volet se pose au-dessus du bandeau d'installation (--ping-install-lift, InstallPrompt).
 // Masqué sur ordinateur (>= 1000 px) : la carte y a son panneau latéral.
 export type SheetSnap = 'peek' | 'half' | 'full'
@@ -38,7 +39,7 @@ export function SheetFeedbackRow() {
   )
 }
 const ORDER: SheetSnap[] = ['peek', 'half', 'full']
-const NEXT: Record<SheetSnap, SheetSnap> = { peek: 'half', half: 'full', full: 'peek' }
+const NEXT: Record<SheetSnap, SheetSnap> = { peek: 'half', half: 'peek', full: 'peek' }
 
 function liftPx() {
   try {
@@ -49,23 +50,18 @@ function liftPx() {
 
 /**
  * État de la feuille mémorisé par écran (`key`, ex. « map », « pro-carte »), dans le navigateur.
- * Lu après le montage (le rendu serveur reste identique). « Plein » n'est jamais rouvert tel quel :
- * la carte ne doit pas disparaître à l'ouverture, on revient à mi-hauteur.
+ * Depuis le 7/12 (Romain : le volet prenait trop de place), l'écran s'ouvre toujours sur la position de départ
+ * (replié) : la carte d'abord. L'état n'est plus relu ; l'ancienne valeur mémorisée est effacée.
  */
 export function useSheetSnap(key: string, initial: SheetSnap = 'peek'): [SheetSnap, (s: SheetSnap) => void] {
   const [snap, setSnapState] = useState<SheetSnap>(initial)
   const k = `ping_sheet_${key}`
   useEffect(() => {
-    try {
-      const v = localStorage.getItem(k)
-      if (v === 'peek' || v === 'half') setSnapState(v)
-      else if (v === 'full') setSnapState('half')
-    } catch { /* stockage indisponible : état par défaut */ }
+    try { localStorage.removeItem(k) } catch { /* stockage indisponible : rien à effacer */ }
   }, [k])
   const setSnap = useCallback((s: SheetSnap) => {
     setSnapState(s)
-    try { localStorage.setItem(k, s) } catch { /* rien */ }
-  }, [k])
+  }, [])
   return [snap, setSnap]
 }
 /** Hauteur en pixels d'une position du volet, pour un conteneur de hauteur `h`. */
@@ -89,7 +85,7 @@ export default function MapSheet({ snap, onSnap, title, accent = 'var(--slate)',
   const ref = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y0: number; h0: number; moved: number } | null>(null)
   const dragged = useRef(false)
-  const hint = snap === 'peek' ? 'Afficher' : snap === 'half' ? 'Agrandir' : 'Réduire'
+  const hint = snap === 'peek' ? 'Afficher' : 'Réduire'
 
   function down(e: React.PointerEvent) {
     const el = ref.current
@@ -129,7 +125,7 @@ export default function MapSheet({ snap, onSnap, title, accent = 'var(--slate)',
   return (
     <div ref={ref} className="map-sheet" data-snap={snap}
       style={{ position: 'absolute', left: 0, right: 0, bottom: LIFT, height: sheetH(snap, peek), zIndex: 40, background: '#fff', borderRadius: '22px 22px 0 0', boxShadow: '0 -14px 36px rgba(20,50,60,.2)', display: 'flex', flexDirection: 'column', overflow: 'hidden', transition: 'height .25s ease' }}>
-      <button type="button" aria-expanded={snap !== 'peek'} aria-label={snap === 'peek' ? 'Afficher la liste' : 'Réduire ou agrandir la liste'}
+      <button type="button" aria-expanded={snap !== 'peek'} aria-label={snap === 'peek' ? 'Afficher la liste' : 'Réduire la liste'}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClick={() => { if (dragged.current) { dragged.current = false; return } onSnap(NEXT[snap]) }}
         style={{ flex: '0 0 auto', width: '100%', border: 0, background: 'transparent', padding: '8px 16px 6px', minHeight: 44, cursor: 'grab', touchAction: 'none', textAlign: 'left', fontFamily: 'inherit' }}>
