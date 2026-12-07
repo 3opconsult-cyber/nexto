@@ -20,13 +20,16 @@ import { TRADES } from '@/lib/trades'
 import { fetchProTrades, proRequestMatches } from '@/lib/proNearby'
 import MapScopeBar from '@/components/MapScopeBar'
 import { DEFAULT_RADIUS_M, RADII_M, radiusLabel } from '@/lib/proximity'
-import { readProSeeM, saveProSeeM, readProSeenM, saveProSeenM } from '@/lib/proVisibility'
+import { readProSeeM, saveProSeeM, readProSeenM, saveProSeenM, fetchProSeenM, pushProSeenM } from '@/lib/proVisibility'
 import { createClient } from '@/lib/supabase/client'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
 import { FALLBACK_POS, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
 import MapSheet, { SHEET_H, SHEET_LIFT, SheetFeedbackRow, sheetPx, useSheetSnap } from '@/components/MapSheet'
 import { useFeedbackBubbleSlot, useIsDesktop, useElementHeight, useBannerH } from '@/lib/mapChrome'
 
+// Mobile : « Ce que je vois » (barre de zone, avec son titre) puis « Où on me voit », puis les puces de métiers et, à leur droite, la pastille de session.
+const SCOPE_TOP_DESK = 118, SCOPE_TOP_MOB = 64, SCOPE_H = 74
+const SEEN_TOP_DESK = SCOPE_TOP_DESK + SCOPE_H + 2, SEEN_TOP_MOB = SCOPE_TOP_MOB + SCOPE_H + 2
 const LiveMap = dynamic(() => import('@/components/LiveMap'), { ssr: false })
 
 function distanceTxt(m: number) {
@@ -57,7 +60,7 @@ function budgetRangeTxt(r: RequestNearby) {
   return budgetTxt(r.budget_cents)
 }
 const SLOT_LABELS: Record<string, string> = { matin: 'Matin', 'apres-midi': 'Après-midi', soir: 'Soir' }
-// Repli de position (Grasse) ; tant que la carte n'a que ce repli, le centre de la dernière lecture sert.
+// FALLBACK_POS ne sert qu'à initialiser le hook : jamais affiché ni cherché (règle 9). Tant que la carte n'a que ce repli, le centre de la dernière lecture sert.
 // Dernière liste connue (audit ergonomie 19/11 bis, correction 1) : affichée dès l'ouverture, puis
 // remplacée par la lecture fraîche. Cache de l'onglet lié au compte, rempli aussi dès la connexion
 // (19/11 ter, correction 2 : src/lib/carteLoaders.ts).
@@ -65,9 +68,9 @@ const SLOT_LABELS: Record<string, string> = { matin: 'Matin', 'apres-midi': 'Apr
 export default function ProCartePage() {
   const router = useRouter()
   const unread = useUnreadTotal('pro', 'pro-carte')
-  // Position : expliquée avant la fenêtre du navigateur (LocationAsk), repli Grasse.
+  // Position : adresse du profil, puis géolocalisation ; sinon « Où cherchez-vous ? » (LocationAsk). Jamais de ville par défaut.
   // Position déclarée du prestataire (onboarding) avant toute fenêtre ; encart non bloquant sinon.
-  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, locate, source: posSource, accuracyM: posAccuracy } = useInitialPosition(FALLBACK_POS, 'pro')
+  const { pos: userPos, ask: askLoc, choose: chooseLoc, locate, source: posSource, accuracyM: posAccuracy } = useInitialPosition(FALLBACK_POS, 'pro')
   const [allReqs, setAllReqs] = useState<RequestNearby[]>([])
   // boot : compte lu dans la session locale et cache appliqué (quelques ms) ; loaded : une liste
   // (cache ou lecture) est affichée, « 0 demande » ne s'écrit plus pendant la première lecture.
@@ -87,7 +90,7 @@ export default function ProCartePage() {
   // Zone couverte : rayon autour de soi, ou autour d'une ville choisie.
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_M / 1000)
   useEffect(() => { setRadiusKm(readProSeeM() / 1000); setSeenM(readProSeenM()) }, [])
-  // « Où on me voit » : gardé sur l'appareil seulement (pas encore appliqué en base).
+  // « Où on me voit » : gardé sur l'appareil et enregistré en base (visible_radius_m) quand elle est là ; la valeur de la base prime au chargement.
   const [seenM, setSeenM] = useState(DEFAULT_RADIUS_M)
   const [zoneCenter, setZoneCenter] = useState<{ lat: number; lng: number } | null>(null)
   const [zoneCity, setZoneCity] = useState('')
@@ -109,9 +112,12 @@ export default function ProCartePage() {
   // de repli ; la comparaison des coordonnées remplaçait alors son point vert par un ancien centre en cache (6/12).
   const posIsFallback = posSource === 'fallback'
   const center = zoneCenter || (posIsFallback && cacheCenter ? cacheCenter : userPos)
+  // Sans point réel (ni adresse du profil, ni position, ni ville choisie, ni dernier centre connu) : rien n'est cherché ni dessiné,
+  // on demande « Où cherchez-vous ? » (comme la carte du client).
+  const noPoint = posIsFallback && !zoneCenter && !cacheCenter
   // « Ce que je vois » : rayon des demandes affichées, gardé sur l'appareil, distinct de celui de la carte du client.
   function chooseRadius(m: number) { setRadiusKm(m / 1000); saveProSeeM(m) }
-  function chooseSeen(m: number) { setSeenM(m); saveProSeenM(m) }
+  function chooseSeen(m: number) { setSeenM(m); saveProSeenM(m); pushProSeenM(createClient(), m) }
   async function chooseCity() {
     setZoneErr('')
     const g = await geocodeAddress(zoneCity)
@@ -141,6 +147,8 @@ export default function ProCartePage() {
         setLoaded(true)
       }
       setProId(uid); setBoot(true)
+      // « Où on me voit » en base : colonne absente ou vide = valeur de l'appareil, sans rien changer.
+      fetchProSeenM(supabase, uid).then(m => { if (!off && m != null) { setSeenM(m); saveProSeenM(m) } })
       supabase.from('provider_profiles').select('is_active, service_radius_km, trade').eq('id', uid).single()
         .then(async ({ data }) => {
           if (off || !data) return
@@ -210,6 +218,7 @@ export default function ProCartePage() {
   const load = useCallback((newZone = false) => {
     if (newZone) zoneSeq.current += 1
     const seq = zoneSeq.current
+    if (noPoint) return Promise.resolve()
     return fetchRequestsNearby(center.lat, center.lng, radiusKm * 1000).then(list => {
       if (seq !== zoneSeq.current) return
       setAllReqs(list); setLoaded(true)
@@ -220,7 +229,7 @@ export default function ProCartePage() {
       }
       seen.current = new Set(list.map(r => r.id))
     })
-  }, [center.lat, center.lng, radiusKm])
+  }, [center.lat, center.lng, radiusKm, noPoint])
   useEffect(() => { if (boot) load(true) }, [load, boot])
   // Bouton PING (comme sur la carte du client) : relit les demandes autour de moi, en un appui.
   // Onde, puis ligne « N demandes autour de vous » pendant 3 s (src/lib/pingFeedback.ts) ; la relecture est requests_nearby.
@@ -342,7 +351,7 @@ export default function ProCartePage() {
   )
   // Puces de métiers (Tous mes métiers, chacun, autres métiers) : sous la barre de zone sur ordinateur, dans la feuille sur mobile.
   const tradeChips = (inSheet: boolean) => view === 'demandes' && myTrades.length > 0 && (
-    <div className="chips noscroll" style={inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: isDesk ? 228 : 174 }} role="group" aria-label="Métiers affichés">
+    <div className="chips noscroll" style={inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: isDesk ? SEEN_TOP_DESK + 56 : SEEN_TOP_MOB + 56, right: isDesk ? undefined : 148 }} role="group" aria-label="Métiers affichés">
       <div className={`chip ${tradeSel == null ? 'on' : ''}`} role="button" aria-pressed={tradeSel == null} onClick={() => { setTradeSel(null); setSelectedId(null) }}>Tous mes métiers</div>
       {myTrades.map(k => (
         <div key={k} className={`chip ${activeTrades.includes(k) ? 'on' : ''}`} role="button" aria-pressed={activeTrades.includes(k)} onClick={() => toggleTrade(k)}>{TRADES[k] || k}</div>
@@ -512,8 +521,8 @@ export default function ProCartePage() {
   // Mobile : une seule ligne en haut (menu + zone), les épingles se cadrent entre cette ligne et la rangée
   // de boutons posée au-dessus de la feuille (réduite ou à mi-hauteur, bandeau d'action compris).
   const fitPad = isDesk
-    ? { top: 324, right: 420, bottom: 40, left: 40 }
-    : { top: 244, right: 48, bottom: (wrapH ? sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) : 300) + bannerH + 84, left: 48 }
+    ? { top: SEEN_TOP_DESK + 56 + 44 + 78, right: 420, bottom: 40, left: 40 }
+    : { top: SEEN_TOP_MOB + 56 + 44 + 78, right: 48, bottom: (wrapH ? sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) : 300) + bannerH + 110, left: 48 }
   function selectRequest(id: string) {
     setSelectedId(id)
     if (sheet === 'peek') setSheet('half')
@@ -538,8 +547,8 @@ export default function ProCartePage() {
 
   return (
     <div className="procarte-screen">
-      {askLoc && <LocationAsk onChoose={chooseLoc} onClose={dismissLoc}
-        text="Pour vous montrer les demandes près de vous, PING a besoin de votre position (jamais suivie, jamais partagée)." />}
+      {askLoc && <LocationAsk modal title="Où cherchez-vous ?" onChoose={chooseLoc}
+        text="PING cherche les demandes autour de vous. Donnez votre position ou une ville (jamais suivie, jamais partagée)." />}
       <div className="body full nopad procarte-body">
         <div className="mapwrap" ref={setWrapEl}>
           {/* Mobile : une seule ligne en haut (menu + zone) ; logo, bascule d'espace (dans le menu) et cloche
@@ -561,16 +570,16 @@ export default function ProCartePage() {
             </button>
           </div>
 
-          {/* Pastille de session : en haut à droite, sous la ligne d'en-tête (menu + zone, qui occupe toute la largeur), seulement si le compte a les deux espaces. */}
-          <div className="mobile-only" style={{ position: 'absolute', top: 226, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
+          {/* Pastille de session : sur la rangée des puces de métiers, à leur droite (les puces s'arrêtent avant elle) : elle ne recouvre ni épingle ni ligne. Seulement si le compte a les deux espaces. */}
+          <div className="mobile-only" style={{ position: 'absolute', top: SEEN_TOP_MOB + 56, right: 12, zIndex: 25 }}><SessionBadge space="pro" /></div>
 
           {/* Ligne d'état : nombre de demandes et rayon (visible ou masqué : dit une seule fois, par l'interrupteur). Le point de recherche et le rayon se règlent juste dessous. */}
           <div className="searchbar map-search" style={{ background: '#fff', top: 66, padding: '11px 14px', minHeight: 44, cursor: 'default' }}>
             <Ic name="sun" size={20} style={{ color: '#F2A93B' }} />
-            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || `${reqs.length} ${reqWord} à moins de ${radiusLabel(radiusKm * 1000)}`}</span>
+            <span role="status" data-ping-line={pingLine ? '1' : undefined} style={{ flex: 1, minWidth: 0, color: pingLine && !ping.failed ? '#0B8374' : 'var(--slate)', fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pingLine || (noPoint ? 'Où cherchez-vous ?' : `${reqs.length} ${reqWord} à moins de ${radiusLabel(radiusKm * 1000)}`)}</span>
           </div>
           {view === 'demandes' && (
-            <MapScopeBar desk={isDesk} top={isDesk ? 118 : 64} radiusM={radiusKm * 1000} onRadius={chooseRadius}
+            <MapScopeBar desk={isDesk} top={isDesk ? SCOPE_TOP_DESK : SCOPE_TOP_MOB} title="Ce que je vois" radiusM={radiusKm * 1000} onRadius={chooseRadius}
               point={posSource === 'gps' ? 'here' : posSource === 'profile' ? 'home' : null}
               onHere={async () => { const r = await locate(); if (r.ok === true) { setZoneCenter(null); setRecenterTick(t => t + 1) } return r.ok === true }}
               onHome={async () => { const c = await fetchProfileCenter('pro'); if (!c) return false; chooseLoc(c.point, c.label, 'profile'); setZoneCenter(null); setRecenterTick(t => t + 1); return true }} />
@@ -578,7 +587,7 @@ export default function ProCartePage() {
           {/* Seconde ligne, même style que la barre de zone : « Où on me voit » (rayon de visibilité du prestataire). */}
           {view === 'demandes' && (
             <div data-map-seen onClick={e => e.stopPropagation()}
-              style={{ position: 'absolute', zIndex: 28, top: (isDesk ? 118 : 64) + 54, left: isDesk ? 14 : 12, right: isDesk ? undefined : 12, width: isDesk ? 420 : undefined, boxSizing: 'border-box',
+              style={{ position: 'absolute', zIndex: 28, top: isDesk ? SEEN_TOP_DESK : SEEN_TOP_MOB, left: isDesk ? 14 : 12, right: isDesk ? undefined : 12, width: isDesk ? 420 : undefined, boxSizing: 'border-box',
                 background: '#fff', borderRadius: 14, padding: '2px 12px', boxShadow: '0 6px 16px rgba(20,50,60,.2)', display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ flex: '0 0 auto', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>Où on me voit</span>
               <input type="range" aria-label="Où on me voit : rayon" min={0} max={RADII_M.length - 1} step={1} value={Math.max(0, RADII_M.indexOf(seenM))}
@@ -598,8 +607,9 @@ export default function ProCartePage() {
           )}
 
           <div className="mapscene" id="mapscene" style={{ isolation: 'isolate' }}>
-            <LiveMap
+            {!noPoint && <LiveMap
               userPos={center}
+              seenRadiusM={view === 'demandes' ? seenM : undefined}
               pros={[]}
               onSelect={() => { }}
               requests={mapPins}
@@ -613,7 +623,7 @@ export default function ProCartePage() {
               fitKey={fitKey}
               fitPad={fitPad}
               inset={isDesk || !wrapH ? 0 : sheetPx(sheet === 'full' ? 'half' : sheet, wrapH) + bannerH}
-            />
+            />}
           </div>
 
           {fresh && (

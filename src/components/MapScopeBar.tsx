@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { RADII_M, radiusLabel } from '@/lib/proximity'
 
 /**
- * Barre de recherche des deux cartes (particulier et prestataire), 3/12/2026.
+ * Barre de recherche des deux cartes (client et prestataire), 3/12/2026.
  * Deux points de recherche : « Ici » (un seul relevé de position, jamais suivie) ou « Mon adresse » (adresse de
  * référence du profil), puis le rayon au curseur. Rien d'autre.
  */
-export default function MapScopeBar({ point, onHere, onHome, radiusM, onRadius, top, desk }: {
+export default function MapScopeBar({ point, onHere, onHome, radiusM, onRadius, top, desk, title }: {
   point: 'here' | 'home' | null
   onHere: () => Promise<boolean>
   onHome: () => Promise<boolean>
@@ -15,6 +15,8 @@ export default function MapScopeBar({ point, onHere, onHome, radiusM, onRadius, 
   onRadius: (m: number) => void
   top: number
   desk?: boolean
+  /** Titre visible au-dessus de la ligne (carte du prestataire : « Ce que je vois »). Rien sur la carte du client. */
+  title?: string
 }) {
   const [busy, setBusy] = useState<'here' | 'home' | null>(null)
   const [err, setErr] = useState('')
@@ -40,6 +42,7 @@ export default function MapScopeBar({ point, onHere, onHome, radiusM, onRadius, 
     <div data-map-scope onClick={e => e.stopPropagation()}
       style={{ position: 'absolute', zIndex: 29, top, left: desk ? 14 : 12, right: desk ? undefined : 12, width: desk ? 420 : undefined, boxSizing: 'border-box',
         background: '#fff', borderRadius: 14, padding: '2px 12px 2px 2px', boxShadow: '0 6px 16px rgba(20,50,60,.2)' }}>
+      {title && <div data-scope-title style={{ padding: '4px 0 0 12px', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, lineHeight: '20px', color: '#123644' }}>{title}</div>}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div role="group" aria-label="Point de recherche" style={{ display: 'flex', flex: '0 0 auto', background: '#F1F5F4', borderRadius: 12, padding: 2 }}>
           {seg('here', 'Ici')}{seg('home', 'Mon adresse')}

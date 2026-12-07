@@ -3,6 +3,19 @@ import ListingExtras from '@/components/ListingExtras'
 import { TRADES } from '@/lib/trades'
 import { pricingLabel } from '@/lib/servicePricing'
 import { prestationPhotoUrl } from '@/lib/prestations'
+import { radiusLabel } from '@/lib/proximity'
+
+/** Zone de visibilité du prestataire (« Où on me voit », provider_profiles.visible_radius_m). Rien tant qu'elle n'est pas connue :
+ *  l'ancienne zone de 15 km (service_radius_km) n'est plus annoncée, elle ne correspondait à rien. */
+export function SeenZoneLine({ radiusM }: { radiusM?: number | null }) {
+  if (radiusM == null || !(radiusM > 0)) return null
+  return (
+    <div data-seen-zone style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, fontSize: 15, color: '#4E6470', fontWeight: 600 }}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#12B39C" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" /></svg>
+      Visible dans un rayon de {radiusLabel(radiusM)} autour de sa position
+    </div>
+  )
+}
 
 type Article = {
   id: string | null; name: string; description?: string | null
@@ -56,7 +69,7 @@ export default function ProListingPreview({ pro, name, services, hasIdentity, ha
           <p style={{ fontSize: 12.5, color: '#4E6470', fontStyle: 'italic', margin: '0 0 8px' }}>Votre présentation apparaîtra ici.</p>
         )}
         <ListingExtras part="gallery" gallery={pro.gallery_paths} />
-        <ListingExtras part="zone" radiusKm={pro.service_radius_km} />
+        <SeenZoneLine radiusM={pro.visible_radius_m} />
 
         <div className="ping-h2">Informations déclarées</div>
         {hasIdentity && (

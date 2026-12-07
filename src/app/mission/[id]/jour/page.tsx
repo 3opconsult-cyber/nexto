@@ -486,7 +486,7 @@ export default function MissionDuJour() {
 
       {scan && (
         <QrScanner key={scanKey} busy={busy} codeOnly={codeOnly} onResult={handleScan} onCancel={() => setScan(null)}
-          title={scan === 'arrivee' ? 'Scanner le QR d’arrivée du client' : 'Scanner le QR de fin du client'}
+          title={codeOnly ? (scan === 'arrivee' ? 'Saisir le code d’arrivée du client' : 'Saisir le code de fin du client') : scan === 'arrivee' ? 'Scanner le QR d’arrivée du client' : 'Scanner le QR de fin du client'}
           hint={scan === 'arrivee' ? 'Le client l’affiche dans « Mission du jour ». Un QR laissé sur place fonctionne aussi.' : 'Le client l’affiche dans « Mission du jour ».'} />
       )}
     </Shell>

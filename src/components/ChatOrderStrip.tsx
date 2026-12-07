@@ -31,11 +31,11 @@ export default function ChatOrderStrip({ tx, refreshKey }: { tx: any; refreshKey
         aria-label={disputeOpen ? 'Ouvrir le litige' : `Ouvrir la commande : ${label}`}
         style={{ ...card, display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, padding: '10px 12px', textAlign: 'left' }}>
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-        <span style={{ fontWeight: 700, color: disputeOpen ? '#8A6520' : '#0B8374', whiteSpace: 'nowrap' }}>Ouvrir ›</span>
+        <span style={{ fontWeight: 700, color: disputeOpen ? '#8A6520' : '#0B8374', whiteSpace: 'nowrap' }}>›</span>
       </button>
       {showDay && (
         <button type="button" data-order-strip-day onClick={() => router.push(`/mission/${tx.id}/jour`)} aria-label="Ouvrir la mission du jour"
-          style={{ ...card, flexShrink: 0, padding: '0 12px', color: '#0B8374', fontWeight: 700, whiteSpace: 'nowrap' }}>Mission du jour</button>
+          style={{ ...card, flexShrink: 0, padding: '0 10px', color: '#0B8374', fontWeight: 700, whiteSpace: 'nowrap' }}>Mission du jour</button>
       )}
     </div>
   )

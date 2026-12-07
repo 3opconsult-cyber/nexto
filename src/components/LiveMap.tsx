@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useRef, useState } from 'react'
-import { MapContainer, TileLayer, Marker, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Tooltip, Circle, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -361,7 +361,7 @@ type ReqPin = { id: string; lat: number; lng: number; label?: string | null; col
 export default function LiveMap({
   userPos, pros, onSelect, recenterTick, requests = [], onSelectRequest, youLabel = 'Vous êtes ici', echo = false,
   onMapClick, fit = false, fitKey, fitPad, selectedId = null, newIds, zones = [], onSelectZone, inset = 0,
-  focusPts, focusKey,
+  focusPts, focusKey, seenRadiusM,
 }: {
   userPos: { lat: number; lng: number }
   pros: ProviderNearby[]
@@ -387,6 +387,8 @@ export default function LiveMap({
   /** Points à cadrer une fois (prestataires les plus proches quand personne n'est dans le rayon) ; `focusKey` = déclencheur. */
   focusPts?: { lat: number; lng: number }[]
   focusKey?: string
+  /** Carte du prestataire : cercle « Où on me voit » (m) autour de sa position, trait fin, non cliquable. */
+  seenRadiusM?: number
 }) {
   return (
     <>
@@ -431,6 +433,10 @@ export default function LiveMap({
         <Marker position={[userPos.lat, userPos.lng]} icon={userIcon(echo)} zIndexOffset={2000} interactive={false} keyboard={false}>
           <Tooltip permanent direction="bottom" offset={[0, 8]} className="you-tip">{youLabel}</Tooltip>
         </Marker>
+        {seenRadiusM != null && seenRadiusM > 0 && (
+          <Circle center={[userPos.lat, userPos.lng]} radius={seenRadiusM}
+            pathOptions={{ interactive: false, color: '#0B8374', weight: 1.5, opacity: .75, fillColor: '#12B39C', fillOpacity: .05 }} />
+        )}
         {pros.filter(p => p.lat != null && p.lng != null).map((p, i) => (
           <Marker
             key={p.id}

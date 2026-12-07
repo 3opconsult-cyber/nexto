@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { TRADES } from '@/lib/trades'
 import { PRICE_TO_SET_LABEL, priceToSet, pricingLabel, pricingShort, unitOf } from '@/lib/servicePricing'
 import ListingExtras from '@/components/ListingExtras'
+import { SeenZoneLine } from '@/components/ProListingPreview'
 import { prestationName, prestationPhotoUrl, type Prestation } from '@/lib/prestations'
 import { Ic, Stars, r1 } from '@/components/PingIcons'
 import { legalFormLabel, VAT_FRANCHISE_MENTION } from '@/lib/proStatus'
@@ -196,7 +197,7 @@ export default function ProDetailPage() {
             </>
           )}
           <ListingExtras part="gallery" gallery={pro.gallery_paths} />
-          <ListingExtras part="zone" radiusKm={pro.service_radius_km} />
+          <SeenZoneLine radiusM={pro.visible_radius_m} />
 
           <div className="mq-sect">Prestations</div>
           {articles.map(a => {
