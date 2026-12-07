@@ -77,6 +77,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11 Taux de TVA du pro (067, champ dans l'onboarding) | écrit par une autre session, 067 à coller |
 | 29/11 GPS à « Je pars » (A-TRANCHER u) | fait par une autre session (fdff85a), non vérifié en production |
 | 3/12/2026 : carte de proximité (demande de Romain, « less is more ») : rayon commun aux deux cartes, 2 km au départ, 5 km au plus, gardé sur l'appareil (`src/lib/proximity.ts`) ; plus d'élargissement automatique à 30 ou 60 km ; barre `MapScopeBar` en haut des deux cartes : « Ici » (un relevé de position) ou « Mon adresse » (adresse de référence) et curseur de rayon ; services affichés sur la carte, sur mobile aussi ; panneau « Zone » du pro retiré (le rayon de la carte ne modifie plus `service_radius_km` de l'annonce). Branche `carte-proximite-2026-12-03`, PR en brouillon ; `tsc` et `build` verts. Touche `DemoShell` (voir aussi Particulier, Design). Reste : limiter en base la visibilité du pro à son rayon (migration, Données SQL) ; cadrage des épingles sous la barre à mesurer | fait dans le code, non vérifié à l'écran |
+| Compte de Romain « ROM » (pro + client, auto-entrepreneur, 40 rue des Arcs, Vence) : repassage 3 € la chemise sur cintre (prix unitaire « vêtement ») ; ménage 30 €/h ; nettoyage de fin de chantier forfait 3 h 150 € puis 45 €/h ; vitres 2 € par fenêtre (maison), 4 € vitrine extérieure (unité « fenêtre » à créer : seules « vêtement » et « m² » existent ; « vitres » inactif au catalogue) (Romain, 7/12) | attend l'adresse e-mail et le SIRET de Romain |
 
 ## Admin
 | Point | Statut |
@@ -194,6 +195,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Variables Vercel : RESEND_API_KEY, NOTIFY_FROM, SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET (D-18) | attend Romain |
 | Autorisation de modifier `deploy.yml` | attend Romain |
 | Outil d'envoi, domaine d'e-mail, comptes réseaux, plafonds, validateurs | en attente |
+| Mettre en place Resend (décision Romain 7/12) : créer le compte Resend, vérifier le domaine d'envoi, poser RESEND_API_KEY et NOTIFY_FROM dans Vercel (Romain les saisit lui-même, jamais dans le chat), puis brancher `notifyServer.ts` | à faire |
 
 ## À classer
 - 4/12 (non-régression rejouée en production à 12 h, après la livraison des cartes) : 9 tests verts, 2 rouges qui ne viennent pas de cette livraison. `carte-identite` : le test attend la pastille de session à moins de 80 px du haut, elle est à 172 px depuis la barre « Ici / Mon adresse » du 3/12 (test à mettre à jour ou pastille à replacer : Design). RÉGLÉ le 4/12 par Design : test mis à jour (pastille gardée à 172 px), vert à 13 h. `prestataire-ecrans` : aucune réservation « à accepter » dans l'agenda des comptes audit (donnée de test manquante, à vérifier : Prestataire).
