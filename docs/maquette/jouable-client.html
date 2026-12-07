@@ -151,7 +151,7 @@ h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
 .frise small{display:block;font-size:13px;color:var(--slate);font-weight:400}
 
 /* Calendrier */
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;text-align:center;margin-left:-9px;margin-right:-9px}
 .cal span{font-size:13px;color:var(--slate);font-weight:600;padding:4px 0}
 .cal button{min-height:44px;border-radius:10px;font-weight:600;font-size:14px;position:relative}
 .cal button.has::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--tealD)}
@@ -330,9 +330,9 @@ const TABS=[
  {id:'agenda',label:'Agenda',icon:'ag',page:'agenda'},
  {id:'profil',label:'Profil',icon:'prof',page:'profil'}];
 const PROS={
- a:{n:'Amélie R.',svc:'Ménage, Repassage',prix:'66 €',note:'★ 4,8 (12 avis)',d:'à 350 m',on:true,verif:true,x:30,y:50},
- k:{n:'Karim B.',svc:'Nettoyage',prix:'22 €/h',note:'★ 4,6 (8 avis)',d:'à 1,2 km',on:false,verif:true,x:74,y:52},
- s:{n:'Sophie L.',svc:'Ménage',prix:null,note:'Nouveau',d:'à 800 m',on:true,neuf:true,x:60,y:62}};
+ a:{n:'Amélie R.',svc:'Ménage, Repassage',prix:'66 €',note:'★ 4,8 (12 avis)',d:'à 350 m',on:true,verif:true,x:26,y:57},
+ k:{n:'Karim B.',svc:'Nettoyage',prix:'22 €/h',note:'★ 4,6 (8 avis)',d:'à 1,2 km',on:false,verif:true,x:76,y:61},
+ s:{n:'Sophie L.',svc:'Ménage',prix:null,note:'Nouveau',d:'à 800 m',on:true,neuf:true,x:54,y:72}};
 Object.assign(S,{su:1,role:'Particulier',wc:1,pro:'a',scope:'adr',rayon:'2 km',svcs:{},cesu:false,liste:false,fs:1,fmulti:false,fsv:{},fq:'asap',tri:'Plus proches',filt:{},fav:{a:true},missionJour:true,notifLues:false,adresse:'12 rue Mirabeau, Grasse'});
 const P=()=>PROS[S.pro];
 const row=(icn,t,sub,attr,right)=>`<button class="row" ${attr}><span class="ic">${ic(icn)}</span><span class="g"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</span>${right||`<span class="ch">${ic('chev')}</span>`}</button>`;
@@ -405,7 +405,7 @@ page({id:'carte',grp:'c',name:'Carte',desc:'Voir les prestataires autour de soi,
 <div class="chips"><button class="chip ${Object.values(S.svcs).some(x=>x)?'':'on'}" data-act="svcTous">Tous</button>${SVC.map(s=>`<button class="chip ${S.svcs[s[0]]?'on':''}" data-act="tog" data-v="svcs.${s[0]}">${ic(s[1],18)}${s[0]}</button>`).join('')}<button class="chip ${S.cesu?'on':''}" data-set="cesu">CESU préfinancé</button></div>
 </div>
 <div class="mside"><button data-act="ping" aria-label="PING : actualiser les prestataires autour de vous" style="border-radius:50%;background:var(--tealD);color:#fff">PING</button><button data-act="toast" data-v="Carte recentrée sur votre point de recherche" aria-label="Recentrer sur ma position">${ic('loc')}</button></div>
-<div class="me" style="left:50%;top:44%" title="${S.scope==='ici'?'Vous êtes ici':'Adresse de référence'}"></div>
+<div class="me" style="left:47%;top:62%" title="${S.scope==='ici'?'Vous êtes ici':'Adresse de référence'}"></div>
 ${Object.keys(PROS).map(pin).join('')}
 <div class="mbot"><div class="grab"></div>
 <button class="btn" data-sheet="find" data-set="fs=1">${ic('search')}Trouver un prestataire</button>

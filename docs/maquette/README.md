@@ -14,4 +14,4 @@ Règle : toute nouvelle maquette ou version est copiée ici avec sa date avant d
 | `maquette-annonce-v13.html` (+ .png) | Proposition 26/11 : carte à deux repères, résumé et fiche du pro, chat relié à la commande, litige en note (7 écrans). Charte de l'app, améliorations en cadre doré | non validée par Romain ; remplace v12 |
 | `maquette-annonce-v12.html` | Première proposition 26/11, charte non conforme | remplacée par v13, gardée |
 | `maquette-annonce-v14.html` (+ .png) | Version allégée 26/11 : carte avec PING, résumé, fiche, chat, litige en 2 écrans, facture, reçu | non validée par Romain ; remplace v13 (gardée) |
-
+| `jouable-client.html` | Maquette jouable de validation, profil Client (particulier) : téléphone + liste numérotée des 38 pages, tout se joue par clics. Copie identique : `public/maquette-jouable-client.html` (`/maquette-jouable-client`). Demande et règles : `docs/claude/BRIEF-MAQUETTES-JOUABLES.md` | 7/12/2026, app du 7/12 (commit 9f4c391) ; non validée par Romain ; ne remplace pas la v11 |
