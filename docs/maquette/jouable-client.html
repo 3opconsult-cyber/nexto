@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PING · Maquette jouable · Client (particulier)</title>
+<!-- Maquette jouable de validation, profil Client (particulier). Demande de Romain du 7/12/2026
+     (docs/claude/BRIEF-MAQUETTES-JOUABLES.md). App prise comme référence : 7/12/2026, commit 9f4c391.
+     Fichier autonome : aucune donnée réelle, aucune écriture, aucun appel réseau hors polices.
+     Copie identique : public/maquette-jouable-client.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#123644;--teal:#12B39C;--tealD:#0B8374;--coral:#FF7A66;--gold:#F2A93B;--green:#2FD06E;--paper:#F3F6F5;--line:#E7EDEB;--line2:#DCE5E3;--slate:#4E6470;--danger:#B3402F;--dangerBg:rgba(179,64,47,.1);--warn:#8A6520;--warnBg:#FFF7ED;--land:#ECEAE3;--water:#A9D3E6;--park:#C9DEB2;
+--fh:'Quicksand',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--fb);font-size:15px;line-height:1.45;color:var(--ink);background:#E9EFED;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+h1,h2,h3,p{margin:0}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1120px;margin:0 auto;padding:14px 10px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:940px){.wrap{grid-template-columns:412px minmax(0,1fr);padding:24px 20px 40px;align-items:start}.phoneCol{position:sticky;top:16px}}
+
+/* ---------- Téléphone ---------- */
+.phone{position:relative;width:100%;max-width:412px;margin:0 auto;height:min(800px,calc(100vh - 28px));min-height:600px;background:var(--paper);border:8px solid var(--ink);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(18,54,68,.22)}
+.top{flex:none;display:flex;align-items:center;gap:2px;height:56px;padding:0 4px;background:#fff;border-bottom:1px solid var(--line)}
+.top .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink);position:relative;flex:none}
+.top .ib[hidden]{display:grid;visibility:hidden}
+.top h1{flex:1;min-width:0;font-family:var(--fh);font-weight:700;font-size:18px;text-align:center;overflow-wrap:anywhere;line-height:1.15}
+.dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--danger);border:2px solid #fff}
+.body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 22px;-webkit-overflow-scrolling:touch}
+.body.flush{padding:0}
+.tabs{flex:none;display:flex;background:#fff;border-top:1px solid var(--line)}
+.tabs button{flex:1;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;color:var(--slate)}
+.tabs button.on{color:var(--tealD)}
+.tabs button.mis{color:var(--tealD)}
+.tabs button.mis span.r{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#0B8374,#08695D);color:#fff;display:grid;place-items:center;margin-top:-4px}
+.tabs[hidden]{display:none}
+
+/* ---------- Volets ---------- */
+.veil{position:absolute;inset:0;background:rgba(18,54,68,.45);display:none;z-index:20}
+.veil.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .22s ease;z-index:21}
+.sheet.on{transform:none}
+.sheet .sh{flex:none;display:flex;align-items:center;gap:6px;padding:8px 6px 4px 16px}
+.sheet .sh h2{flex:1;min-width:0;font-family:var(--fh);font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.sheet .sh button{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.sheet .sb{overflow-y:auto;overflow-x:hidden;padding:4px 16px 20px}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+
+/* ---------- Briques d'écran ---------- */
+.body>*+*,.sb>*+*{margin-top:12px}
+h2.t{font-family:var(--fh);font-size:19px;font-weight:700;line-height:1.2}
+h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
+.k{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--slate);margin-top:20px}
+.p{color:var(--slate);font-size:15px}
+.sm{font-size:13px;color:var(--slate)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.card>*+*{margin-top:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left}
+.row:last-child{border-bottom:0}
+.row .g{flex:1;min-width:0}
+.row .g b{display:block;font-weight:600;overflow-wrap:anywhere}
+.row .g span{display:block;font-size:13px;color:var(--slate);overflow-wrap:anywhere}
+.row .ic{width:40px;height:40px;border-radius:12px;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center;flex:none}
+
+.row .g span.ex,.row .g span.stars{display:inline-block}
+.row .ch{color:var(--slate);flex:none}
+.list{background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;background:var(--tealD);color:#fff;font-weight:700;font-size:15px;text-align:center;overflow-wrap:anywhere}
+.btn.g2{background:#fff;color:var(--tealD);border:1.5px solid var(--tealD)}
+.btn.gh{background:#fff;color:var(--ink);border:1px solid var(--line2)}
+.btn.dg{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}
+.btn.red{background:var(--danger)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.two{display:flex;gap:8px}
+.two>*{flex:1;min-width:0}
+.lk{display:inline-flex;align-items:center;min-height:44px;color:var(--tealD);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;background:#fff;border:1.5px solid var(--line2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;max-width:100%;text-align:left}
+.chip.on{background:var(--tealD);border-color:var(--tealD);color:#fff}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;min-width:0;min-height:44px;border-radius:11px;font-weight:600;font-size:13px;color:var(--slate);text-align:center;padding:2px 3px;overflow-wrap:anywhere;line-height:1.2}
+.seg button.on{background:var(--tealD);color:#fff}
+.fld{display:block}
+.fld>span{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.fld input,.fld textarea,.fld select{width:100%;min-height:48px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.fld textarea{min-height:90px;resize:vertical}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:3px 9px;border-radius:10px;background:rgba(11,131,116,.12);color:var(--tealD);max-width:100%}
+.badge.w{background:var(--warnBg);color:var(--warn)}
+.badge.d{background:var(--dangerBg);color:var(--danger)}
+.badge.n{background:var(--paper);color:var(--slate)}
+.ex{display:inline-block;font-size:13px;font-weight:700;color:var(--warn);background:var(--warnBg);border:1px dashed #D9B36A;border-radius:8px;padding:0 6px;vertical-align:middle;white-space:nowrap}
+.note{background:var(--warnBg);border:1px solid #EFD9AE;border-radius:14px;padding:12px;color:#5E4514;font-size:14px}
+.note.t{background:rgba(11,131,116,.08);border-color:rgba(11,131,116,.25);color:var(--ink)}
+.note.r{background:var(--dangerBg);border-color:rgba(179,64,47,.35);color:#7A2B1F}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--tealD)}
+.step i{flex:1;height:6px;border-radius:3px;background:var(--line2);position:relative;overflow:hidden}
+.step i b{position:absolute;left:0;top:0;bottom:0;background:var(--tealD);border-radius:3px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--fh);font-weight:700;flex:none}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--slate);min-width:0}
+.kv b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.stars{color:var(--gold);letter-spacing:1px}
+.sticky{position:sticky;bottom:-22px;margin:16px -14px -22px;padding:10px 14px 14px;background:#fff;border-top:1px solid var(--line)}
+.center{text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--fh);font-weight:700;font-size:30px;letter-spacing:.02em}
+.toast{position:absolute;left:14px;right:14px;bottom:74px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;z-index:30;display:none;text-align:center}
+.toast.on{display:block}
+
+.demo{border:2px dashed #9DB3BC;border-radius:14px;padding:10px;background:#F7FAFA}
+.demo>b{display:block;font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.04em}
+.demo>*+*{margin-top:8px}
+/* Carte dessinée */
+.map{position:relative;height:100%;min-height:420px;background:var(--land);overflow:hidden}
+.map svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);min-width:44px;min-height:44px;padding:5px 9px;border-radius:22px 22px 22px 4px;background:var(--tealD);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;gap:5px;box-shadow:0 3px 8px rgba(18,54,68,.3);white-space:nowrap}
+.pin.off{background:#8A9AA2}
+.pin .gd{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.me{position:absolute;width:18px;height:18px;border-radius:50%;background:#2B7BE4;border:3px solid #fff;box-shadow:0 0 0 8px rgba(43,123,228,.18);transform:translate(-50%,-50%)}
+.mtop{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:2}
+.mtop button{min-height:46px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(18,54,68,.18);font-weight:600;display:flex;align-items:center;gap:8px;padding:0 12px;min-width:46px;justify-content:center}
+.mtop button.w{flex:1;min-width:0;justify-content:flex-start;text-align:left;font-size:14px;line-height:1.2}
+.mside{position:absolute;right:10px;top:68px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.mside button{width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(18,54,68,.18);display:grid;place-items:center;font-weight:700;font-size:13px}
+.mbot{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:10px 14px 14px;box-shadow:0 -4px 14px rgba(18,54,68,.14);z-index:3;max-height:74%;overflow-y:auto}
+.mbot>*+*{margin-top:10px}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto}
+
+/* Chat */
+.msg{max-width:84%;padding:9px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere}
+.msg.me2{margin-left:auto;background:var(--tealD);color:#fff;border-color:var(--tealD)}
+.msg.sys{max-width:100%;background:transparent;border:0;text-align:center;font-size:13px;color:var(--slate);padding:2px}
+.inp{display:flex;gap:8px;align-items:flex-end}
+.inp input{flex:1;min-width:0;min-height:48px;border:1.5px solid var(--line2);border-radius:24px;padding:8px 14px;font:inherit;font-size:16px}
+.inp button{width:48px;height:48px;border-radius:50%;background:var(--tealD);color:#fff;display:grid;place-items:center;flex:none}
+
+/* Frise */
+.frise{display:flex;flex-direction:column;gap:0}
+.frise div{display:flex;gap:12px;align-items:flex-start;min-height:40px;position:relative;padding-bottom:8px}
+.frise div::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);background:#fff;flex:none;margin-top:2px;z-index:1}
+.frise div::after{content:"";position:absolute;left:7px;top:18px;bottom:-2px;width:2px;background:var(--line2)}
+.frise div:last-child::after{display:none}
+.frise div.ok::before{background:var(--tealD);border-color:var(--tealD)}
+.frise div.now::before{border-color:var(--tealD);box-shadow:0 0 0 4px rgba(11,131,116,.18)}
+.frise div.ok::after{background:var(--tealD)}
+.frise span{font-weight:600}
+.frise small{display:block;font-size:13px;color:var(--slate);font-weight:400}
+
+/* Calendrier */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal span{font-size:13px;color:var(--slate);font-weight:600;padding:4px 0}
+.cal button{min-height:44px;border-radius:10px;font-weight:600;font-size:14px;position:relative}
+.cal button.has::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--tealD)}
+.cal button.on{background:var(--tealD);color:#fff}
+.cal button.on::after{background:#fff}
+.qr{width:190px;height:190px;margin:0 auto;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+
+/* ---------- Navigation de la maquette ---------- */
+.nav header{margin-bottom:10px}
+.nav header .lg{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:700;font-size:22px}
+.nav header p{color:var(--slate);font-size:14px;margin-top:4px}
+.nav .grp{font-family:var(--fh);font-weight:700;font-size:15px;margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
+.nav .grp i{width:12px;height:12px;border-radius:4px;flex:none}
+.nl{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1040px){.nl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nc{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:60px;padding:10px 12px;background:#fff;border:1.5px solid var(--line);border-radius:14px;text-align:left}
+.nc .n{width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;flex:none}
+.nc b{display:block;font-weight:700;overflow-wrap:anywhere}
+.nc span.d{display:block;font-size:13px;color:var(--slate);overflow-wrap:anywhere}
+.nc.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:0 6px 16px rgba(18,54,68,.25)}
+.nc.on span.d{color:#D5E3E0}
+.nav footer{margin-top:22px;font-size:13px;color:var(--slate)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phoneCol">
+    <div class="phone" id="phone" aria-label="Téléphone de la maquette">
+      <div class="top">
+        <button class="ib" id="bBack" aria-label="Retour"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <h1 id="ttl"></h1>
+        <button class="ib" id="bBell" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot" id="bDot"></span></button>
+      </div>
+      <div class="body" id="body"></div>
+      <nav class="tabs" id="tabs" aria-label="Onglets"></nav>
+      <div class="veil" id="veil"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+        <div class="sh"><h2 id="shT"></h2><button id="shX" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="sb" id="shB"></div>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <header>
+      <div class="lg"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg>PING · Client (particulier)</div>
+      <p>Maquette jouable de validation. Touchez une carte : la page s'ouvre dans le téléphone. Tout se joue aussi dans le téléphone.</p>
+      <p>App prise comme référence : 7/12/2026. Les chiffres marqués <span class="ex">Exemple</span> sont inventés pour la démonstration.</p>
+    </header>
+    <div id="navList"></div>
+    <footer>Maquette seulement : rien n'est enregistré, aucun paiement, aucun message envoyé.</footer>
+  </div>
+</div>
+<script>
+/* ================= Moteur ================= */
+const $=s=>document.querySelector(s);
+const I={
+map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ag:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/>',
+prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+mis:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+doc:'<path d="M6 2h9l3 3v17l-3-2-3 2-3-2-3 2V2z"/>',
+heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+alert:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+tag:'<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.4"/><path d="M14 10h4M14 14h3"/>',
+list:'<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/>',
+eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/>',
+shield:'<path d="M12 3l8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V7z"/><path d="M9 12l2 2 4-4"/>',
+check:'<path d="M20 6L9 17l-5-5"/>',
+chev:'<path d="M9 6l6 6-6 6"/>',
+down:'<path d="M6 9l6 6 6-6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+close:'<path d="M6 6l12 12M18 6L6 18"/>',
+filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+loc:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+s_menage:'<path d="M5 9h14l-1.6 11H6.6z"/><path d="M8 9a4 4 0 0 1 8 0"/><path d="M9.5 13v3M14.5 13v3"/>',
+s_repassage:'<path d="M2 18h16a3 3 0 0 0 3-3v-3a5 5 0 0 0-5-5H9a7 7 0 0 0-7 7z"/><path d="M11 7V5h5"/><path d="M6 14h9"/>',
+s_nettoyage:'<path d="M9 3h5v4H9z"/><path d="M14 4h3l2 2"/><path d="M8 7h7l1 4v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9z"/><path d="M10 13h3"/>',
+send:'<path d="M4 12l16-8-6 16-3-6z"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/>',
+qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/>',
+cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+home:'<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
+gift:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 13h18M12 9v12M12 9c-4 0-5-5-2-5 2 0 2 5 2 5zM12 9c4 0 5-5 2-5-2 0-2 5-2 5z"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 1-1 1.700M12 17h.01"/>',
+out:'<path d="M9 4H5v16h4M14 8l4 4-4 4M18 12H9"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+};
+const ic=(n,sz)=>`<svg class="i"${sz?` style="width:${sz}px;height:${sz}px"`:''} viewBox="0 0 24 24" aria-hidden="true">${I[n]||I.doc}</svg>`;
+const EX='<span class="ex">Exemple</span>';
+const S={};            // état de la maquette (choix faits dans les écrans)
+const PAGES=[];        // {id,grp,name,desc,title,tab,back,bare,flush,render}
+const SHEETS={};       // id -> {title,render}
+const GROUPS=[];       // {id,name,color}
+let cur=null,hist=[],curSheet=null;
+function page(o){PAGES.push(o)}
+function sheet(id,title,render){SHEETS[id]={title,render}}
+function go(id,opt){
+  const p=PAGES.find(x=>x.id===id); if(!p) return;
+  closeSheet(true);
+  if(cur&&cur!==id&&!(opt&&opt.noHist)) hist.push(cur);
+  if(opt&&opt.reset) hist=[];
+  cur=id; draw(); $('#body').scrollTop=0; if(p.open&&!(opt&&opt.noOpen)) openSheet(p.open);
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+}
+function back(){
+  const p=PAGES.find(x=>x.id===cur);
+  const to=hist.pop()||(p&&p.back);
+  if(to){const h=hist.slice();go(to,{noHist:true});hist=h}
+}
+function draw(){
+  const p=PAGES.find(x=>x.id===cur), keep=$('#body').scrollTop;
+  $('#ttl').textContent=typeof p.title==='function'?p.title():p.title;
+  $('#bBack').hidden=!(hist.length||p.back);
+  $('#bBell').hidden=!!p.bare;
+  $('#bDot').style.display=S.notifLues?'none':'';
+  const b=$('#body'); b.className='body'+(p.flush?' flush':''); b.innerHTML=p.render(); b.scrollTop=keep;
+  const t=$('#tabs'); t.hidden=!!p.bare;
+  t.innerHTML=TABS.filter(x=>!x.cond||x.cond()).map(x=>`<button data-tab="${x.id}" class="${x.cls||''}${p.tab===x.id?' on':''}"${p.tab===x.id?' aria-current="page"':''}>${x.cls?`<span class="r">${ic(x.icon)}</span>`:ic(x.icon)}<span>${x.label}</span></button>`).join('');
+  document.querySelectorAll('.nc').forEach(n=>{const on=n.dataset.nav===cur;n.classList.toggle('on',on);if(on)n.setAttribute('aria-current','true');else n.removeAttribute('aria-current')});
+}
+function openSheet(id){
+  const s=SHEETS[id]; if(!s) return;
+  curSheet=id; $('#shT').textContent=typeof s.title==='function'?s.title():s.title; $('#shB').innerHTML=s.render(); $('#shB').scrollTop=0;
+  $('#veil').classList.add('on'); $('#sheet').classList.add('on');
+}
+function closeSheet(silent){curSheet=null;$('#veil').classList.remove('on');$('#sheet').classList.remove('on')}
+function redraw(){ if(curSheet){const s=SHEETS[curSheet];const k=$('#shB').scrollTop;$('#shT').textContent=typeof s.title==='function'?s.title():s.title;$('#shB').innerHTML=s.render();$('#shB').scrollTop=k} draw(); }
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+const ACT={};          // actions nommées : data-act="nom" data-v="valeur"
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-sheet],[data-act],[data-tab],[data-nav],[data-set],[data-close]'); if(!el) return;
+  const d=el.dataset;
+  if(el.disabled) return;
+  if(d.nav){hist=[];go(d.nav,{noHist:true});if(window.innerWidth<940)$('#phone').scrollIntoView({block:'start'});return}
+  if(d.tab){const t=TABS.find(x=>x.id===d.tab);hist=[];go(t.page,{noHist:true});return}
+  if(d.set){const [k,v]=d.set.split('=');S[k]=v===undefined?!S[k]:(v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v);}
+  if(d.act&&ACT[d.act]){ if(ACT[d.act](d.v,el)===false) return; }
+  if(d.close!==undefined) closeSheet();
+  if(d.go) go(d.go); else if(d.sheet){draw();openSheet(d.sheet)} else redraw();
+});
+$('#bBack').onclick=back;
+$('#bBell').onclick=()=>openSheet('notifs');
+$('#shX').onclick=()=>closeSheet();
+$('#veil').onclick=()=>closeSheet();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function buildNav(){
+  let n=0,h='';
+  GROUPS.forEach(g=>{
+    const ps=PAGES.filter(p=>p.grp===g.id); if(!ps.length) return;
+    h+=`<div class="grp"><i style="background:${g.color}"></i>${g.name}</div><div class="nl">`+ps.map(p=>{p.n=++n;return `<button class="nc" data-nav="${p.id}"><span class="n" style="background:${g.color}">${p.n}</span><span><b>${p.name}</b><span class="d">${p.desc}</span></span></button>`}).join('')+'</div>';
+  });
+  $('#navList').innerHTML=h;
+}
+const stepBar=(n,N)=>`<div class="step"><span>Étape ${n} sur ${N}</span><i><b style="width:${Math.round(n/N*100)}%"></b></i></div>`;
+/* ================= Données d'exemple (reprises de la maquette v11) ================= */
+GROUPS.push(
+ {id:'e',name:'Entrée dans PING',color:'#4E6470'},
+ {id:'c',name:'Carte et recherche',color:'#0B8374'},
+ {id:'r',name:'Demande et réservation',color:'#8A6520'},
+ {id:'m',name:'Mission, facture et avis',color:'#B3402F'},
+ {id:'a',name:'Agenda et messages',color:'#123644'},
+ {id:'p',name:'Profil, litiges et aide',color:'#2A6F97'});
+const TABS=[
+ {id:'carte',label:'Carte',icon:'map',page:'carte'},
+ {id:'messages',label:'Messages',icon:'msg',page:'messages'},
+ {id:'mission',label:'Mission',icon:'mis',page:'jour',cls:'mis',cond:()=>S.missionJour},
+ {id:'agenda',label:'Agenda',icon:'ag',page:'agenda'},
+ {id:'profil',label:'Profil',icon:'prof',page:'profil'}];
+const PROS={
+ a:{n:'Amélie R.',svc:'Ménage, Repassage',prix:'66 €',note:'★ 4,8 (12 avis)',d:'à 350 m',on:true,verif:true,x:30,y:50},
+ k:{n:'Karim B.',svc:'Nettoyage',prix:'22 €/h',note:'★ 4,6 (8 avis)',d:'à 1,2 km',on:false,verif:true,x:74,y:52},
+ s:{n:'Sophie L.',svc:'Ménage',prix:null,note:'Nouveau',d:'à 800 m',on:true,neuf:true,x:60,y:62}};
+Object.assign(S,{su:1,role:'Particulier',wc:1,pro:'a',scope:'adr',rayon:'2 km',svcs:{},cesu:false,liste:false,fs:1,fmulti:false,fsv:{},fq:'asap',tri:'Plus proches',filt:{},fav:{a:true},missionJour:true,notifLues:false,adresse:'12 rue Mirabeau, Grasse'});
+const P=()=>PROS[S.pro];
+const row=(icn,t,sub,attr,right)=>`<button class="row" ${attr}><span class="ic">${ic(icn)}</span><span class="g"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</span>${right||`<span class="ch">${ic('chev')}</span>`}</button>`;
+const fld=(l,ph,type,val)=>`<label class="fld"><span>${l}</span><input type="${type||'text'}" placeholder="${ph||''}" value="${val||''}"></label>`;
+const LOGO=`<div class="logo"><svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg>ping</div>`;
+ACT.toast=v=>{toast(v)};
+ACT.tog=(v)=>{const [o,k]=v.split('.');S[o][k]=!S[o][k]};
+
+/* ================= 1. Entrée ================= */
+page({id:'login',grp:'e',name:'Connexion',desc:'Se connecter avec son email, ou recevoir un lien.',title:'Connexion',bare:true,render:()=>`
+${LOGO}
+<div class="card">
+<h2 class="t">Connexion</h2>
+${fld('Email','','email')}
+${fld('Mot de passe','','password')}
+<div class="two" style="align-items:center"><button class="chip ${S.rester!==false?'on':''}" data-set="rester=${S.rester===false}">Rester connecté</button><button class="lk" data-sheet="oubli">Mot de passe oublié ?</button></div>
+<button class="btn" data-go="carte">Se connecter</button>
+<p class="center sm">ou</p>
+<button class="btn g2" data-sheet="lien">Recevoir un lien de connexion par e-mail</button>
+<p class="sm">Sans mot de passe : saisissez votre email, puis ouvrez le lien reçu.</p>
+</div>
+<p class="center">Pas encore de compte ? <button class="lk" data-go="signup" data-set="su=1">Créer un compte</button></p>`});
+sheet('oubli','Mot de passe oublié ?',()=>`<p class="note t">Si un compte existe pour cet email, un lien de réinitialisation vient d’y être envoyé (pensez aux spams).</p><button class="btn" data-go="reset">Ouvrir le lien reçu</button><button class="btn gh" data-close>Fermer</button>`);
+sheet('lien','Lien de connexion',()=>`<p class="note t">Si un compte existe pour cet email, un lien de connexion vient d’y être envoyé (pensez aux spams). Ouvrez-le sur cet appareil, dans ce navigateur : il n’est valable qu’une fois.</p><button class="btn" data-go="carte">Ouvrir le lien reçu</button><button class="btn gh" data-close>Fermer</button>`);
+
+const SU=[['Vos informations'],['Votre adresse'],['Finaliser']];
+ACT.su=v=>{S.su=v==='mail'?'mail':+v};
+page({id:'signup',grp:'e',name:'Inscription',desc:'Créer son compte en 3 étapes : informations, adresse, email.',title:'Créer un compte',bare:true,back:'login',render:()=>{
+ if(S.su==='mail') return `${LOGO}<div class="card"><button class="lk" data-act="su" data-v="3">← Changer d'e-mail</button><h2 class="t">Vérifiez votre boîte mail</h2><p class="p">Un lien de confirmation vient d'être envoyé à prenom.nom@exemple.fr. Cliquez dessus pour activer votre compte, puis connectez-vous. Pensez à regarder dans les spams.</p><button class="btn" data-go="login">Aller à la connexion</button><button class="btn g2" data-go="accueil" data-set="wc=1">Ouvrir le lien de confirmation</button></div>`;
+ const n=S.su;
+ return `${LOGO}
+<div class="seg">${['Particulier','Professionnel'].map(r=>`<button class="${S.role===r?'on':''}" ${r==='Professionnel'?'data-sheet="pro_maq"':`data-set="role=${r}"`}>${r}</button>`).join('')}</div>
+<div class="card">
+${stepBar(n,3)}
+<h2 class="t">${SU[n-1][0]}</h2>
+${n===1?fld('Prénom')+fld('Nom')+fld('Téléphone','','tel'):''}
+${n===2?`${fld('Date de naissance','','date')}<p class="sm">Facultatif : faites défiler pour l’indiquer (utile pour le crédit d’impôt).</p>${fld('Adresse')}`:''}
+${n===3?`${fld('Email','','email')}${fld('Mot de passe','','password')}<button class="chip ${S.cgu?'on':''}" data-set="cgu" style="border-radius:14px">${S.cgu?ic('check',18):''}J'accepte les Conditions Générales et la Politique de confidentialité de PING</button><div class="two"><button class="lk" data-go="cgu">Conditions Générales</button><button class="lk" data-go="confid">Politique de confidentialité</button></div>${S.suErr&&!S.cgu?'<p class="note r">Pour créer votre compte, acceptez les Conditions Générales et la Politique de confidentialité.</p>':''}`:''}
+<div class="two">${n>1?`<button class="btn gh" data-act="su" data-v="${n-1}" aria-label="Étape précédente">←</button>`:''}${n<3?`<button class="btn" data-act="su" data-v="${n+1}">Continuer →</button>`:`<button class="btn" data-act="creer">Créer mon compte</button>`}</div>
+</div>
+<p class="center">Déjà un compte ? <button class="lk" data-go="login">Se connecter</button></p>`}});
+ACT.creer=()=>{if(!S.cgu){S.suErr=true}else{S.su='mail'}};
+sheet('pro_maq','Professionnel',()=>`<p class="p">Le parcours du prestataire a sa propre maquette jouable (profil Prestataire). Ici, on suit le parcours du particulier.</p><button class="btn" data-close>Rester en Particulier</button>`);
+
+page({id:'reset',grp:'e',name:'Nouveau mot de passe',desc:'Choisir un nouveau mot de passe après le lien reçu.',title:'Nouveau mot de passe',bare:true,back:'login',render:()=>S.resetOk?`${LOGO}<div class="card"><p class="note t">Mot de passe modifié. Redirection en cours…</p><button class="btn" data-go="carte" data-set="resetOk=false">Continuer vers la carte</button></div>`:`${LOGO}<div class="card"><h2 class="t">Nouveau mot de passe</h2><p class="p">Choisissez un nouveau mot de passe (8 caractères minimum).</p><label class="fld"><input type="password" placeholder="Nouveau mot de passe" aria-label="Nouveau mot de passe"></label><label class="fld"><input type="password" placeholder="Confirmer le mot de passe" aria-label="Confirmer le mot de passe"></label><button class="btn" data-set="resetOk=true">Enregistrer</button></div><button class="lk" data-go="login">Retour à la connexion</button>`});
+
+const WC=[['Dites ce dont vous avez besoin','Ménage, repassage, nettoyage : décrivez votre besoin en quelques lignes, ou choisissez directement un prestataire sur la carte.','s_menage'],['Comparez les propositions et fixez le prix','Les prestataires proches de vous répondent. Comparez, discutez dans la messagerie, puis validez le tarif : il ne change plus ensuite.','msg'],['Réglez après l’intervention, facture automatique','Vous pointez l’arrivée et la fin avec un QR code. La facture est générée toute seule, et vous pouvez laisser un avis.','qr']];
+ACT.wc=()=>{S.wc++};
+page({id:'accueil',grp:'e',name:'Carrousel d\'accueil',desc:'3 écrans montrés une seule fois après l\'inscription.',title:'Bienvenue',bare:true,render:()=>{const w=WC[S.wc-1];return `
+<div style="text-align:right"><button class="lk" data-go="ou">Passer</button></div>
+<div class="center" style="padding:24px 6px"><div style="width:96px;height:96px;border-radius:50%;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center;margin:0 auto 20px">${ic(w[2],44)}</div><h2 class="t">${w[0]}</h2><p class="p" style="margin-top:10px">${w[1]}</p></div>
+${stepBar(S.wc,3).replace('Étape','Écran')}
+${S.wc<3?`<button class="btn" data-act="wc">Suivant</button>`:`<button class="btn" data-go="ou">Découvrir la carte</button>`}`}});
+
+/* ================= 2. Carte et recherche ================= */
+const MAPBG=`<svg class="bg" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="640" fill="#ECEAE3"/><path d="M-10 520C80 470 150 560 260 520s120-40 160-20v160H-10z" fill="#A9D3E6"/><path d="M40 90h110v90H40z" fill="#C9DEB2"/><path d="M250 250h120v80H250z" fill="#C9DEB2"/><g stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"><path d="M-10 220h420M-10 400h420M100-10v520M290-10v540M-10 60l420 110M190 200l80 330"/></g><g stroke="#E0DCCF" stroke-width="5" fill="none"><path d="M-10 310h420M20-10v500M200-10v230M360-10v520"/></g></svg>`;
+const pin=(k)=>{const p=PROS[k];return `<button class="pin ${p.on?'':'off'}" style="left:${p.x}%;top:${p.y}%" data-set="pro=${k}" data-sheet="apercu" aria-label="${p.n}">${p.on?'<span class="gd"></span>':''}${p.on?(p.prix?p.prix+(p.neuf?' · Nouveau':''):'Nouveau'):'Plus tard'}</button>`};
+const nbOn=()=>Object.values(PROS).filter(p=>p.on).length;
+const SVC=[['Ménage','s_menage'],['Repassage','s_repassage'],['Nettoyage','s_nettoyage']];
+const proLine=(k,go)=>{const p=PROS[k];return `<button class="row" data-set="pro=${k}" ${go||'data-sheet="apercu"'}><span class="av">${p.n[0]}</span><span class="g"><b>${p.n}</b><span>${p.svc} · ${p.on?(p.prix||'Prix à fixer'):'hors ligne pour le moment'} · ${p.d}</span><span>${p.neuf?'Nouveau · pièces en cours de contrôle':p.note} ${EX}</span></span><span class="ch">${ic('chev')}</span></button>`};
+page({id:'ou',grp:'c',name:'Où cherchez-vous ?',desc:'Sans adresse ni position : PING demande où chercher, jamais de ville par défaut.',title:'Carte',tab:'carte',flush:true,render:()=>`<div class="map">${MAPBG}<div style="position:absolute;inset:0;background:rgba(18,54,68,.45)"></div>
+<div class="card" style="position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);max-height:92%;overflow-y:auto">
+<h2 class="t">Où cherchez-vous ?</h2><p class="p">PING cherche autour de vous. Donnez votre position ou une ville (jamais suivie, jamais partagée).</p>
+${S.ouVille?`<div class="chips">${['Nice','Cannes','Antibes','Grasse','Cagnes-sur-Mer','Menton','Fréjus'].map(v=>`<button class="chip" data-go="carte" data-set="scope=ville">${v}</button>`).join('')}</div><div class="inp"><input placeholder="Autre ville ou code postal" aria-label="Autre ville ou code postal"><button data-go="carte" style="border-radius:14px;font-weight:700">OK</button></div><button class="lk" data-set="ouVille=false">Utiliser ma position plutôt</button>`:`<button class="btn" data-go="carte" data-set="scope=ici">Utiliser ma position</button><button class="btn g2" data-set="ouVille=true">Choisir une ville</button>`}
+</div></div>`});
+page({id:'carte',grp:'c',name:'Carte',desc:'Voir les prestataires autour de soi, régler le rayon de 5 m à 10 km, toucher une pastille.',title:'Carte',tab:'carte',flush:true,render:()=>`<div class="map">${MAPBG}
+<div class="mtop"><button data-sheet="menu" aria-label="Menu">${ic('menu')}</button><button class="w" data-sheet="etat"><span class="gd" style="width:10px;height:10px;border-radius:50%;background:var(--green);flex:none"></span><span>${S.pinged?`Actualisé : ${nbOn()} prestataires en ligne`:`${nbOn()} en ligne près de vous`}</span></button></div>
+<div style="position:absolute;top:64px;left:10px;right:66px;z-index:2;display:flex;flex-direction:column;gap:8px">
+<div class="seg" style="box-shadow:0 2px 8px rgba(18,54,68,.18)"><button class="${S.scope==='ici'?'on':''}" data-set="scope=ici">Ici</button><button class="${S.scope!=='ici'?'on':''}" data-set="scope=adr">Mon adresse</button><button data-sheet="rayon" aria-label="Rayon de recherche" style="color:var(--ink)">${S.rayon} ${ic('down',16)}</button></div>
+<div class="chips"><button class="chip ${Object.values(S.svcs).some(x=>x)?'':'on'}" data-act="svcTous">Tous</button>${SVC.map(s=>`<button class="chip ${S.svcs[s[0]]?'on':''}" data-act="tog" data-v="svcs.${s[0]}">${ic(s[1],18)}${s[0]}</button>`).join('')}<button class="chip ${S.cesu?'on':''}" data-set="cesu">CESU préfinancé</button></div>
+</div>
+<div class="mside"><button data-act="ping" aria-label="PING : actualiser les prestataires autour de vous" style="border-radius:50%;background:var(--tealD);color:#fff">PING</button><button data-act="toast" data-v="Carte recentrée sur votre point de recherche" aria-label="Recentrer sur ma position">${ic('loc')}</button></div>
+<div class="me" style="left:50%;top:44%" title="${S.scope==='ici'?'Vous êtes ici':'Adresse de référence'}"></div>
+${Object.keys(PROS).map(pin).join('')}
+<div class="mbot"><div class="grab"></div>
+<button class="btn" data-sheet="find" data-set="fs=1">${ic('search')}Trouver un prestataire</button>
+<button class="row" data-set="liste" style="border:0"><span class="g"><b>Liste des prestataires</b><span>${Object.keys(PROS).length} prestataires ${EX}</span></span><span class="lk" style="text-decoration:none">${S.liste?'Réduire':'Afficher'}</span></button>
+${S.liste?`<div>${proLine('a')}${proLine('s')}<p class="k" style="margin:8px 0 0">Hors ligne pour le moment</p>${proLine('k')}</div>
+<p class="sm">Adresse de référence : ${S.adresse} <button class="lk" data-sheet="adr">Modifier</button></p>
+<button class="btn gh" data-set="scope=ici" data-act="toast" data-v="Position trouvée (±12 m). Un seul relevé, jamais suivie ni partagée.">Utiliser ma position</button><p class="sm">Un seul relevé, jamais suivie ni partagée.</p>
+<button class="lk" data-sheet="comm">Laisser un commentaire sur cette page</button>
+<button class="btn g2" data-go="demande_new">Déposer une demande</button>`:''}
+</div></div>`});
+ACT.svcTous=()=>{S.svcs={}};
+ACT.ping=()=>{S.pinged=true;toast(`Actualisé : ${nbOn()} prestataires en ligne`)};
+sheet('etat',()=>`${nbOn()} en ligne près de vous`,()=>`${SVC.map((s,i)=>`<div class="kv"><span>${s[0]}</span><b>${[2,1,0][i]} en ligne ${EX}</b></div>`).join('')}<button class="btn g2" data-go="recherche">${ic('filter')}Filtrer par service</button>`);
+sheet('rayon','Rayon de recherche',()=>`<div class="chips">${['5 m','50 m','100 m','250 m','500 m','1 km','2 km','5 km','10 km'].map(r=>`<button class="chip ${S.rayon===r?'on':''}" data-set="rayon=${r}">${r}</button>`).join('')}</div>${['5 m','50 m','100 m'].includes(S.rayon)?`<p class="note">Aucun prestataire à moins de ${S.rayon} : élargissez le rayon</p>`:''}<button class="btn" data-close>Voir sur la carte</button>`);
+sheet('menu','Menu',()=>`<div class="row" style="border:0"><span class="av">C</span><span class="g"><b>Camille</b><span>Grasse · membre depuis 2026 ${EX}</span></span><span class="badge">Particulier</span></div>
+<div class="list">${S.missionJour?row('mis','Mission du jour','','data-go="jour"'):''}${row('map','Carte','','data-go="carte"')}${row('msg','Messages','','data-go="messages"')}${row('ag','Agenda','','data-go="agenda"')}${row('prof','Mon profil','','data-go="profil"')}${row('help','Support PING','','data-go="support"')}</div>
+<div class="list">${row('home','Devenir prestataire','Créer mon activité de prestataire','data-sheet="pro_maq"')}</div>
+<button class="lk" data-sheet="session">Vous êtes dans votre espace particulier</button>`);
+sheet('session','Vous êtes dans votre espace particulier',()=>`<p class="p">Votre compte a deux espaces : Particulier (vous réservez) et Prestataire (vous proposez vos services). Ici, vous êtes en Particulier.</p><p class="p">Pour passer en Prestataire, ouvrez le menu : le changement d’espace se fait uniquement là.</p><div class="two"><button class="btn" data-sheet="menu">Ouvrir le menu</button><button class="btn gh" data-close>Fermer</button></div>`);
+sheet('adr','Adresse de référence',()=>`<p class="p">Adresse actuelle : ${S.adresse}. Votre adresse n’est montrée à un prestataire qu’une fois une mission confirmée.</p>${fld('Numéro, rue, ville','Ex. 12 rue Mirabeau, Grasse')}<div class="two"><button class="btn" data-close data-act="toast" data-v="Adresse de référence enregistrée">Utiliser cette adresse</button><button class="btn gh" data-close>Annuler</button></div>`);
+sheet('comm','Laisser un commentaire sur cette page',()=>`<label class="fld"><textarea placeholder="Votre commentaire" aria-label="Votre commentaire"></textarea></label><button class="btn" data-close data-act="toast" data-v="Merci, votre commentaire est transmis à PING">Envoyer</button>`);
+sheet('apercu',()=>P().n,()=>{const p=P(),ks=Object.keys(PROS),i=ks.indexOf(S.pro);return `
+<div class="row" style="border:0"><span class="av">${p.n[0]}</span><span class="g"><b>${p.n}</b><span>${p.svc} · ${p.note} · ${p.d} ${EX}</span></span><b>${p.prix||'Prix à fixer'}</b></div>
+<p class="${p.on?'badge':'note'}">${p.on?'● Disponible':'○ Hors ligne pour le moment : pas de réservation, vous pouvez lui écrire'}</p>
+<div class="two" style="align-items:center"><button class="btn gh" data-set="pro=${ks[(i+ks.length-1)%ks.length]}" data-sheet="apercu" aria-label="Précédent">←</button><span class="center">${i+1} / ${ks.length}</span><button class="btn gh" data-set="pro=${ks[(i+1)%ks.length]}" data-sheet="apercu" aria-label="Suivant">→</button></div>
+${!p.on?`<button class="btn" data-go="chat" data-set="chatEtat=contact">Contacter</button>`:p.prix?`<button class="btn" data-go="reserver" data-act="resa0">Réserver · ${p.prix}</button>`:`<button class="btn" data-go="chat" data-set="chatEtat=contact">Écrire au prestataire</button>`}
+<button class="btn g2" data-go="fiche">Voir la fiche</button>`});
+
+const FT=['De quoi avez-vous besoin ?','Quand ?','Le meilleur choix pour vous','Les autres prestataires'];
+ACT.fs=v=>{S.fs=+v};
+ACT.fsvc=v=>{if(S.fmulti){S.fsv[v]=!S.fsv[v]}else{S.fsv={[v]:true};S.fs=2}};
+const fsel=()=>Object.keys(S.fsv).filter(k=>S.fsv[k]).join(' + ')||'Ménage';
+sheet('find',()=>FT[S.fs-1],()=>{
+ const backB=S.fs>1?`<button class="lk" data-act="fs" data-v="${S.fs-1}" data-sheet="find">← Retour</button>`:'';
+ if(S.fs===1) return `<div class="chips">${SVC.map(s=>`<button class="chip ${S.fsv[s[0]]&&S.fmulti?'on':''}" data-act="fsvc" data-v="${s[0]}" data-sheet="find" style="flex:1 1 120px;min-height:76px;flex-direction:column;justify-content:center">${ic(s[1],26)}${s[0]}</button>`).join('')}</div><button class="chip ${S.fmulti?'on':''}" data-set="fmulti" data-sheet="find">Plusieurs services</button>${S.fmulti?`<button class="btn" data-act="fs" data-v="2" data-sheet="find">Continuer</button>`:''}`;
+ if(S.fs===2) return `${backB}<p class="p">${fsel()}</p><div class="list">${[['asap','Dès que possible','Aujourd’hui à partir de 14 h 30 '+EX],['today','Aujourd’hui','Choisissez l’heure'],['date','Choisir une date','Jour et heure']].map(q=>`<button class="row" data-set="fq=${q[0]}" data-sheet="find"><span class="ic">${ic('clock')}</span><span class="g"><b>${q[1]}</b><span>${q[2]}</span></span>${S.fq===q[0]?`<span class="badge">${ic('check',16)}</span>`:''}</button>`).join('')}</div>${S.fq!=='asap'?`<div class="two">${S.fq==='date'?'<label class="fld"><span>Jour</span><input type="date"></label>':''}<label class="fld"><span>Heure</span><input type="time" value="15:00"></label></div>`:''}<button class="btn" data-act="fs" data-v="3" data-sheet="find">Voir les prestataires</button>`;
+ if(S.fs===3) return `${backB}<p class="p">${fsel()} · ${S.fq==='asap'?'dès que possible':'à la date choisie'}</p><div class="card"><div class="row" style="border:0"><span class="av">A</span><span class="g"><b>Amélie R.</b><span>★ 4,8 (12) · à 350 m ${EX}</span></span><b>66 €</b></div></div><button class="btn" data-set="pro=a" data-act="resa0" data-go="reserver">Réserver · 66 €</button><button class="btn g2" data-act="fs" data-v="4" data-sheet="find">Voir les autres (2)</button><button class="btn gh" data-go="demande_new">Déposer une demande à la place</button>`;
+ return `${backB}<div class="list"><div class="row"><span class="av">S</span><span class="g"><b>Sophie L.</b><span>Nouveau · pièces en cours de contrôle · à 800 m ${EX}</span></span><button class="btn g2" style="width:auto" data-set="pro=s" data-go="chat">Devis</button></div><div class="row"><span class="av">A</span><span class="g"><b>Amélie R.</b><span>★ 4,8 (12) · à 350 m ${EX}</span></span><button class="btn" style="width:auto" data-set="pro=a" data-act="resa0" data-go="reserver">Réserver</button></div></div><p class="note">Personne n’est en ligne pour ce choix près de vous pour le moment. Déposez une demande : les prestataires proches la verront.</p><button class="btn g2" data-go="demande_new">Déposer une demande</button>`});
+page({id:'trouver',grp:'c',name:'Trouver un prestataire',desc:'Volet en 4 temps : besoin, quand, meilleur choix, les autres.',title:'Carte',tab:'carte',flush:true,open:'find',render:()=>PAGES.find(p=>p.id==='carte').render()});
+
+page({id:'recherche',grp:'c',name:'Recherche',desc:'Filtrer par service, par repère de confiance, trier par distance, note ou prix.',title:'Recherche',tab:'carte',back:'carte',render:()=>`
+<h3 class="s" style="margin-top:0">Que recherchez-vous ? <span class="sm">plusieurs choix possibles</span></h3>
+<div class="chips"><button class="chip ${Object.values(S.svcs).some(x=>x)?'':'on'}" data-act="svcTous">Tous</button>${SVC.map((s,i)=>`<button class="chip ${S.svcs[s[0]]?'on':''}" data-act="tog" data-v="svcs.${s[0]}">${ic(s[1],18)}${s[0]} ${[2,1,1][i]}</button>`).join('')}</div>
+<p class="sm">Choisissez une ou plusieurs activités : d'abord ceux qui font tout, puis ceux qui en font une partie.</p>
+<h3 class="s">Filtres</h3>
+<div class="chips">${['Disponible','Pièce d’identité fournie','Assurance RC renseignée','4★ et +','CESU préfinancé'].map(f=>`<button class="chip ${S.filt[f]?'on':''}" data-act="tog" data-v="filt.${f}">${f}</button>`).join('')}</div>
+<div class="seg">${['Plus proches','Mieux notés','Prix croissant'].map(t=>`<button class="${S.tri===t?'on':''}" data-set="tri=${t}">${t}</button>`).join('')}</div>
+<p class="k">3 prestataires à proximité, triées par ${{'Plus proches':'distance','Mieux notés':'note','Prix croissant':'prix'}[S.tri]} ${EX}</p>
+<div class="list">${(S.tri==='Mieux notés'?['a','k','s']:S.tri==='Prix croissant'?['k','a','s']:['a','s','k']).map(k=>proLine(k,'data-go="fiche"')).join('')}</div>`});
+
+ACT.fav=()=>{S.fav[S.pro]=!S.fav[S.pro];toast(S.fav[S.pro]?'Ajouté aux favoris':'Retiré des favoris')};
+page({id:'fiche',grp:'c',name:'Profil du pro',desc:'Lire la fiche d\'un prestataire : prestations, repères, avis ; contacter ou réserver.',title:'Profil du pro',tab:'carte',back:'carte',render:()=>{const p=P();return `
+<div class="row" style="border:0"><span class="av" style="width:56px;height:56px;font-size:22px">${p.n[0]}</span><span class="g"><b style="font-family:var(--fh);font-size:19px">${p.n}</b><span>${p.neuf?'Nouveau sur PING':p.note} · ${p.d} ${EX}</span><span>${p.on?'● Disponible':'○ Hors ligne pour le moment'}</span></span><button class="ib" data-act="fav" aria-label="${S.fav[S.pro]?'Retirer des favoris':'Ajouter aux favoris'}" style="width:44px;height:44px;display:grid;place-items:center;color:${S.fav[S.pro]?'var(--danger)':'var(--slate)'}"><svg class="i" viewBox="0 0 24 24" ${S.fav[S.pro]?'style="fill:currentColor"':''}>${I.heart}</svg></button></div>
+<span class="badge ${p.neuf?'w':''}">${ic('shield',16)}${p.neuf?'Nouveau · pièces en cours de contrôle':'Profil vérifié par PING'}</span>
+<h3 class="s">À propos</h3><p class="p">Texte de présentation écrit par le prestataire. ${EX}</p>
+<p class="sm">Intervient jusqu’à 10 km autour de Grasse ${EX}</p>
+<h3 class="s">Prestations</h3>
+<div class="list">${p.prix?(S.pro==='a'?[['Ménage 3 h','Forfait','66 €'],['Ménage à l\'heure','Par heure','22 €/h'],['Panier de repassage','Forfait','25 €']]:[['Nettoyage','Par heure','22 €/h']]).map(x=>`<div class="row"><span class="g"><b>${x[0]}</b><span>${x[1]}</span></span><b>${x[2]}</b>${p.on?`<button class="btn" style="width:auto" data-act="resa0" data-v="${x[0]}|${x[2]}" data-go="reserver">Réserver</button>`:''}</div>`).join(''):`<div class="row"><span class="g"><b>Ménage</b><span>Prix à fixer</span></span><button class="btn g2" style="width:auto" data-go="chat" data-set="chatEtat=contact">Écrire au prestataire</button></div>`}</div>
+<p class="sm">Le prix est figé à l'accord. Seul un litige peut le rouvrir.</p>
+<h3 class="s">Statut et paiement</h3><p class="p">Micro-entrepreneur · virement sur facture · Accepte le CESU préfinancé ${EX}</p>
+<h3 class="s">Repères</h3>
+<div class="chips">${(p.neuf?['Identité en contrôle','Assurance renseignée']:['Identité contrôlée par PING','Assurance contrôlée par PING','SIRET renseigné','Accepte le CESU préfinancé','Crédit d’impôt possible']).map(b=>`<span class="badge n">${b}</span>`).join('')}</div>
+<p class="sm">L’adresse du client n’est communiquée au prestataire qu’après réservation payée.</p>
+<p class="sm">PING contrôle les pièces marquées « Validée ». Les autres informations sont déclarées par le prestataire.</p>
+${p.neuf?'<p class="sm">Nouveau sur PING : réservable dès maintenant, pièces en cours de contrôle.</p>':''}
+<p class="sm">PING est une plateforme de mise en relation : PING ne garantit ni la solvabilité ni la qualité des prestations ; vous choisissez librement votre prestataire.</p>
+<h3 class="s">Avis</h3>
+${p.neuf?'<p class="p">Nouveau, pas encore d\'avis.</p>':`<div class="list"><div class="row"><span class="g"><b><span class="stars">★★★★★</span> Client</b><span>« Commentaire laissé par un client. » ${EX}</span></span></div><div class="row"><span class="g"><b><span class="stars">★★★★</span> Client</b><span>Sans commentaire</span></span></div></div>`}
+<div class="sticky two"><button class="btn g2" data-go="chat" data-set="chatEtat=contact">Contacter</button>${p.on&&p.prix?`<button class="btn" data-act="resa0" data-go="reserver">${S.pro==='a'?'Réserver une prestation':'Réserver · '+p.prix}</button>`:`<button class="btn" data-go="chat" data-set="chatEtat=contact">Écrire au prestataire</button>`}</div>`}});
+
+page({id:'favoris',grp:'c',name:'Mes favoris',desc:'Retrouver les prestataires marqués d\'un cœur.',title:'Mes favoris',tab:'profil',back:'profil',render:()=>{const f=Object.keys(S.fav).filter(k=>S.fav[k]);return f.length?`<div class="list">${f.map(k=>`<button class="row" data-set="pro=${k}" data-go="fiche"><span class="av">${PROS[k].n[0]}</span><span class="g"><b>${PROS[k].n}</b><span>${PROS[k].svc.split(',')[0]} · ${PROS[k].neuf?'Nouveau':PROS[k].note.slice(2,5)+' ★'} ${EX}</span></span><b>${PROS[k].prix||'—'}</b></button>`).join('')}</div><button class="btn gh" data-act="favVide">Voir l'écran sans favori</button>`:`<div class="center" style="padding:30px 6px"><h2 class="t">Aucun favori pour l'instant</h2><p class="p" style="margin-top:8px">Touchez le cœur en haut d'un profil de prestataire pour le retrouver ici.</p></div><button class="btn" data-go="carte">Parcourir la carte →</button>`}});
+ACT.favVide=()=>{S.fav={}};
+/* ================= 3. Demande et réservation ================= */
+const demo=h=>`<div class="demo"><b>Maquette : jouer la suite</b>${h}</div>`;
+const RDV='jeudi 10 décembre à 09 h 00';
+Object.assign(S,{dm:{open:true,etat:'prop'},dn:{svc:'Ménage',freq:'Une fois',cr:'Matin',h:'3 h',pay:'Indifférent',foyer:'',kg:'6 kg'},rs:{step:1,presta:'Ménage 3 h',prix:'66 €',jour:'Jeu. 10',heure:'09 h 00',freq:'Une fois',pay:'Virement sur facture'},resa:'attente',presence:'',mj:'avant',chatEtat:'rdv',msgs:[],avisNote:0,vir:{p:'À régler',f:'À régler'},litige:false});
+ACT.dm=v=>{S.dm.etat=v;if(v==='conf')S.dm.open=true};
+ACT.dmOpen=()=>{S.dm.open=!S.dm.open};
+ACT.dn=v=>{const [k,x]=v.split('=');S.dn[k]=x};
+page({id:'demandes',grp:'r',name:'Mes demandes',desc:'Voir ses annonces, lire les propositions, accepter un prestataire.',title:'Mes demandes',tab:'profil',back:'profil',render:()=>{const e=S.dm.etat;return `
+<h2 class="t">Déposez une demande</h2><p class="p">Comme une annonce : service, heures ou kilos de linge, fréquence, foyer, paiement. Les prestataires à proximité vous font une proposition chiffrée.</p>
+<button class="btn" data-go="demande_new">+ Déposer une demande</button>
+${e==='suppr'?`<p class="p center" style="padding:20px 0">Aucune demande pour l'instant</p>${demo(`<button class="btn gh" data-act="dm" data-v="prop">Remettre la demande d'exemple</button>`)}`:`
+<p class="k">Décembre 2026 ${EX}</p>
+<div class="card">
+<button class="row" style="border:0" data-act="dmOpen"><span class="ic">${ic('s_menage')}</span><span class="g"><b>Ménage 3 h</b><span>Ménage · déposée le 7 déc. ${EX}</span></span><span class="badge ${e==='annul'?'n':e==='choisi'?'':'w'}">${e==='annul'?'Annulée':e==='choisi'?'Prestataire choisi':'1 proposition'}</span></button>
+<div class="chips"><span class="badge n">3 h</span><span class="badge n">Une fois</span><span class="badge n">Indifférent</span></div>
+${S.dm.open&&e!=='annul'?`<div class="card" style="background:var(--paper)">
+<div class="row" style="border:0"><span class="av">A</span><span class="g"><b>Amélie R.</b><span>★ 4,8 · 12 avis · 0,4 km ${EX}</span></span><span style="text-align:right"><b>66 €</b><span class="sm" style="display:block">${e==='choisi'?'tarif validé':'proposition à accepter'}</span></span></div>
+<div class="chips"><span class="badge n">Pièce d'identité fournie</span><span class="badge n">Assurance renseignée</span></div>
+${e==='conf'?`<div class="note t"><b>Accepter Amélie R. à 66 € ?</b><br>Le tarif sera fixé : seul un litige pourra le rouvrir.</div><p class="k" style="margin-top:8px">Rendez-vous</p>${dayTime()}<div class="two"><button class="btn gh" data-act="dm" data-v="prop">Annuler</button><button class="btn" data-act="accepter" data-go="commande">Confirmer · 66 €</button></div>`:e==='choisi'?`<button class="btn g2" data-go="commande">Voir la commande</button>`:`<div class="two"><button class="btn g2" data-go="chat" data-set="chatEtat=prop">Voir la discussion</button><button class="btn" data-act="dm" data-v="conf">Accepter ce prestataire</button></div><p class="sm">En acceptant, le tarif est fixé et vous choisissez le rendez-vous.</p>`}
+</div>`:''}
+${e==='suppr?'?`<div class="two"><button class="btn red" data-act="dm" data-v="suppr">Confirmer la suppression</button><button class="btn gh" data-act="dm" data-v="annul">Garder</button></div>`:e==='annul'?`<button class="lk" style="color:var(--danger)" data-act="dm" data-v="suppr?">Supprimer</button>`:e==='choisi'?'':`<button class="lk" style="color:var(--danger)" data-act="dm" data-v="annul">Annuler</button>`}
+</div>`}
+<p class="sm">Votre adresse exacte reste masquée tant que vous n'avez pas accepté une proposition.</p>`}});
+ACT.accepter=()=>{S.dm.etat='choisi';S.resa='acceptee';S.chatEtat='rdv'};
+const dayTime=()=>`<div class="chips">${['Auj.','Mar. 8','Mer. 9','Jeu. 10','Ven. 11'].map(j=>`<button class="chip ${S.rs.jour===j?'on':''}" data-act="rs" data-v="jour=${j}">${j}</button>`).join('')}</div><div class="seg">${['Matin','Après-midi','Soir'].map(c=>`<button class="${(S.rs.cr||'Matin')===c?'on':''}" data-act="rs" data-v="cr=${c}">${c}</button>`).join('')}</div><div class="chips">${({'Matin':['08 h 00','09 h 00','10 h 30'],'Après-midi':['14 h 00','15 h 30','17 h 00'],'Soir':['18 h 00','19 h 00','20 h 00']})[S.rs.cr||'Matin'].map(h=>`<button class="chip ${S.rs.heure===h?'on':''}" data-act="rs" data-v="heure=${h}">${h}</button>`).join('')}</div><p class="sm">Le ${S.rs.jour} à ${S.rs.heure} ${EX}</p>`;
+ACT.rs=v=>{const [k,x]=v.split('=');S.rs[k]=x};
+const pick=(o,k,arr,act)=>`<div class="chips">${arr.map(x=>`<button class="chip ${o[k]===x?'on':''}" data-act="${act}" data-v="${k}=${x}">${x}</button>`).join('')}</div>`;
+const adrChoice=()=>`<div class="list"><button class="row" data-set="autreAdr=false"><span class="ic">${ic('home')}</span><span class="g"><b>${S.adresse}</b><span>Adresse de votre profil</span></span>${!S.autreAdr?`<span class="badge">${ic('check',16)}</span>`:''}</button><button class="row" data-set="autreAdr=true"><span class="ic">${ic('loc')}</span><span class="g"><b>Une autre adresse</b><span>Soumise au prestataire pour validation</span></span>${S.autreAdr?`<span class="badge">${ic('check',16)}</span>`:''}</button></div>${S.autreAdr?`${fld('Une autre adresse','Numéro, rue, ville')}<p class="sm">Le prestataire verra l'adresse sans le numéro et l'acceptera ou non. Le numéro lui est transmis une fois l'adresse acceptée.</p>`:'<p class="sm">Adresse retenue : vous la confirmez en validant.</p>'}`;
+page({id:'demande_new',grp:'r',name:'Déposer une demande',desc:'Écrire son annonce : service, besoin, quand, budget, adresse.',title:'Déposer une demande',tab:'profil',back:'demandes',render:()=>{const d=S.dn;return `
+<p class="p">Votre annonce est visible des prestataires à proximité, sans votre adresse exacte. Ils vous font une proposition chiffrée, à négocier dans la conversation.</p>
+<h3 class="s">Quel service ?</h3><div class="chips">${SVC.map(s=>`<button class="chip ${d.svc===s[0]?'on':''}" data-act="dn" data-v="svc=${s[0]}">${ic(s[1],18)}${s[0]}</button>`).join('')}</div>
+<h3 class="s">Votre besoin</h3>${fld('Titre de l\'annonce')}<label class="fld"><span>Description (facultatif)</span><textarea></textarea></label>
+${d.svc==='Repassage'?`<h3 class="s">Le linge</h3><p class="sm">Une idée de la quantité aide le prestataire à chiffrer.</p><p class="k" style="margin-top:8px">Quantité</p>${pick(d,'kg',['2 kg','4 kg','6 kg','8 kg','10 kg','15 kg et +'],'dn')}`:`<h3 class="s">Le logement</h3><p class="sm">Surface et durée souhaitée, pour une proposition au plus juste.</p>${fld('Surface (m²)','','number')}<p class="k" style="margin-top:8px">Nombre d'heures souhaité</p>${pick(d,'h',['1 h','1,5 h','2 h','2,5 h','3 h','4 h','5 h','6 h'],'dn')}`}
+<h3 class="s">Quand ?</h3><p class="k" style="margin-top:8px">Fréquence</p>${pick(d,'freq',['Une fois','1× par semaine','2× par semaine','3× par semaine','Toutes les 2 semaines','1× par mois'],'dn')}
+<p class="k">${d.freq==='Une fois'?'Jour souhaité':'À partir du'}</p>${pick(S.rs,'jour',['Auj.','Mar. 8','Mer. 9','Jeu. 10','Ven. 11'],'rs')}${pick(d,'cr',['Matin','Après-midi','Soir'],'dn')}
+<button class="chip ${d.urgent?'on':''}" data-act="dnU">C'est urgent</button>${d.urgent?'<p class="sm">Votre annonce passe en tête et s\'affiche en orange chez les prestataires.</p>':''}
+<h3 class="s">Budget</h3><div class="two">${fld('Budget minimum (€)','','number')}${fld('Budget maximum (€)','','number')}</div><p class="sm">Indicatif seulement : les propositions reçues peuvent différer, vous restez libre de refuser.</p>
+<button class="lk" data-act="dnP">${d.plus?'Masquer les précisions':'Ajouter des précisions (facultatif)'}</button>
+${d.plus?`<h3 class="s">Votre foyer</h3>${pick(d,'foyer',['1 personne','2 personnes','3 à 4 personnes','5 personnes et plus'],'dn')}<p class="k">Mode de paiement souhaité</p>${pick(d,'pay',['Payer en CESU préfinancé','Paiement direct','Indifférent'],'dn')}${d.pay==='Payer en CESU préfinancé'?'<p class="note">Le CESU préfinancé (titres remis par un employeur ou un comité d\'entreprise) n\'est possible qu\'avec un prestataire qui l\'accepte : c\'est indiqué sur son profil. Vous gérez vous-même votre crédit d\'impôt.</p>':''}`:''}
+<h3 class="s">Adresse d'intervention</h3><p class="sm">Communiquée au prestataire seulement une fois la mission confirmée. Les prestataires voient seulement la distance.</p>${adrChoice()}
+<div class="sticky"><button class="btn" data-go="demandes" data-act="publier">Publier mon annonce</button></div>`}});
+ACT.dnU=()=>{S.dn.urgent=!S.dn.urgent};ACT.dnP=()=>{S.dn.plus=!S.dn.plus};
+ACT.publier=()=>{S.dm={open:false,etat:'prop'};toast('Annonce publiée : les prestataires proches la voient')};
+
+ACT.resa0=v=>{S.rs.step=1;if(v){const [a,b]=v.split('|');S.rs.presta=a;S.rs.prix=b}else if(S.pro==='k'){S.rs.presta='Nettoyage';S.rs.prix='22 €/h'}else{S.rs.presta='Ménage 3 h';S.rs.prix='66 €'}};
+ACT.rstep=v=>{S.rs.step=+v};
+const RST=['Prestation','Quand ?','Fréquence','Adresse','Paiement'];
+page({id:'reserver',grp:'r',name:'Réserver',desc:'5 étapes : prestation, quand, fréquence, adresse, paiement. Le prix est figé.',title:()=>'Réserver '+P().n.split(' ')[0],tab:'carte',back:'fiche',render:()=>{const r=S.rs,n=r.step;
+ const val=[`${r.presta} · ${r.prix}`,`${r.jour} à ${r.heure}`,r.freq,S.autreAdr?'Une autre adresse':`${S.adresse} (votre profil)`,r.pay];
+ const body=[
+  ()=>`<div class="list">${[['Ménage 3 h','Forfait','66 €'],['Ménage à l\'heure','Par heure','22 €/h'],['Panier de repassage','Forfait','25 €']].map(x=>`<button class="row" data-act="resa0" data-v="${x[0]}|${x[2]}"><span class="g"><b>${x[0]}</b><span>${x[1]}</span></span><b>${x[2]}</b>${r.presta===x[0]?`<span class="badge">${ic('check',16)}</span>`:''}</button>`).join('')}</div>`,
+  ()=>`<p class="sm">créneaux ouverts par ${P().n.split(' ')[0]}</p>${dayTime()}`,
+  ()=>`${pick(r,'freq',['Une fois','Chaque semaine (4 semaines)'],'rs')}${r.freq!=='Une fois'?'<p class="sm">Même jour, même heure, pendant 4 semaines : une mission (et une facture) par passage. Les semaines où le créneau est déjà pris sont signalées.</p>':''}`,
+  ()=>adrChoice(),
+  ()=>`${pick(r,'pay',['Virement sur facture','Payer en CESU préfinancé'],'rs')}${r.pay!=='Virement sur facture'?`<p class="sm">Vous remettez vos titres CESU (ou e-CESU) à ${P().n} ; vos frais de service PING se règlent par virement.</p>`:''}<p class="sm">Service éligible au crédit d'impôt de 50 % : vous le déclarez vous-même.</p>`];
+ return `${stepBar(n,5)}
+${RST.map((t,i)=>i+1===n?`<div class="card"><h2 class="t">${i+1}. ${t}</h2>${body[i]()}<div class="two">${i?`<button class="btn gh" data-act="rstep" data-v="${i}">Retour</button>`:''}${i<4?`<button class="btn" data-act="rstep" data-v="${i+2}">Continuer</button>`:''}</div></div>`:`<button class="row card" data-act="rstep" data-v="${i+1}" style="border:1px solid var(--line)"><span class="ic" style="${i+1<n?'':'background:var(--paper);color:var(--slate)'}">${i+1<n?ic('check'):`<b>${i+1}</b>`}</span><span class="g"><b>${t}</b>${i+1<n?`<span>${val[i]}</span>`:''}</span>${i+1<n?'<span class="lk" style="text-decoration:none">Modifier</span>':''}</button>`).join('')}
+${n===5?`<label class="fld"><span>Description (facultatif)</span><textarea></textarea></label>
+<div class="card"><div class="kv"><span>Prix figé</span><b>${r.prix}</b></div><p class="sm">Tout compris. Plus de renégociation après la confirmation.</p><p class="p"><b>Rien n'est débité à la réservation.</b> Vous réglez après l'intervention, sur facture.${r.prix.includes('/h')?' Montant recalculé sur la durée réelle.':''}</p></div>
+<p class="sm">${ic('shield',16)} Le prestataire confirme sous 24 h. Annulation gratuite tant que le prestataire n'est pas en route. <button class="lk" data-go="cgu">Conditions générales</button></p>
+<div class="sticky"><button class="btn" data-go="commande" data-act="confResa">Confirmer la réservation · ${r.prix}</button></div>`:''}`}});
+ACT.confResa=()=>{S.resa='attente';S.presence='';S.mj='avant';S.chatEtat='rdv'};
+
+const recapPay=()=>`<h3 class="s">Récapitulatif du paiement</h3><div class="card"><p class="sm">Forfait · ${S.rs.prix} · prix figé</p><div class="kv"><span>Prestation, à ${P().n}</span><b>${S.rs.prix}</b></div><div class="kv"><span>Frais de service PING<br><span class="sm">facturés à part par PING</span></span><b>calculés par l'app</b></div><div class="kv"><span>Total</span><b>calculé à la fin</b></div><p class="p"><b>Virement sur facture.</b> Rien n'est prélevé aujourd'hui. Après la mission : la prestation à ${P().n}, vos frais de service à PING.</p></div><div class="note"><b>Paiement en ligne bientôt</b><br>Pour l'instant, le règlement se fait par virement sur facture. Aucune carte n'est demandée.</div>`;
+const presenceBloc=()=>S.presence?`<div class="card"><b>Votre réponse : ${S.presence==='oui'?'je serai sur place':'je ne serai pas sur place'}</b><p class="sm">Noté : ${P().n} le voit sur son billet de mission.</p><button class="btn gh" data-set="presence=${S.presence==='oui'?'non':'oui'}">Changer ma réponse</button></div>`:`<div class="list"><button class="row" data-set="presence=oui"><span class="ic">${ic('qr')}</span><span class="g"><b>Je serai sur place</b><span>${P().n} scanne votre QR à l'arrivée, puis à la fin.</span></span></button><button class="row" data-set="presence=non"><span class="ic">${ic('cam')}</span><span class="g"><b>Je ne serai pas sur place</b><span>${P().n} vous envoie une photo à son arrivée : vous confirmez d'un appui. À la fin, vous envoyez votre code de fin.</span></span></button></div>`;
+page({id:'commande',grp:'r',name:'Commande validée',desc:'Suivre la réponse du prestataire, dire si on sera sur place, voir le paiement.',title:'Commande validée',tab:'agenda',back:'chat',render:()=>{const e=S.resa,p=P();
+ const bad=e==='refusee'||e==='expiree'||e==='annulee';
+ return `<div class="card"><h2 class="t">${S.rs.presta.split(' ')[0]} · ${p.n}</h2><div class="chips"><span class="badge ${e==='acceptee'?'':bad?'d':'w'}">${{attente:'En attente d\'acceptation',acceptee:'Acceptée',refusee:'Réservation refusée',expiree:'Réservation expirée',annulee:'Annulée'}[e]}</span><span class="badge n">Tarif validé · prix figé</span></div><button class="btn g2" data-go="chat">Chat avec ${p.n}</button><p class="sm">Le prix ne se modifie pas ici : il est figé, seul un litige peut le rouvrir.</p></div>
+${e==='attente'?`<div class="note"><b>En attente de la réponse du prestataire (24 h)</b><br>Réponse attendue avant demain 14 h 30 ${EX} : vous n'avez rien à faire. S'il accepte, l'adresse, les codes QR et « Je pars » s'ouvrent. S'il refuse ou ne répond pas à temps, vous pouvez choisir un autre prestataire.</div><div class="card"><b>Réservation envoyée</b><p class="p">En attente de ${p.n.split(' ')[0]} (réponse sous 24 h).</p><p class="sm">Le prix est figé. Vous êtes prévenu dès sa réponse ; sans réponse, la réservation est annulée sans frais.</p></div>${demo(`<button class="btn" data-set="resa=acceptee">Le prestataire accepte</button><div class="two"><button class="btn gh" data-set="resa=refusee">Il refuse</button><button class="btn gh" data-set="resa=expiree">Il ne répond pas</button></div>`)}`:''}
+${e==='refusee'||e==='expiree'?`<div class="card"><b>${e==='refusee'?p.n.split(' ')[0]+' ne peut pas assurer cette réservation':'Réservation expirée : '+p.n.split(' ')[0]+' n’a pas répondu à temps'}</b>${e==='refusee'?'<p class="p">Motif : indisponible ce jour-là '+EX+'</p>':''}<p class="p">Annulée sans frais : rien ne vous est facturé.</p><button class="btn" data-go="carte">Choisir un autre prestataire</button></div>`:''}
+${e==='annulee'?`<div class="card"><b>Annulation gratuite</b><p class="p">Annulée sans frais.</p><button class="btn" data-go="carte">Choisir un autre prestataire</button></div>${demo(`<button class="btn gh" data-set="resa=acceptee">Remettre la commande acceptée</button>`)}`:''}
+${e==='acceptee'?`<h3 class="s">Déroulé</h3><div class="frise">${[['Tarif accepté','Voir l\'accord dans la conversation','chat',1],['Rendez-vous fixé','Conversation','chat',1],['En route','Mission du jour','jour',['route','place','cours','fini'].includes(S.mj)],['Arrivée validée','Codes QR','qr',['cours','fini'].includes(S.mj)],['Fin validée','Codes QR','qr',S.mj==='fini'],['Facture','PDF, WhatsApp, e-mail','facture',S.mj==='fini']].map(x=>`<div class="${x[3]?'ok':''}"><span>${x[0]}<small>${x[3]?'Fait':'À venir'} · <button class="lk" data-go="${x[2]}">${x[1]}</button></small></span></div>`).join('')}</div>
+<div class="card"><div class="kv"><span>Date et heure</span><b>${RDV} ${EX}</b></div><div class="kv"><span>Adresse</span><b>${S.adresse}</b></div><div class="kv"><span>Présence du client</span><b>${S.presence==='oui'?'Le client sera sur place.':S.presence==='non'?'Le client ne sera pas sur place.':'Pas encore indiquée par le client.'}</b></div></div>
+<button class="btn" data-go="${S.missionJour?'jour':'qr'}">${S.missionJour?'Mission du jour':'Mes codes QR (arrivée et fin)'}</button>`:''}
+${bad?'':recapPay()}
+${e==='acceptee'?`<h3 class="s">${S.presence?'Changer ma réponse de présence':'Serez-vous sur place ?'}</h3><p class="sm">Vous pouvez changer d'avis jusqu'à l'arrivée du prestataire. Il le voit tout de suite sur son billet de mission : aucune validation à attendre.</p>${presenceBloc()}
+<div class="two"><button class="btn gh" data-sheet="reporter">Reporter</button><button class="btn dg" data-sheet="annuler">Annuler</button></div>
+<button class="lk" data-sheet="adrEdit">Modifier l'adresse</button>`:''}
+${e==='attente'?`<button class="btn dg" data-sheet="annuler">Annuler</button>`:''}
+<button class="lk" data-go="chat">Ouvrir la conversation</button>`}});
+sheet('adrEdit','Modifier l’adresse',()=>`<p class="p">Une adresse autre que celle de votre profil est soumise au prestataire : il la voit sans le numéro, puis l’accepte ou la refuse. Le prix ne change pas.</p>${adrChoice().replace(/data-set="autreAdr=(true|false)"/g,'data-set="autreAdr=$1" data-sheet="adrEdit"')}<div class="two"><button class="btn gh" data-close>Fermer</button><button class="btn" data-close data-act="toast" data-v="✓ Adresse d’intervention modifiée">Enregistrer l’adresse</button></div>`);
+sheet('reporter','Reporter le rendez-vous',()=>`<p class="p">Plus de 24 h avant le rendez-vous : le report est gratuit. L'autre partie accepte ou refuse dans la conversation. Le prix ne change pas.</p><p class="sm">Rendez-vous actuel : ${RDV} ${EX}</p>${dayTime().replace(/data-act="rs"/g,'data-act="rs" data-sheet="reporter"')}${fld('Un mot pour l\'autre partie (facultatif)')}<div class="two"><button class="btn gh" data-close>Fermer</button><button class="btn" data-close data-act="toast" data-v="Report proposé, en attente de réponse">Proposer ce créneau</button></div>`);
+ACT.annul=()=>{S.resa='annulee';S.missionJour=false;toast('Annulée sans frais.')};
+sheet('annuler',()=>S.mj==='avant'?'Annuler la réservation':S.mj==='route'?'Annuler la réservation':S.mj==='place'?'Annulation tardive':'Annuler la réservation',()=>{
+ if(S.mj==='avant') return `<p class="p">Annuler cette réservation ? C'est <b>gratuit</b> tant que le prestataire n'est pas parti. Le paiement en ligne éventuel est remboursé à 100 %.</p><div class="chips"><button class="chip ${S.motif==='a'?'on':''}" data-set="motif=a" data-sheet="annuler">Changement de plan</button><button class="chip ${S.motif==='b'?'on':''}" data-set="motif=b" data-sheet="annuler">Autre motif</button></div><div class="two"><button class="btn gh" data-close>Garder</button><button class="btn red" data-act="annul" data-go="commande">Confirmer l'annulation</button></div>`;
+ if(S.mj==='route') return `<p class="p">Le prestataire est déjà en route. Vous ne pouvez annuler que pour un <b>motif réel et sérieux</b>, sans frais. Il est transmis au prestataire et visible de PING. Touchez un motif pour annuler.</p><div class="chips">${['Maladie','Urgence familiale','Accident','Autre motif grave'].map(m=>`<button class="chip" data-act="annul" data-go="commande">${m}</button>`).join('')}</div><button class="btn" data-close>Garder la réservation</button>`;
+ if(S.mj==='place') return S.annul2?`<p class="note r">Dernière confirmation : vous serez facturé la totalité, ${S.rs.prix} (100 % de la prestation et frais de service). L'annulation est définitive. Les documents de facturation sont émis et le virement est à régler. Vous pourrez ouvrir un litige dans les 24 h.</p><button class="btn red" data-act="annul" data-set="annul2=false" data-go="commande">Confirmer et être facturé ${S.rs.prix}</button><button class="btn" data-close data-set="annul2=false">Garder la réservation</button>`:`<p class="p">Le prestataire est arrivé à votre adresse. Si vous annulez maintenant, vous serez facturé la totalité : ${S.rs.prix}. C'est traité comme un abus : PING en est informé (contrôle antifraude).</p><button class="btn" data-close>Garder la réservation</button><button class="btn dg" data-set="annul2=true" data-sheet="annuler">Annuler quand même</button>`;
+ return `<p class="p">Mission commencée : une annulation n'est plus possible. Si le service pose problème, ouvrez un litige depuis la conversation.</p><button class="btn" data-close>Fermer</button>`});
+
+/* ---- Conversation ---- */
+ACT.envoi=(v,el)=>{const i=el.parentElement.querySelector('input');const t=(v||i.value||'').trim();if(!t){toast('Écrivez votre message');return false}S.msgs.push(t);if(S.chatEtat==='contact')S.chatEtat='fil'};
+const friseSuivi=()=>{const st=['Confirmée','En route','Sur place','Terminée','Facturée'],k={avant:0,route:1,place:2,cours:2,fini:3}[S.mj];return `<p class="sm" style="font-weight:700;color:var(--ink)">Suivi de la mission</p><div class="chips" style="gap:6px">${st.map((s,i)=>`<span class="badge ${i===k?'':'n'}" style="${i===k?'background:var(--tealD);color:#fff':i<k?'color:var(--tealD)':''}">${i<k?ic('check',14):''}${s}</span>`).join('')}</div><p class="sm"><b>${st[k]}</b> · ensuite : ${st[k+1]}</p>`};
+page({id:'chat',grp:'r',name:'Conversation',desc:'Écrire au prestataire, recevoir et accepter un tarif, signaler un problème.',title:()=>P().n,tab:'messages',back:'messages',render:()=>{const e=S.chatEtat,p=P();return `
+<div class="two" style="align-items:center"><button class="lk" data-go="fiche">${p.neuf?'Nouveau':p.note} ${EX}</button><button class="btn gh" style="flex:none;width:auto" data-go="commande">${e==='prop'?'66 € · à valider':e==='rdv'?S.rs.prix:'Prix à fixer'}</button><button class="ib" style="flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--danger)" data-sheet="signaler" aria-label="Signaler un problème">${ic('alert')}</button><button class="ib" style="flex:none;width:44px;height:44px;display:grid;place-items:center" data-sheet="chatMenu" aria-label="Plus">${ic('menu')}</button></div>
+<p class="note t">Téléphone et e-mail restent masqués : tout passe par PING</p>
+${e==='rdv'?`<button class="row card" data-go="${S.litige?'litige':'commande'}"><span class="g"><b>${S.litige?'Litige en cours':S.rs.presta.split(' ')[0]+' · jeu. 10 déc.'}</b></span><span class="lk" style="text-decoration:none">Ouvrir ›</span></button>
+<div class="card"><b>Rendez-vous ${RDV}</b> ${EX}${friseSuivi()}<button class="btn" data-go="${S.missionJour?'jour':'qr'}">${S.missionJour?'Mission du jour':'Mes codes QR'}</button>${S.presence?'':`<p class="p">Commande validée. Serez-vous sur place ?</p><div class="two"><button class="btn g2" data-set="presence=oui">Je serai sur place</button><button class="btn g2" data-set="presence=non">Je ne serai pas sur place</button></div>`}</div>`:''}
+${e==='contact'?`<div class="center" style="padding:14px 0"><h2 class="t">Démarrez la conversation</h2><p class="p">Décrivez votre besoin : surface, date souhaitée, fréquence.</p></div><div class="chips">${['Bonjour, êtes-vous disponible cette semaine ?','Il s\'agit d\'un appartement de 60 m².','Quel serait votre tarif ?'].map(s=>`<button class="chip" data-act="envoi" data-v="${s}">${s}</button>`).join('')}</div><p class="sm">Échangez ici : l'adresse s'affiche une fois la mission validée et réglée.</p>`:`<p class="msg sys">Aujourd'hui</p>`}
+${e==='prop'||e==='rdv'?`<div class="msg">Bonjour, je peux passer jeudi matin. ${EX}</div>`:''}
+${e==='prop'?`<div class="card"><b>Proposition de tarif</b><div class="kv"><span>Ménage 3 h</span><b>66 €</b></div><p class="sm">3 h incluses, puis 22 €/h au-delà</p><div class="two"><button class="btn gh" data-sheet="tarif">Refaire une proposition</button><button class="btn" data-set="chatEtat=fixer">Accepter</button></div></div>`:''}
+${e==='fixer'?`<p class="msg sys">✓ Accepté — appliqué à la mission</p><div class="card"><b>Fixez le rendez-vous</b><p class="p">Le tarif est validé. L'adresse n'est transmise qu'au prestataire de cette mission.</p>${adrChoice()}<p class="k" style="margin-top:8px">Date et heure</p>${dayTime()}<button class="btn" data-act="accepter" data-go="commande">Confirmer le rendez-vous</button></div>`:''}
+${e==='rdv'?`<p class="msg sys">✓ Rendez-vous fixé : ${RDV} — adresse transmise au prestataire</p>${S.mj==='fini'?`<div class="card"><b>Fin de mission : le prestataire a laissé un compte rendu.</b><p class="p">Note du prestataire : tout est fait, clés remises. ${EX}</p><div class="two"><div class="note center">Photo de fin de mission 1 sur 2</div><div class="note center">Photo de fin de mission 2 sur 2</div></div><div class="two"><button class="btn g2" data-go="facture">Voir les factures</button><button class="btn" data-sheet="avis">Laisser un avis</button></div></div>`:''}${S.litige?'<p class="msg sys">Litige ouvert sur cette mission : le paiement est bloqué jusqu\'à la résolution du litige. La discussion continue dans le dossier du litige.</p>':''}`:''}
+${S.msgs.map(m=>`<div class="msg me2">${m.replace(/</g,'&lt;')}</div>`).join('')}
+${e==='fil'||e==='contact'?`<button class="btn g2" data-sheet="tarif">Proposer un tarif</button>`:''}
+${e==='rdv'&&!S.assur?`<button class="btn gh" data-set="assur=true">Demander l'attestation d'assurance</button>`:''}${S.assur&&e==='rdv'?'<p class="msg sys">Attestation d\'assurance demandée au prestataire</p>':''}
+<div class="sticky inp"><input placeholder="Votre message" aria-label="Votre message"><button data-act="envoi" aria-label="Envoyer">${ic('send')}</button></div>`}});
+sheet('chatMenu','Conversation',()=>`<div class="list">${row('doc','Récapitulatif de la mission','Contrat, rendez-vous, adresse, total','data-go="commande"')}${row('prof','Profil du pro','','data-go="fiche"')}${row('close','Annuler cette réservation','','data-sheet="annuler"')}</div>`);
+sheet('tarif','Proposer un tarif',()=>`<p class="p">Ce n'est pas appliqué tout de suite — l'autre partie doit valider dans la conversation, avec la photo si elle justifie le changement.</p>${fld('Montant (€)','Montant en euros','number')}<div class="two">${fld('Heures incluses','','number')}${fld('Tarif horaire (€/h)','','number')}</div><p class="sm">Les deux vides : prix fixe. Tarif horaire seul : le montant est une estimation, la facture suit les heures réelles. Les deux remplis : forfait avec dépassement au-delà des heures incluses.</p>${fld('Motif (facultatif)')}<button class="btn gh" data-act="toast" data-v="Photo jointe">${ic('cam')}Ajouter une photo à l'appui (facultatif)</button><button class="btn" data-close data-act="toast" data-v="Proposition envoyée : en attente de validation">Envoyer la proposition</button>`);
+ACT.sig=v=>{S.sig=v};
+sheet('signaler',()=>S.sig==='p'?'Signaler':S.sig==='l'?'Signaler un problème':S.sig==='ok'?'Signalement transmis':'Signaler',()=>{
+ if(S.sig==='ok') return `<p class="p">Merci. L'équipe PING l'examine ; l'autre personne n'en est pas informée. Si la prestation elle-même pose problème, vous pouvez aussi ouvrir un litige.</p><button class="btn" data-close data-act="sig" data-v="">Fermer</button>`;
+ if(S.sig==='p') return `<p class="note t">Privé : seul PING lit ce signalement.</p><label class="fld"><span>Motif</span><select><option>Choisir…</option><option>Propos déplacés ou insultants</option><option>Coordonnées partagées pour payer ou échanger hors de PING</option><option>Sollicitation suspecte (arnaque, demande inhabituelle)</option><option>Comportement inapproprié</option><option>Autre</option></select></label><label class="fld"><span>Ce qui s'est passé</span><textarea></textarea></label><button class="btn" data-act="sig" data-v="ok" data-sheet="signaler">Envoyer à PING</button><button class="lk" data-act="sig" data-v="" data-sheet="signaler">Retour</button>`;
+ if(S.sig==='l') return `<p class="p">Choisissez un motif et décrivez ce qui ne va pas : c'est tracé et visible par les deux parties, qui disposent de 48 h pour répondre.</p><p class="k" style="margin-top:8px">Motif</p><div class="chips">${['Prestation non réalisée','Qualité insuffisante','Dégât ou casse','Retard ou absence','Montant contesté','Autre'].map(m=>`<button class="chip ${S.lmotif===m?'on':''}" data-set="lmotif=${m}" data-sheet="signaler">${m}</button>`).join('')}</div><label class="fld"><span>Ce qui ne va pas</span><textarea placeholder="Décrivez les faits : ce qui était prévu, ce qui s'est passé."></textarea></label>${fld('Montant réclamé en euros (facultatif)','','number')}<button class="btn gh" data-act="toast" data-v="Photo ajoutée (3 maximum, 10 Mo chacune)">${ic('cam')}Ajouter une photo</button><button class="btn red" data-set="litige=true" data-act="sig" data-v="" data-go="litige">Ouvrir le litige</button><button class="lk" data-act="sig" data-v="" data-sheet="signaler">Retour</button>`;
+ return `<p class="p">Que souhaitez-vous faire ?</p><div class="list"><button class="row" data-act="sig" data-v="p" data-sheet="signaler"><span class="ic">${ic('eye')}</span><span class="g"><b>Signaler l'échange à PING</b><span>Propos déplacés, coordonnées partagées, demande suspecte. Privé : seul PING le lit, l'autre personne n'est pas prévenue.</span></span></button><button class="row" data-act="sig" data-v="l" data-sheet="signaler"><span class="ic" style="background:var(--dangerBg);color:var(--danger)">${ic('alert')}</span><span class="g"><b>Ouvrir un litige sur la prestation</b><span>Prestation non réalisée, qualité, retard, montant. Visible des deux parties, qui ont 48 h pour répondre.</span></span></button></div>`});
+
+/* ================= 4. Mission, facture, avis ================= */
+const QR=(()=>{let s='',seed=7;for(let y=0;y<21;y++)for(let x=0;x<21;x++){seed=(seed*73+19)%997;const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14===0||x%14===6||y%14===0||y%14===6)||((x%14>1&&x%14<5)&&(y%14>1&&y%14<5))):seed%2;if(on)s+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}return `<svg class="qr" viewBox="-1 -1 23 23" fill="#123644" role="img" aria-label="QR code d'exemple">${s}</svg>`})();
+const proof=(fin)=>`<div class="card center"><b>${fin?'Votre QR de fin':'Votre QR d\'arrivée'}</b><p class="sm">${fin?'Le prestataire le scanne en partant : la durée réelle et la facture en découlent.':'Le prestataire le scanne en arrivant : c\'est ce qui démarre la mission.'}</p>${QR}<p class="sm">Le scan ne passe pas ? Dictez-lui ce code</p><p style="font-family:var(--fh);font-size:26px;font-weight:700;letter-spacing:4px">482 913</p><p class="sm">${EX} · Usage unique, renouvelé automatiquement. Ne l'envoyez pas à l'avance.</p></div>`;
+const MJ=['avant','route','place','cours','fini'];
+ACT.mj=v=>{S.mj=v;S.photoOk=false;S.codeFin=false;if(v==='fini')toast('Fin validée : la facture est émise')};
+page({id:'jour',grp:'m',name:'Mission du jour',desc:'Le jour du rendez-vous : arrivée, QR ou photo si on est absent, fin, total.',title:'Mission du jour',tab:'mission',back:'agenda',render:()=>{const p=P(),m=S.mj,k=MJ.indexOf(m);
+ const fr=['Rendez-vous','En route','Arrivée','Intervention','Fin','Facture'],fk=[0,1,2,3,5][k];
+ return `<div class="card"><p class="sm">Prestataire · ${S.rs.presta.split(' ')[0]}</p><h2 class="t">${p.n}</h2><p class="p">Rendez-vous aujourd'hui à 09 h 00 ${EX}</p><p class="sm">${S.adresse}</p><div class="two" style="align-items:center"><span class="badge ${S.presence?'':'w'}">${S.presence==='oui'?'Vous serez sur place':S.presence==='non'?'Vous serez absent':'Serez-vous sur place ?'}</span><button class="btn gh" style="flex:none;width:auto" data-go="chat" data-set="chatEtat=rdv">${ic('msg',18)}Message</button></div></div>
+<div class="frise">${fr.map((f,i)=>`<div class="${i<fk||m==='fini'?'ok':i===fk?'now':''}"><span>${f}</span></div>`).join('')}</div>
+${m==='avant'||m==='route'?`${m==='route'?`<p class="note t">Votre prestataire arrive dans <b>12 min</b> ${EX}</p>`:''}${S.presence?'':`<h3 class="s">Serez-vous sur place à 09 h 00 ?</h3><p class="sm">Votre réponse prépare l'arrivée de ${p.n}.</p>`}${S.presence==='oui'?proof(false):''}${S.presence==='non'?`<div class="card"><b>Vous ne serez pas sur place : rien à faire pour l'instant</b><p class="p">À son arrivée, vous recevrez la photo, la position et l'heure de ${p.n} dans la messagerie, avec une notification. Vous confirmerez d'un appui.</p></div>`:''}${presenceBloc()}`:''}
+${m==='place'?(S.presence==='non'?`<div class="note r"><b>${p.n} indique être sur place</b><br>Photo reçue à 09:02, à 40 m de votre adresse ${EX}. Rien n'est validé sans vous.</div><div class="note center" style="min-height:120px;display:grid;place-items:center">${ic('cam',36)}Photo d'arrivée (exemple)</div>${S.codeArr?`<div class="card center"><b>Code de validation envoyé</b><p style="font-family:var(--fh);font-size:26px;font-weight:700;letter-spacing:4px">123 456</p><p class="sm">Aussi dans la messagerie. ${p.n} le saisit.</p></div>`:''}<button class="btn" data-act="mj" data-v="cours">Je confirme</button><button class="lk" data-set="codeArr=true">Ou : envoyer un code de validation</button><button class="lk" style="color:var(--danger)" data-sheet="pasNormal">Ce n'est pas normal</button>`:`${proof(false)}`):''}
+${m==='cours'?`<div class="card"><b>Sur place depuis 09:02</b> ${EX}<p class="sm">Intervention en cours</p></div>${S.presence==='non'?(S.finAnn?`<div class="note r"><b>${p.n} indique avoir terminé</b><br>Fin annoncée à 12:04 : <b>3 h 02 sur place</b>, ${S.rs.prix} + frais de service. ${EX}</div><p class="p">Envoyez votre code de fin : ${p.n} le saisit pour clôturer. La facture suit.</p>${S.codeFin?`<div class="card center"><b>Code de fin envoyé</b><p style="font-family:var(--fh);font-size:26px;font-weight:700;letter-spacing:4px">774 201</p></div>`:`<button class="btn" data-set="codeFin=true">Envoyer mon code de fin</button>`}<button class="lk" style="color:var(--danger)" data-sheet="contester">Contester</button>`:`<p class="p">À la fin, ${p.n} vous demande votre code de fin : vous l'envoyez d'un appui, ${p.n} le saisit pour clôturer.</p><button class="lk" data-set="presence=oui">Je suis là : afficher mon QR de fin</button>`):proof(true)}<button class="btn dg" data-sheet="signaler">Un problème ? Signaler avant de valider</button>`:''}
+${m==='fini'?`<div class="card"><h2 class="t">Mission terminée</h2><div class="kv"><span>Arrivée</span><b>09:02</b></div><div class="kv"><span>Fin</span><b>12:04</b></div><div class="kv"><span>Durée sur place</span><b>3 h 02 ${EX}</b></div><div class="kv"><span>Prestation</span><b>${S.rs.prix}</b></div><div class="kv"><span>Frais de service PING</span><b>calculés par l'app</b></div><div class="kv"><span>Total, frais compris</span><b>sur la facture</b></div></div><button class="btn" data-go="facture">Voir la facture et régler</button><button class="lk" data-sheet="avis">Laisser un avis</button>`:''}
+${demo(m==='avant'?`<button class="btn" data-act="mj" data-v="route">Le prestataire part (« Je pars »)</button>`:m==='route'?`<button class="btn" data-act="mj" data-v="place">Le prestataire arrive</button>`:m==='place'?(S.presence==='non'?'<p class="sm">Touchez « Je confirme » ci-dessus.</p><button class="btn gh" data-act="mj" data-v="avant">Rejouer depuis le début</button>':`<button class="btn" data-act="mj" data-v="cours">Il scanne le QR d'arrivée</button>`):m==='cours'?(S.presence==='non'&&!S.finAnn?`<button class="btn" data-set="finAnn=true">Le prestataire annonce la fin</button>`:`<button class="btn" data-act="mj" data-v="fini" data-set="finAnn=false">${S.presence==='non'?'Il saisit le code de fin':'Il scanne le QR de fin'}</button>`):`<button class="btn gh" data-act="mj" data-v="avant">Rejouer depuis le début</button>`)}
+<div class="two"><button class="lk" data-go="chat" data-set="chatEtat=rdv">Conversation</button><button class="lk" data-go="commande">Paiement</button><button class="lk" data-go="aide_r" data-set="aideR=6">Comment ça marche</button></div>`}});
+sheet('pasNormal','Indiquer que la présence du prestataire n\'est pas normale ?',()=>`<p class="p">La demande du prestataire sera refusée et le signalement s'ouvrira dans la conversation, pour décrire ce qui ne va pas. Rien n'est validé sans vous.</p><div class="two"><button class="btn gh" data-close>Non, revenir</button><button class="btn red" data-act="sig" data-v="l" data-sheet="signaler">Oui, signaler</button></div>`);
+sheet('contester','Contester la fin annoncée ?',()=>`<p class="p">La fin annoncée ne sera pas validée et le signalement s'ouvrira dans la conversation, pour expliquer votre désaccord. Le paiement reste en attente.</p><div class="two"><button class="btn gh" data-close>Non, revenir</button><button class="btn red" data-act="sig" data-v="l" data-sheet="signaler">Oui, signaler</button></div>`);
+
+page({id:'qr',grp:'m',name:'Mes codes QR',desc:'Montrer le QR d\'arrivée puis le QR de fin ; laisser un QR si on est absent.',title:()=>S.mj==='fini'?'Prestation terminée':S.mj==='cours'?'Mon QR de fin':'Mon QR d\'arrivée',tab:'agenda',back:'commande',render:()=>{const fin=S.mj==='cours';
+ if(S.mj==='fini') return `<div class="card center"><h2 class="t">Prestation terminée</h2><p class="p">Arrivée 09:02 · départ 12:04 · durée réelle 3 h 02 ${EX}</p></div><button class="btn" data-sheet="avis">Laisser un avis</button><button class="btn g2" data-go="facture">Voir la facture</button><button class="btn gh" data-go="chat" data-set="chatEtat=rdv">Retour à la conversation</button>${demo(`<button class="btn gh" data-act="mj" data-v="avant">Rejouer depuis le début</button>`)}`;
+ return `${stepBar(fin?2:1,2)}<h2 class="t">${fin?'QR de fin de prestation':'Montrez ce QR au prestataire'}</h2><p class="p">Étape ${fin?2:1} sur 2 — ${fin?'enregistre l\'heure de fin et déclenche la facture.':'enregistre l\'heure d\'arrivée.'}</p>${QR}
+<div class="card"><div class="kv"><span>Arrivée</span><b>${fin?'validée · 09:02':'en attente de scan'}</b></div><div class="kv"><span>Départ</span><b>${fin?'en attente de scan':'—'}</b></div></div>
+<button class="lk" data-go="aide_r" data-set="aideR=6">Voir comment ça marche</button>
+${fin?`<button class="btn dg" data-sheet="signaler">Un problème ? Signaler avant de valider</button>`:`<div class="card"><b>Vous ne serez pas sur place ?</b><p class="sm">Générez un QR unique pour cette mission et laissez-le sur place (à l'écran ou imprimé). Le prestataire le scanne avec son compte pour valider son arrivée. En cas de souci, ouvrez un litige depuis la conversation.</p>${S.qrAbs?`<p class="sm">Ce QR n'ouvre l'arrivée que depuis le compte du prestataire de cette mission. Laissez-le à un endroit discret : ne le publiez pas.</p><button class="btn g2" data-sheet="imprimer">Imprimer ce QR (A4)</button><button class="btn gh" data-act="toast" data-v="Nouveau QR généré : l'ancien ne fonctionne plus">Générer un nouveau QR (l'ancien ne fonctionnera plus)</button>`:`<button class="btn g2" data-set="qrAbs=true">Je ne serai pas sur place</button>`}</div>`}
+${demo(`<button class="btn" data-act="mj" data-v="${fin?'fini':'cours'}">Le prestataire scanne ce QR</button>`)}`}});
+sheet('imprimer','Imprimer',()=>`<div class="card center"><b>PING</b><h2 class="t">Arrivée du prestataire</h2><p class="p">Le client n'est pas présent.</p>${QR}<p class="sm" style="text-align:left">1 Ouvrez votre compte prestataire PING.<br>2 Scannez ce QR avec l'appareil photo de votre téléphone.<br>3 Votre arrivée est enregistrée, vous pouvez commencer.</p><p class="sm">Ce QR est propre à cette mission et à un seul usage. Il ne fonctionne qu'avec le compte du prestataire assigné.</p></div><div class="two"><button class="btn gh" data-close>Retour</button><button class="btn" data-close data-act="toast" data-v="Envoyé à l'imprimante (maquette)">Imprimer</button></div>`);
+
+page({id:'terminee',grp:'m',name:'Mission terminée',desc:'Relire la mission finie : récapitulatif, facture, avis des deux côtés.',title:'Mission terminée',tab:'agenda',back:'agenda',render:()=>`<div class="card"><h2 class="t">${S.rs.presta.split(' ')[0]} · ${P().n}</h2><p class="p">Terminée le 7 décembre 2026 ${EX}</p></div>
+<h3 class="s">Récapitulatif</h3><div class="card"><div class="kv"><span>Prestation</span><b>${S.rs.presta}</b></div><div class="kv"><span>Rendez-vous</span><b>7 déc. à 09 h 00</b></div><div class="kv"><span>Durée</span><b>3 h 02 sur place ${EX}</b></div><div class="kv"><span>Prix de la prestation</span><b>${S.rs.prix}</b></div></div>
+<h3 class="s">Facture</h3><div class="card"><p class="p">Facture <b>FACT-2026-00012</b> · ${S.rs.prix} ${EX}</p><p class="sm">Émise le 7 décembre 2026</p><button class="btn g2" data-go="facture">Ouvrir la facture</button></div>
+<h3 class="s">Avis</h3><div class="card">${S.avisNote?`<p class="p">Votre avis sur ${P().n} <span class="stars">${'★'.repeat(S.avisNote)}</span></p>`:`<p class="p">Vous n'avez pas encore donné votre avis sur le prestataire. Cela prend quelques secondes.</p><button class="btn" data-sheet="avis">Noter le prestataire</button>`}<p class="sm">Le prestataire n'a pas encore donné d'avis.</p></div>
+<button class="btn gh" data-go="chat" data-set="chatEtat=rdv">Chat</button>`});
+
+const virBloc=(k,t,benef)=>{const st=S.vir[k];return `<div class="card"><div class="two" style="align-items:center"><b>${t}</b><span class="badge ${st==='Reçu'?'':'w'}" style="flex:none">${st}</span></div><div class="kv"><span>Montant</span><b>${k==='p'?S.rs.prix:'calculé par l\'app'}</b></div><div class="kv"><span>Bénéficiaire</span><b>${benef}</b></div><div class="kv"><span>IBAN</span><b>FR76 •••• •••• 0189 ${EX}</b></div><div class="kv"><span>Référence</span><b>${k==='p'?'FACT-2026-00012':'PING-C-2026-00012'}</b></div><button class="btn gh" data-act="toast" data-v="Copié">Copier</button><p class="sm">${st==='À régler'?'À régler avant le 14 décembre '+EX+', avec la référence en libellé du virement.':st==='Virement annoncé'?'Virement annoncé le 7 décembre, en attente de réception.':'Reçu le 8 décembre.'}</p>${st==='À régler'?`<button class="btn" data-act="vir" data-v="${k}=Virement annoncé">J'ai fait le virement</button>`:st==='Virement annoncé'?`<button class="btn gh" data-act="vir" data-v="${k}=À régler">Pas encore fait</button>`:''}</div>`};
+ACT.vir=v=>{const [k,x]=v.split('=');S.vir[k]=x};
+page({id:'facture',grp:'m',name:'Facture',desc:'Lire la facture, la télécharger ou l\'envoyer, régler par virement.',title:'Facture',tab:'agenda',back:'agenda',render:()=>`<h3 class="s" style="margin-top:0">Prestation</h3>
+<div class="card"><p class="sm">${P().n.toUpperCase()} NETTOYAGE · SIRET 123 456 789 00012 ${EX}</p><p class="p">Facture FACT-2026-00012 · 7 décembre 2026</p><p class="sm">Client · Camille, Grasse</p><div class="kv"><span>${S.rs.presta}</span><b>${S.rs.prix}</b></div><div class="kv"><span>Total</span><b>${S.rs.prix}</b></div><button class="lk" data-set="mentions">Mentions légales</button>${S.mentions?`<p class="sm">Lieu de la prestation : ${S.adresse}. Règlement à réception.</p>`:''}<div class="two"><button class="btn gh" data-act="toast" data-v="PDF téléchargé">Télécharger</button><button class="btn g2" data-sheet="partage">Envoyer</button></div></div>
+<button class="row card" data-set="fraisO"><span class="g"><b>Frais de service PING</b><span>Document émis par PING au titre de la mise en relation.</span></span><span class="ch">${ic(S.fraisO?'down':'chev')}</span></button>${S.fraisO?'<p class="sm">Facturé à Camille. Règlement à réception. Montant calculé par l\'app (taux réglé par PING, jamais écrit en dur).</p>':''}
+<h3 class="s">Régler par virement</h3><p class="p">Deux virements : le prix de la prestation directement au prestataire, et vos frais de service à PING. Indiquez la référence en libellé.</p>
+${S.litige?'<p class="note r">Suspendu : un litige est ouvert sur cette mission. Le paiement est bloqué jusqu\'à sa résolution, sans relance de retard ; le montant final suivra la décision.</p>':virBloc('p','La prestation, au prestataire',P().n)+virBloc('f','Vos frais de service PING','PING')}
+${demo(`<button class="btn gh" data-act="vir" data-v="p=Reçu">Le prestataire note « Reçu »</button>`)}
+<div class="two"><button class="lk" data-act="toast" data-v="Envoyé à l'imprimante (maquette)">Tout imprimer</button>${S.avisNote?'':'<button class="lk" data-sheet="avis">Laisser un avis</button>'}<button class="lk" style="color:var(--danger)" data-sheet="signaler">Signaler un problème</button></div>`});
+sheet('partage','Envoyer le document FACT-2026-00012',()=>`<div class="list">${[['Partager','WhatsApp, e-mail, SMS… avec le PDF joint'],['E-mail','Message pré-rempli, PDF téléchargé pour être joint'],['WhatsApp','Message pré-rempli avec le lien du document'],['Envoyer à mon comptable','Adresse à saisir une fois, mémorisée sur cet appareil'],['SMS','Message pré-rempli'],['Copier le lien','Lien PING du document, sans coordonnées'],['Télécharger le PDF','Pour l\'archiver ou l\'envoyer vous-même']].map(x=>row('send',x[0],x[1],`data-close data-act="toast" data-v="${x[0]} : prêt (maquette, rien n'est envoyé)"`)).join('')}</div><button class="btn gh" data-close>Fermer</button>`);
+ACT.note=v=>{S.avisTmp=+v};
+ACT.pubAvis=()=>{if(!S.avisTmp){toast('Il manque : votre note (touchez une étoile).');return false}S.avisNote=S.avisTmp;closeSheet();toast('Avis publié')};
+sheet('avis','Comment s\'est passée l\'intervention ?',()=>`<p class="p">Votre avis s'affichera sur la fiche de <b>${P().n}</b>. Il compte pour les clients suivants — et pour lui.</p>
+<p class="k" style="margin-top:8px">Votre note : la qualité du travail rendu</p><div class="two">${[1,2,3,4,5].map(n=>`<button data-act="note" data-v="${n}" data-sheet="avis" aria-label="${n} sur 5" style="min-height:48px;display:grid;place-items:center;color:${(S.avisTmp||0)>=n?'var(--gold)':'var(--line2)'}"><svg class="i" style="width:34px;height:34px;fill:currentColor;stroke:none" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.900z"/></svg></button>`).join('')}</div>
+<p class="k">Le recommanderiez-vous ?</p><div class="chips"><button class="chip ${S.reco==='Oui'?'on':''}" data-set="reco=Oui" data-sheet="avis">Oui</button><button class="chip ${S.reco==='Non'?'on':''}" data-set="reco=Non" data-sheet="avis">Non</button></div>
+<label class="fld"><span>Un mot à ajouter ?</span><textarea></textarea></label>
+<p class="k">Laisser un pourboire ?</p><div class="chips">${['Aucun','2 €','5 €','10 €'].map(t=>`<button class="chip ${(S.tip||'Aucun')===t?'on':''}" data-set="tip=${t}" data-sheet="avis">${t}</button>`).join('')}</div>${S.tip&&S.tip!=='Aucun'?`<p class="sm">Le paiement en ligne n'étant pas encore ouvert, ce pourboire est <b>enregistré comme une intention</b> : il n'est pas prélevé et ${P().n} ne le percevra pas tant que l'encaissement n'est pas en place. Vous pouvez le lui remettre directement.</p>`:''}
+<button class="btn" data-act="pubAvis">Publier mon avis</button><button class="btn gh" data-close>Plus tard</button>`);
+page({id:'avis_p',grp:'m',name:'Donner son avis',desc:'Noter le prestataire, le recommander, annoncer un pourboire.',title:'Mission terminée',tab:'agenda',back:'agenda',open:'avis',render:()=>PAGES.find(p=>p.id==='terminee').render()});
+/* ================= 5. Agenda et messages ================= */
+Object.assign(S,{agTab:'En cours',calVue:'Mois',calJour:10,facAn:false,msgF:'Tous',profOpen:false,profPlus:false,idEtat:'Non fournie',aiForm:false,ccm:1,aideR:0,ltFil:[],ltEtat:'ouvert',parQr:false});
+const misCard=(jour)=>`<div class="card"><button class="row" style="border:0" data-go="chat" data-set="chatEtat=rdv"><span class="av">A</span><span class="g"><b>Amélie R. · Ménage</b><span>${jour?'09:00':'jeu. 10 déc. · 09:00'} · ${S.rs.prix} ${EX}</span></span><span class="badge">${jour?({avant:'Confirmé',route:'En route',place:'En cours',cours:'En cours',fini:'Effectuée'})[S.mj]:'Confirmé'}</span></button>${jour?`<div class="two"><button class="btn" data-go="jour">Mission du jour</button><button class="btn g2" data-go="chat" data-set="chatEtat=rdv">Conversation</button></div>`:`<button class="lk" data-set="agSuivi">${S.agSuivi?'Masquer':'Reporter, annuler, suivi'}</button>${S.agSuivi?`${friseSuivi()}<div class="two"><button class="btn gh" data-sheet="reporter">Reporter</button><button class="btn dg" data-sheet="annuler">Annuler</button></div>`:''}`}</div>`;
+const misLine=(h,etat,btns)=>`<div class="card"><div class="row" style="border:0"><span class="av">A</span><span class="g"><b>${h} · Amélie R.</b><span>Ménage ${EX}</span></span><span class="badge ${etat==='Terminée'?'n':''}">${etat}</span></div><div class="two">${btns}</div></div>`;
+page({id:'agenda',grp:'a',name:'Agenda',desc:'Rendez-vous en cours, calendrier, missions terminées, factures.',title:'Agenda',tab:'agenda',back:'carte',render:()=>{const t=S.agTab;return `
+<p class="p">${S.missionJour?'Aujourd’hui : 1 mission':'Aujourd’hui : aucune mission'}</p>
+${S.litige?`<button class="row card" style="border-color:var(--danger)" data-go="litige"><span class="ic" style="background:var(--dangerBg);color:var(--danger)">${ic('alert')}</span><span class="g"><b>1 litige en cours</b><span>Ouvert le 7 décembre · Amélie R.</span></span><span class="ch">${ic('chev')}</span></button>`:''}
+<div class="seg">${['En cours','Calendrier','Terminées','Factures'].map(x=>`<button class="${t===x?'on':''}" data-set="agTab=${x}">${x}</button>`).join('')}</div>
+${t==='En cours'?`${row('list','Mes demandes en ligne',S.dm.etat==='prop'||S.dm.etat==='conf'?'1 proposition de tarif à examiner':'Vos annonces et les propositions reçues','data-go="demandes"',S.dm.etat==='prop'?'<span class="badge w">1</span>':'').replace('class="row"','class="row card"')}
+<p class="k">Aujourd'hui</p>${S.missionJour?misCard(true):'<p class="p">Rien de prévu pour l’instant.</p>'}
+<p class="k">À venir</p>${S.resa==='attente'?`<div class="card"><b>Réservation envoyée</b><p class="p">En attente de ${P().n.split(' ')[0]} (réponse sous 24 h).</p><button class="btn g2" data-go="commande">Voir la commande</button></div>`:S.resa==='acceptee'?misCard(false):'<p class="p">Rien d’autre de prévu.</p>'}
+${demo(`<button class="btn gh" data-set="missionJour=${!S.missionJour}">${S.missionJour?'Voir un jour sans mission (l\'onglet Mission disparaît)':'Remettre une mission aujourd\'hui'}</button>`)}`:''}
+${t==='Calendrier'?`<div class="two" style="align-items:center"><button class="btn gh" style="flex:none;width:48px" data-act="toast" data-v="novembre 2026" aria-label="Précédent">←</button><button class="btn gh" data-set="calJour=7">Aujourd'hui</button><button class="btn gh" style="flex:none;width:48px" data-act="toast" data-v="janvier 2027" aria-label="Suivant">→</button></div>
+<div class="seg">${['Jour','Semaine','Mois'].map(v=>`<button class="${S.calVue===v?'on':''}" data-set="calVue=${v}">${v}</button>`).join('')}</div>
+<h3 class="s">${S.calVue==='Mois'?'décembre 2026':S.calVue==='Semaine'?'7 déc. – 13 déc. 2026':'lundi 7 décembre 2026'}</h3>
+${S.calVue==='Mois'?`<div class="cal">${['lun','mar','mer','jeu','ven','sam','dim'].map(d=>`<span>${d}</span>`).join('')}<span></span>${Array.from({length:31},(_,i)=>i+1).map(d=>`<button class="${[7,10].includes(d)?'has':''} ${+S.calJour===d?'on':''}" data-set="calJour=${d}" data-sheet="jourS">${d}</button>`).join('')}</div>`:S.calVue==='Semaine'?`<div class="cal">${[7,8,9,10,11,12,13].map((d,i)=>`<button class="${[7,10].includes(d)?'has':''}" data-set="calJour=${d}" data-sheet="jourS">${['lun','mar','mer','jeu','ven','sam','dim'][i]}<br>${d}</button>`).join('')}</div>`:`<button class="row card" data-go="${S.missionJour?'jour':'agenda'}"><span class="g"><b>09:00 · Amélie R. · Ménage</b><span>${S.missionJour?'Confirmé':'Aucun rendez-vous pour l’instant.'} ${EX}</span></span></button>`}
+<p class="sm"><span class="badge">Confirmé</span> <span class="badge n" style="border:1px dashed var(--slate)">En attente de réponse</span></p>`:''}
+${t==='Terminées'?`<label class="fld"><input placeholder="Rechercher par nom" aria-label="Rechercher par nom"></label><p class="k">Novembre 2026 ${EX}</p>
+<div class="card"><button class="row" style="border:0" data-go="terminee"><span class="av">A</span><span class="g"><b>Amélie R. · Ménage</b><span>21 nov. · 09:00</span></span><span class="badge n">Terminée</span></button><div class="two"><button class="btn g2" data-sheet="avis">Noter</button><button class="btn gh" data-go="facture">Facture</button></div><button class="lk" style="color:var(--danger)" data-sheet="signaler">Signaler un problème</button></div>
+<button class="lk" data-set="termVide">${S.termVide?'Masquer':'Voir l\'écran vide'}</button>${S.termVide?'<p class="p">Aucune prestation terminée pour l’instant.</p>':''}`:''}
+${t==='Factures'?`<div class="card"><b>Résumé annuel 2026 par prestataire</b><p class="sm">Pour votre déclaration d’impôt · 1 prestataire ${EX}</p><button class="lk" data-set="facAn">${S.facAn?'Masquer le détail par prestataire':'Voir le détail par prestataire'}</button>${S.facAn?`<div class="kv"><span>Prestataire</span><b>Nb · Payé</b></div><div class="kv"><span>Amélie R.</span><b>1 · ${S.rs.prix}</b></div>`:''}<div class="two"><button class="btn gh" data-act="toast" data-v="Export CSV prêt (maquette)">Exporter (CSV)</button><button class="btn g2" data-sheet="partage">Partager</button></div></div>
+<h3 class="s">Factures de mes prestataires</h3><p class="sm">Les factures émises par vos prestataires, à garder pour votre déclaration.</p><p class="k" style="margin-top:8px">Novembre 2026 · 1 document</p>
+<div class="card"><button class="row" style="border:0" data-go="facture"><span class="ic">${ic('doc')}</span><span class="g"><b>Facture</b><span>FACT-2026-00012 · 21 nov. · Amélie R. · Ménage ${EX}</span></span><b>${S.rs.prix}</b></button><div class="two"><button class="btn gh" data-act="toast" data-v="PDF téléchargé">Télécharger</button><button class="btn g2" data-sheet="partage">Envoyer</button></div></div>
+<button class="row card" data-set="fraisAg"><span class="g"><b>Frais PING</b><span>1 document</span></span><span class="ch">${ic(S.fraisAg?'down':'chev')}</span></button>${S.fraisAg?'<p class="sm">Documents émis par PING : vos frais de service. Vos frais seulement.</p>':''}
+<button class="btn gh" data-go="operations">Mes opérations : tous les documents</button>`:''}`}});
+sheet('jourS',()=>({7:'Lundi 7 décembre',10:'Jeudi 10 décembre'})[S.calJour]||S.calJour+' décembre',()=>+S.calJour===7?`<p class="p">1 mission</p>${misLine('09:00','Confirmée','<button class="btn g2" data-go="chat" data-set="chatEtat=rdv">Conversation</button><button class="btn" data-go="jour">QR et code</button>')}<button class="btn gh" data-close>Fermer</button>`:+S.calJour===10?`<p class="p">1 mission</p>${misLine('09:00','Confirmée','<button class="btn g2" data-go="chat" data-set="chatEtat=rdv">Conversation</button><button class="btn" data-go="commande">Mission</button>')}<button class="btn gh" data-close>Fermer</button>`:`<p class="p">Aucune mission ce jour-là.</p><button class="btn gh" data-close>Fermer</button>`);
+
+page({id:'messages',grp:'a',name:'Messages',desc:'Retrouver ses conversations, filtrer les non-lus, écrire au support.',title:'Messages',tab:'messages',back:'carte',render:()=>`<p class="p">2 conversations dans votre espace particulier ${EX}</p>
+<label class="fld"><input placeholder="Rechercher par nom" aria-label="Rechercher par nom"></label>
+<div class="seg">${['Tous','Non lus'].map(f=>`<button class="${S.msgF===f?'on':''}" data-set="msgF=${f}">${f}</button>`).join('')}</div>
+<p class="k">Aujourd'hui</p><div class="list"><button class="row" data-set="pro=a" data-go="chat"><span class="av">A</span><span class="g"><b>Amélie R.</b><span>Ménage 3 h · jeu. 10 déc.</span><span>Bonjour, je peux passer jeudi matin. ${EX}</span></span><span class="badge d">1</span></button>
+${S.msgF==='Tous'?`<button class="row" data-go="support"><span class="av" style="background:var(--tealD)">P</span><span class="g"><b>Support PING</b><span>Aucun message — ouvrir la conversation</span></span><span class="sm">Hier</span></button>`:''}</div>
+<button class="lk" data-set="msgVide">${S.msgVide?'Masquer':'Voir l\'écran vide'}</button>${S.msgVide?`<div class="center"><h2 class="t">Aucune conversation pour l'instant</h2><p class="p">Contactez un prestataire depuis la carte pour démarrer une conversation.</p></div><button class="btn" data-go="carte">Voir la carte</button>`:''}`});
+
+sheet('notifs','Notifications',()=>{S.notifLues=true;return `<p class="sm">L'app n'a pas de page de notifications : elle affiche ces bandeaux au-dessus des onglets. Ils sont réunis ici sous la cloche.</p><div class="list">
+${row('alert','Votre prestataire est arrivé : confirmez','Mission du jour','data-go="jour"')}
+${row('qr','Votre prestataire demande votre code de fin','Mission du jour','data-go="jour"')}
+${row('star','Notez Amélie R. · mission terminée','','data-sheet="avis"')}
+${row('msg','1 message non lu','Amélie R.','data-set="pro=a" data-go="chat"')}
+${row('list','1 proposition de tarif à examiner','Mes demandes en ligne','data-go="demandes"')}</div>`});
+
+/* ================= 6. Profil, litiges, aide ================= */
+page({id:'profil',grp:'p',name:'Mon profil',desc:'Ses informations, son adresse de référence, ses commandes, toutes les rubriques du compte.',title:'Mon profil',tab:'profil',back:'carte',render:()=>`
+<div class="card"><button class="row" style="border:0" data-set="profOpen"><span class="av" style="width:52px;height:52px">C</span><span class="g"><b>Camille</b><span>Grasse ${EX}</span></span><span class="badge">particulier</span><span class="ch">${ic(S.profOpen?'down':'chev')}</span></button>
+${S.profOpen?`<div class="kv"><span>Adresse</span><b>${S.adresse}</b></div><div class="kv"><span>Téléphone</span><b>•• •• •• •• ••</b></div><div class="kv"><span>E-mail</span><b>prenom.nom@exemple.fr</b></div><button class="btn g2" data-sheet="infos">Modifier mes informations</button>`:''}</div>
+<p class="sm">Adresse de référence : ${S.adresse} <button class="lk" data-sheet="adr">Modifier</button></p>
+<h3 class="s">Mes commandes en cours</h3><div class="list"><button class="row" data-set="pro=a" data-go="${S.litige?'litige':'chat'}"><span class="av">A</span><span class="g"><b>Amélie R.</b><span>Ménage · jeu. 10 · 09h00 ${EX}</span></span><span class="badge ${S.litige?'d':S.resa==='attente'?'w':''}">${S.litige?'Litige ouvert':S.resa==='attente'?'En attente':'Confirmée'}</span></button></div>
+<div class="card"><p class="p">Profil complet : ${S.idEtat==='Non fournie'?'3 sur 4. Il reste : Pièce d’identité.':'4 sur 4.'}</p><div class="step"><i><b style="width:${S.idEtat==='Non fournie'?75:100}%"></b></i></div></div>
+<h3 class="s">Mon activité</h3><div class="list">
+${row('plus','Déposer une demande','Une annonce à votre adresse, les prestataires proches répondent','data-go="demande_new"')}
+${row('list','Mes demandes','','data-go="demandes"')}
+${row('doc','Mes factures','Factures et reçus','data-go="operations"')}
+${row('card','Paiements',S.vir.p==='Reçu'?'':'1 à régler','data-go="paiements"')}
+${S.idEtat==='Non fournie'?row('id','Pièce d\'identité','','data-go="identite"','<span class="badge w">à fournir</span>'):''}</div>
+<button class="btn gh" data-set="profPlus">${S.profPlus?'Voir moins':'Voir plus : compte, aide'}</button>
+${S.profPlus?`<div class="list">${row('alert','Mes réclamations','Litiges ouverts sur vos missions','data-go="litiges"')}${row('heart','Mes favoris','Prestataires gardés','data-go="favoris"')}</div>
+<h3 class="s">Mon compte</h3><div class="list">${S.idEtat!=='Non fournie'?row('id','Pièce d\'identité','Déposée sur PING, chiffrée et masquée','data-go="identite"','<span class="badge">fournie</span>'):''}${row('eye','Coordonnées et confidentialité','Masquées jusqu\'à la mission confirmée','data-go="confid_c"')}${row('home','Devenir prestataire','Proposer mes services : inscription gratuite','data-sheet="pro_maq"')}</div>
+<h3 class="s">Plus</h3><div class="list">${row('star','Avis publiés','','data-go="avis_pub"')}${row('tag','Crédit d\'impôt immédiat','Ne payez que 50 % du ménage et du repassage','data-go="avance"')}${row('gift','Mon parrainage','Invitez vos proches','data-go="parrainage"')}${row('help','Comment ça marche','Une courte animation par rubrique','data-go="aide"')}${row('msg','Support PING','','data-go="support"')}</div>`:''}
+<button class="lk" data-go="login" style="color:var(--danger)">${ic('out',18)}&nbsp;Se déconnecter</button>`});
+sheet('infos','Mes informations',()=>`${fld('Prénom','','text','Camille')}${fld('Nom')}${fld('Téléphone','','tel')}${fld('Adresse (obligatoire)','','text',S.adresse)}${fld('Ville','','text','Grasse')}<p class="sm">Votre adresse n'est montrée à un prestataire qu'une fois une mission confirmée.</p><button class="btn" data-close data-act="toast" data-v="Informations enregistrées">Enregistrer</button>`);
+
+page({id:'paiements',grp:'p',name:'Paiements',desc:'Voir les virements à faire et ceux déjà réglés.',title:'Paiements',tab:'profil',back:'profil',render:()=>{const r=S.vir.p==='Reçu';return `<h3 class="s" style="margin-top:0">À régler</h3><p class="p">${r?'Rien à régler.':'2 virements à faire, le plus ancien d’abord.'}</p>
+${r?'':`<div class="list"><button class="row" data-go="facture"><span class="g"><b>FACT-2026-00012 · ${S.rs.prix}</b><span>Amélie R. · prestation, au prestataire · avant le 14 décembre ${EX}</span></span><span class="badge w">Régler</span></button><button class="row" data-go="facture"><span class="g"><b>PING-C-2026-00012</b><span>PING · frais de service, à PING · avant le 14 décembre ${EX}</span></span><span class="badge w">Régler</span></button></div>`}
+<h3 class="s">Pourboires annoncés</h3><p class="p">${S.tip&&S.tip!=='Aucun'&&S.avisNote?`${S.tip} pour Amélie R. <span class="badge n">Annoncé</span><br><span class="sm">intention, non prélevée : le paiement en ligne n'est pas encore ouvert, remettez-le directement</span>`:'Aucun pourboire annoncé.'}</p>
+<button class="row card" data-set="payCom"><span class="g"><b>Comment vous payez</b></span><span class="ch">${ic(S.payCom?'down':'chev')}</span></button>${S.payCom?'<p class="p">Vous virez la prestation directement au prestataire, avec la référence de la facture. Vos frais de service sont virés à PING. Le paiement en ligne n\'est pas encore branché.</p>':''}
+<button class="row card" data-set="payReg"><span class="g"><b>Réglé (${r?1:0})</b></span><span class="ch">${ic(S.payReg?'down':'chev')}</span></button>${S.payReg?(r?`<div class="list"><button class="row" data-go="facture"><span class="g"><b>FACT-2026-00012 · ${S.rs.prix}</b><span>Amélie R.</span></span><span class="badge">Reçu</span></button></div>`:'<p class="p">Aucun règlement pour l\'instant.</p>'):''}`}});
+
+page({id:'operations',grp:'p',name:'Mes opérations',desc:'Tous les documents : factures, reçus, relevé annuel pour les impôts.',title:'Mes opérations',tab:'profil',back:'profil',render:()=>`<div class="card"><b>Pour l'Urssaf et les impôts</b><div class="chips"><span class="chip on">2026</span></div><div class="two"><button class="btn g2" data-act="toast" data-v="Relevé annuel téléchargé (maquette)">Télécharger le relevé annuel</button><button class="btn gh" style="flex:none;width:auto" data-act="toast" data-v="Export CSV prêt (maquette)">CSV</button></div></div>
+<p class="k">Novembre 2026 · 2 documents</p><div class="list"><button class="row" data-go="facture"><span class="ic">${ic('doc')}</span><span class="g"><b>Facture · Ménage</b><span>FACT-2026-00012 · reçue de Amélie R. ${EX}</span></span><b>${S.rs.prix}</b></button><button class="row" data-go="facture"><span class="ic">${ic('doc')}</span><span class="g"><b>Frais de service PING · Ménage</b><span>PING-C-2026-00012 · reçu de PING ${EX}</span></span></button></div>
+<div class="two"><button class="btn gh" data-act="toast" data-v="Export CSV prêt (maquette)">CSV</button><button class="btn g2" data-sheet="partage">Envoyer au comptable</button></div>
+<button class="lk" data-set="opVide">${S.opVide?'Masquer':'Voir l\'écran vide'}</button>${S.opVide?'<div class="center"><h2 class="t">Aucune opération pour l\'instant</h2><p class="p">Factures et reçus sont émis à la fin de chaque mission, dès que le code de fin est scanné.</p></div>':''}`});
+
+ACT.idE=v=>{S.idEtat=v};
+page({id:'identite',grp:'p',name:'Pièce d\'identité',desc:'Déposer sa pièce d\'identité en photo ; suivre son contrôle par PING.',title:'Mes documents & identité',tab:'profil',back:'profil',render:()=>{const e=S.idEtat;return `<h3 class="s" style="margin-top:0">Pièce d'identité</h3><span class="badge ${e==='Fournie'?'':e.startsWith('Refus')?'d':'w'}">${e}</span>
+<p class="p">Une pièce d'identité renseignée rassure les prestataires que vous contactez. Visible uniquement par vous et l'équipe PING — jamais par les prestataires.</p>
+${e.startsWith('Refus')?`<p class="note r">Refusée : photo illisible ${EX}. Envoyez une nouvelle pièce : elle repart en contrôle.</p><button class="btn" data-sheet="capture">Renvoyer une pièce</button>`:`<button class="btn" data-sheet="capture">${e==='Non fournie'?'Ajouter':'Remplacer'}</button>`}
+${e!=='Non fournie'?`<button class="lk" data-sheet="docVoir">Voir le document</button>`:''}
+<p class="sm">PDF, JPG ou PNG · 10 Mo maximum.</p>
+${e==='Non fournie'?'':demo(`<button class="btn" data-act="idE" data-v="Fournie">PING valide la pièce</button><button class="btn gh" data-act="idE" data-v="Refusée — à redéposer">PING la refuse</button>`)}`}});
+sheet('capture','Pièce d\'identité',()=>`<p class="p">Prenez le document en photo. Il n'est jamais affiché publiquement.</p><div class="note center" style="min-height:130px;display:grid;place-items:center;border-style:dashed">Cadrez le document en entier</div><button class="btn" data-close data-act="idE" data-v="Reçue — en cours de traitement">${ic('cam')}Prendre en photo</button><button class="btn g2" data-close data-act="idE" data-v="Reçue — en cours de traitement">Choisir un fichier</button><p class="sm">PDF, JPG ou PNG · 10 Mo maximum.</p>`);
+sheet('docVoir','Pièce d\'identité',()=>`<div class="note center" style="min-height:130px;display:grid;place-items:center">${ic('id',40)}Document (exemple)</div><button class="btn g2" data-close data-act="toast" data-v="Document téléchargé (maquette)">Télécharger le document</button>`);
+
+page({id:'confid_c',grp:'p',name:'Coordonnées & confidentialité',desc:'Savoir ce que les prestataires voient de soi, et ce qui reste masqué.',title:'Coordonnées & confidentialité',tab:'profil',back:'profil',render:()=>`<h2 class="t">Ce que voient les prestataires</h2><p class="p">Votre prénom, votre quartier approximatif et vos avis sont visibles. Le reste ne l'est pas.</p>
+<div class="list"><div class="row"><span class="ic">${ic('eye')}</span><span class="g"><b>Prénom & quartier approximatif</b><span>Visibles dès le premier contact avec un prestataire</span></span></div><div class="row"><span class="ic" style="background:var(--paper);color:var(--slate)">${ic('close')}</span><span class="g"><b>Adresse exacte</b><span>Masquée jusqu'à la mission confirmée (aucun devis en attente)</span></span></div><div class="row"><span class="ic" style="background:var(--paper);color:var(--slate)">${ic('close')}</span><span class="g"><b>Téléphone & e-mail</b><span>Jamais partagés — la messagerie PING suffit</span></span></div></div>
+<p class="note t">Vous pouvez demander la suppression de vos données à tout moment (RGPD) en contactant le <button class="lk" data-go="support">Support PING</button>.</p>`});
+
+page({id:'avis_pub',grp:'p',name:'Avis publiés',desc:'Relire les avis que l\'on a laissés.',title:'Avis publiés',tab:'profil',back:'profil',render:()=>S.avisNote?`<p class="p">Votre avis</p><div class="card"><b>Amélie R.</b><p class="sm">7 décembre 2026 ${EX}</p><p class="stars">${'★'.repeat(S.avisNote)}${'☆'.repeat(5-S.avisNote)}</p></div>`:`<div class="center" style="padding:24px 0"><h2 class="t">Aucun avis publié pour l'instant</h2><p class="p">Vos avis apparaîtront ici après vos prestations.</p></div><button class="btn g2" data-sheet="avis">Noter Amélie R.</button>`});
+
+page({id:'avance',grp:'p',name:'Crédit d\'impôt immédiat',desc:'Comprendre l\'avance immédiate de l\'Urssaf (service écrit, éteint pour l\'instant).',title:'Crédit d\'impôt immédiat',tab:'profil',back:'profil',render:()=>`<p class="p">Le ménage et le repassage ouvrent droit à un crédit d'impôt de 50 %. Avec l'avance immédiate de l'Urssaf, vous ne payez que la moitié, tout de suite, au lieu d'attendre l'année suivante.</p>
+<h3 class="s">Comment ça marche</h3><div class="frise">${['Vous vous inscrivez une fois, ici.','L\'Urssaf vous envoie un courriel pour activer votre compte.','Après chaque prestation, vous validez la demande sur votre espace Urssaf.','L\'Urssaf prélève seulement votre moitié et verse le reste.'].map(x=>`<div><span style="font-weight:400">${x}</span></div>`).join('')}</div>
+<p class="sm">Conditions de l'Urssaf : avoir déjà fait au moins une déclaration de revenus, et que le prestataire soit déclaré en services à la personne. Plafond : 12 000 € de dépenses par an.</p>
+${S.aiForm==='ok'?'<p class="note t">Inscription transmise à l\'Urssaf. Activez votre compte depuis le courriel de l\'Urssaf : vos prochaines prestations éligibles ne vous coûteront plus que 50 %.</p>':S.aiForm?`<h3 class="s">Vos informations</h3><div class="chips"><button class="chip ${S.civ==='Madame'?'on':''}" data-set="civ=Madame">Madame</button><button class="chip ${S.civ==='Monsieur'?'on':''}" data-set="civ=Monsieur">Monsieur</button></div>${fld('Nom de naissance')}${fld('Prénoms')}${fld('Date de naissance','','date')}${fld('Commune de naissance')}<h3 class="s">Adresse</h3><div class="two">${fld('N°')}${fld('Code postal')}</div>${fld('Voie')}${fld('Commune')}<h3 class="s">Contact</h3>${fld('Téléphone portable','','tel')}${fld('Courriel','','email')}<h3 class="s">Compte bancaire pour le prélèvement Urssaf</h3><p class="sm">Transmis directement à l'Urssaf, jamais conservé par PING.</p>${fld('IBAN')}${fld('BIC')}${fld('Titulaire du compte')}<button class="btn" data-set="aiForm=ok">M'inscrire à l'avance immédiate</button>`:'<p class="note">Ce service arrive bientôt sur PING. Vous serez prévenu dès que l\'inscription est ouverte.</p>'}
+${demo(S.aiForm?`<button class="btn gh" data-set="aiForm=false">Revenir à « arrive bientôt » (état actuel)</button>`:`<button class="btn gh" data-set="aiForm=true">Voir le formulaire quand le service sera ouvert</button>`)}`});
+
+page({id:'parrainage',grp:'p',name:'Mon parrainage',desc:'Partager son code ou son QR pour inviter ses proches.',title:'Mon parrainage',tab:'profil',back:'profil',render:()=>`<div class="card center"><p class="sm">Votre code</p><p style="font-family:var(--fh);font-size:26px;font-weight:700;letter-spacing:3px">CAMILLE26</p><span class="ex">Exemple</span></div>
+<div class="chips">${['WhatsApp','SMS','Email'].map(x=>`<button class="chip" data-act="toast" data-v="${x} : « Je t'invite sur PING » (maquette, rien n'est envoyé)">${x}</button>`).join('')}<button class="chip ${S.copie?'on':''}" data-set="copie=true">${S.copie?'Copié':'Copier'}</button><button class="chip ${S.parQr?'on':''}" data-set="parQr">QR code</button></div>
+${S.parQr?`${QR}<p class="sm center">À afficher sur votre stand, votre boutique ou votre camion — flashé, ça inscrit directement avec votre code.</p>`:''}
+<div class="two"><div class="card center"><b style="font-size:22px">2</b><p class="sm">Filleuls enregistrés ${EX}</p></div><div class="card center"><b style="font-size:22px">1</b><p class="sm">Filleul ayant terminé une mission ${EX}</p></div></div>
+<h3 class="s">Comment ça marche</h3><p class="p">Votre filleul est enregistré dès son inscription avec votre code ou votre lien. L'avantage sera communiqué lors du lancement.</p>`});
+
+page({id:'litiges',grp:'p',name:'Mes réclamations',desc:'La liste de ses litiges, par mois.',title:'Mes réclamations',tab:'profil',back:'profil',render:()=>S.litige?`<p class="k" style="margin-top:0">DÉCEMBRE 2026</p><button class="row card" data-go="litige"><span class="g"><b>Amélie R.</b><span>Ménage · 7 décembre</span><span>${S.lmotif||'Qualité insuffisante'}</span></span><span class="badge ${S.ltEtat==='ouvert'?'d':''}">${S.ltEtat==='ouvert'?'En cours':'Résolu'}</span></button>`:`<div class="center" style="padding:24px 0"><h2 class="t">Aucun litige pour l'instant</h2><p class="p">Un signalement peut s'ouvrir depuis la conversation d'une mission.</p></div>${demo(`<button class="btn gh" data-set="litige=true">Voir un litige d'exemple</button>`)}`});
+ACT.ltMsg=(v,el)=>{const i=el.parentElement.querySelector('input');const t=i.value.trim();if(!t){toast('Écrivez votre message');return false}S.ltFil.push(t)};
+ACT.lt=v=>{S.ltEtat=v;if(v==='clos'){S.litige=false;toast('Litige clos')}};
+page({id:'litige',grp:'p',name:'Dossier de litige',desc:'Suivre un litige : fil à trois avec PING, arrangement à l\'amiable, médiation.',title:'Litige · Amélie R.',tab:'profil',back:'litiges',render:()=>{const e=S.ltEtat;return `<p class="sm">Dossier suivi par PING · les deux parties et PING voient ce fil</p>
+<div class="card"><div class="two" style="align-items:center"><b>Ménage 3 h</b><span class="badge ${e==='ouvert'||e==='offre'||e==='med'?'d':''}" style="flex:none">${e==='accord'?'Résolu':'En cours'}</span></div><p class="p">Ouvert le 7 décembre 2026 par vous · prestation ${S.rs.prix} ${EX}</p><p class="p">Motif : ${S.lmotif||'Qualité insuffisante'}</p>${e==='accord'?'':`<p class="sm">Réponse attendue sous 47 h 12 ${EX}</p>`}</div>
+${e==='ouvert'?`<button class="btn g2" data-sheet="amiable">Arrangement à l’amiable</button>`:''}
+${e==='offre'?`<div class="card"><b>Vous proposez un arrangement à l’amiable : 15 €</b> ${EX}<p class="sm">En attente de la réponse de l’autre partie.</p><button class="lk" data-sheet="amiable">Modifier le montant</button></div>${demo(`<button class="btn" data-act="lt" data-v="accord">Le prestataire accepte</button>`)}`:''}
+${e==='accord'?`<div class="note t"><b>Arrangement à l’amiable : 15 €</b> ${EX}<br>Accepté par les deux parties. Un avoir de 15 € est déduit de la facture de la prestation.</div><p class="sm">Litige clos : le fil reste consultable.</p>${demo(`<button class="btn gh" data-act="lt" data-v="ouvert">Rejouer le litige</button>`)}`:''}
+${e==='med'?`<p class="note t">Intervention de PING demandée le 7 décembre (par vous). PING prend le relais dans ce fil et rendra sa décision : montant rendu au client, reste versé au prestataire.</p>`:e==='accord'?'':`<p class="sm">Pas d’accord ? Demandez l’intervention de PING depuis le dossier du litige : PING décide du montant rendu au client.</p><button class="btn gh" data-act="lt" data-v="med">Demander la médiation de PING</button>`}
+<div class="two"><button class="lk" data-go="chat" data-set="chatEtat=rdv">Voir la mission</button><button class="lk" data-go="facture">Factures</button></div>
+<h3 class="s">Fil de discussion</h3>${S.ltFil.length?S.ltFil.map(m=>`<div class="msg me2"><span class="sm" style="color:#D5E3E0">Vous · 7 déc.</span><br>${m.replace(/</g,'&lt;')}</div>`).join(''):'<p class="p">Expliquez ce qui s’est passé : l’autre partie et PING vous répondent ici.</p>'}
+${e==='accord'?'':`<div class="inp"><input aria-label="Votre message" placeholder="Votre message"><button data-act="ltMsg" aria-label="Envoyer">${ic('send')}</button></div>`}
+<h3 class="s">Argent de la mission</h3><div class="card"><p class="p">Paiement en ligne non activé : aucun argent n’a transité par PING pour cette mission.</p><p class="p">${e==='accord'?'Répartition par avoir sur la facture : le virement de la prestation est ajusté.':'Le paiement est bloqué jusqu’à la résolution du litige : le virement de la prestation est suspendu, sans relance de retard.'}</p><p class="sm">Arrangement à l’amiable accepté par les deux : le montant convenu est rendu au client (avoir sur la facture), le reste va au prestataire.</p><p class="sm">Intervention de PING, demandée par l’un ou l’autre : PING décide du montant rendu au client, le reste va au prestataire.</p><p class="sm">Sans réclamation retenue : la prestation est réglée normalement au prestataire.</p></div>
+${e==='accord'?'':`<button class="lk" style="color:var(--danger)" data-sheet="ltAnnul">Annuler mon litige</button>`}`}});
+sheet('amiable','Arrangement à l’amiable',()=>`<p class="p">Un seul montant, déduit de la prestation (au plus ${S.rs.prix}). S’il est accepté, le litige est clos et un avoir est émis.</p>${fld('€','','number','15')}<p class="sm">15 € : ${EX}</p><div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-close data-act="lt" data-v="offre">Envoyer</button></div>`);
+sheet('ltAnnul','Annuler mon litige',()=>`<p class="p">Annuler votre litige ? Il sera clos, aucun montant ne sera rendu et la prestation suit son cours normal.</p><div class="two"><button class="btn gh" data-close>Retour</button><button class="btn red" data-act="lt" data-v="clos" data-go="litiges">Confirmer l’annulation</button></div>`);
+
+ACT.supMsg=(v,el)=>{const i=el.parentElement.querySelector('input');const t=i.value.trim();if(!t){toast('Écrivez votre message');return false}(S.sup=S.sup||[]).push(t)};
+page({id:'support',grp:'p',name:'Support',desc:'Écrire à l\'équipe PING, qui répond dans ce fil.',title:'Support',tab:'profil',back:'profil',render:()=>`<div style="text-align:right"><button class="lk" data-sheet="feedback">Laisser un commentaire</button></div>
+${(S.sup||[]).length?S.sup.map(m=>`<div class="msg me2">${m.replace(/</g,'&lt;')}</div>`).join(''):'<p class="p center" style="padding:30px 0">Une question, un souci ? Écrivez-nous, l\'équipe PING vous répond directement ici.</p>'}
+<div class="sticky inp"><input aria-label="Votre message"><button data-act="supMsg" aria-label="Envoyer">${ic('send')}</button></div>`});
+sheet('feedback','Cette page, ça va ?',()=>S.fbOk?`<p class="note t">Merci, c'est noté !</p><button class="btn gh" data-close data-set="fbOk=false">Fermer</button>`:`<p class="sm">Ni l'un ni l'autre n'est obligatoire.</p><button class="btn g2" data-set="fbOk=true" data-sheet="feedback">Cette page fonctionne bien</button><p class="k center">OU UN COMMENTAIRE</p><label class="fld"><textarea aria-label="Commentaire"></textarea></label><div class="two"><button class="btn gh" data-close>Fermer</button><button class="btn" data-set="fbOk=true" data-sheet="feedback">Envoyer</button></div>`);
+SHEETS.comm=SHEETS.feedback;
+
+const AIDE=[['Trouver un prestataire sur la carte','Les prestataires disponibles près de chez vous, et comment les contacter.'],['Contacter et fixer le prix','Le devis dans le chat, son acceptation et la fixation du rendez-vous.'],['Agenda et rendez-vous','Où retrouver vos rendez-vous confirmés.'],['Vous ne serez pas sur place','Valider l’arrivée du prestataire quand vous êtes absent.'],['Facture, avis et pourboire','La facture après la mission, puis les avis croisés.'],['PING côté client, en bref','Trouver, choisir, payer, noter : 35 secondes, sous-titrées.'],['Après la commande : arrivée, QR, fin','Le QR à l’arrivée et au départ, et l’heure entamée.'],['PING en vidéo','Deux vidéos de 45 secondes : pour les clients, pour les prestataires.']];
+page({id:'aide',grp:'p',name:'Comment ça marche',desc:'Choisir une rubrique d\'aide : une courte animation par rubrique.',title:'Comment ça marche',tab:'profil',back:'profil',render:()=>`<p class="p">Une courte animation par rubrique : choisissez celle qui vous intéresse.</p><div class="list">${AIDE.map((a,i)=>row('help',a[0],a[1],`data-go="aide_r" data-set="aideR=${i}"`)).join('')}</div><button class="btn gh" data-go="ccm" data-set="ccm=1">Voir la présentation « Côté particulier »</button>`});
+page({id:'aide_r',grp:'p',name:'Rubrique d\'aide',desc:'Regarder l\'animation d\'une rubrique, la revoir, revenir aux rubriques.',title:()=>AIDE[+S.aideR][0],tab:'profil',back:'aide',render:()=>`<div class="note center" style="min-height:200px;display:grid;place-items:center;background:var(--ink);color:#fff;border:0">${S.aideFin?`<span><b>Fin de la rubrique</b><br>${AIDE[+S.aideR][0]}</span>`:`<span>${ic('eye',40)}<br>Animation de la rubrique (non rejouée dans la maquette)</span>`}</div>
+${S.aideFin?`<div class="two"><button class="btn g2" data-set="aideFin=false">Revoir</button><button class="btn" data-go="aide" data-set="aideFin=false">Retour aux rubriques</button></div>`:`<button class="btn" data-set="aideFin=true">Aller à la fin de l'animation</button>`}`});
+const CCM=[['Services de proximité','Et si ce que vous cherchiez était juste à côté ?','Ménage, repassage, nettoyage — des prestataires de confiance, disponibles en temps réel, autour de vous.'],['Comment ça marche · 1','Une carte, en temps réel','Les prestataires disponibles près de chez vous s’affichent directement sur la carte, avec leur tarif.'],['Comment ça marche · 2','Vous choisissez, vous réservez','Le tarif est net, affiché à l’avance. Aucune surprise, aucun devis à négocier.'],['Comment ça marche · 3','Arrivée et départ validés','Un code scanné à l’arrivée, un autre au départ — la durée réelle est enregistrée automatiquement.'],['Pourquoi PING','Une tranquillité que le bouche-à-oreille ne garantit pas','']];
+ACT.ccm=v=>{S.ccm=+v};
+page({id:'ccm',grp:'p',name:'Présentation de PING',desc:'5 écrans de présentation, côté particulier.',title:'Comment ça marche',bare:true,back:'aide',render:()=>{const c=CCM[S.ccm-1];return `<div class="seg"><button class="on">Côté particulier</button><button data-sheet="pro_maq">Côté professionnel</button></div>
+${stepBar(S.ccm,5).replace('Étape','Écran')}
+<div class="card" style="background:var(--ink);color:#fff;border:0;padding:22px 16px"><p class="sm" style="color:#9FD9CF;text-transform:uppercase;font-weight:700">${c[0]}</p><h2 class="t" style="font-size:24px">${c[1]}</h2>${c[2]?`<p style="color:#D5E3E0">${c[2]}</p>`:[['Traçabilité complète','Chaque étape est horodatée.'],['Paiement sécurisé','Le montant est clair avant de réserver.'],['Un support en cas de litige','Une équipe qui vous épaule.'],['Récapitulatif prêt pour les impôts','Aucun papier à chercher au moment de déclarer.']].map(x=>`<p><b>${x[0]}</b><br><span style="color:#D5E3E0">${x[1]}</span></p>`).join('')}</div>
+<div class="two">${S.ccm>1?`<button class="btn gh" data-act="ccm" data-v="${S.ccm-1}">Précédent</button>`:''}${S.ccm<5?`<button class="btn" data-act="ccm" data-v="${S.ccm+1}">Suivant</button>`:`<button class="btn" data-go="carte">Voir la carte</button>`}</div>`}});
+page({id:'cgu',grp:'p',name:'Conditions générales',desc:'Lire les conditions générales d\'utilisation (version provisoire).',title:'Conditions générales d\'utilisation',bare:true,back:'signup',render:()=>`<button class="lk" data-go="signup">Retour à l'inscription</button><p class="note">Version provisoire — en cours de validation juridique</p>
+${['Qui sommes-nous','Le rôle de PING','Prix et facturation'].map(s=>`<h3 class="s">${s}</h3><p class="sm">Texte de l'app, non recopié dans la maquette.</p>`).join('')}
+<h3 class="s">Annulation et réclamation</h3><p class="p">Une réservation peut être annulée sans frais tant que le prestataire n'est pas en route ; des frais peuvent s'appliquer au-delà. En cas de problème, une réclamation s'ouvre depuis la conversation de la mission.</p>
+<h3 class="s">Engagements des utilisateurs</h3><p class="sm">Texte de l'app, non recopié dans la maquette.</p>
+<h3 class="s">Contact</h3><p class="p">info@opconsult.co · <button class="lk" data-go="confid">politique de confidentialité</button></p>`});
+page({id:'confid',grp:'p',name:'Politique de confidentialité',desc:'Lire la politique de confidentialité (version provisoire).',title:'Politique de confidentialité',bare:true,back:'signup',render:()=>`<button class="lk" data-go="signup">← Retour à l'inscription</button><p class="note">Version provisoire — en cours de validation juridique</p>
+${['Responsable','Données collectées','Localisation','Ce que voit l\'autre partie'].map(s=>`<h3 class="s">${s}</h3><p class="sm">Texte de l'app, non recopié dans la maquette.</p>`).join('')}
+<h3 class="s">Vos droits</h3><p class="p">Vous pouvez demander l'accès, la rectification ou la suppression de vos données en écrivant à info@opconsult.co.</p><button class="lk" data-go="cgu">conditions générales</button>`});
+
+/* ================= Démarrage ================= */
+buildNav();
+go(PAGES.some(p=>p.id===location.hash.slice(1))?location.hash.slice(1):'login',{noHist:true});
+</script>
+</body>
+</html>

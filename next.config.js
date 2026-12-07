@@ -5,7 +5,7 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/:path(admin|demo|client|demo-parcours|presentation|parcours-navigable|landing-particulier|landing-pro|planche-de-marque|maquette-inscription-telephone|plaquettes|animation|animation-pro|animation-inscription|animation-ping|animation-client|animation-prestataire|animation-tuto|animation-tuto-absent|animation-courte|animation-courte-client|animation-courte-prestataire|bienvenue|plan-marketing|maquette).html',
+        source: '/:path(admin|demo|client|demo-parcours|presentation|parcours-navigable|landing-particulier|landing-pro|planche-de-marque|maquette-inscription-telephone|plaquettes|animation|animation-pro|animation-inscription|animation-ping|animation-client|animation-prestataire|animation-tuto|animation-tuto-absent|animation-courte|animation-courte-client|animation-courte-prestataire|bienvenue|plan-marketing|maquette|maquette-jouable-client).html',
         headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
       },
       {
@@ -58,6 +58,8 @@ const nextConfig = {
         { source: '/bienvenue', destination: '/bienvenue.html' },
         { source: '/plan-marketing', destination: '/plan-marketing.html' },
         { source: '/maquette', destination: '/maquette.html' },
+        // Maquettes jouables de validation, une par profil (docs/claude/BRIEF-MAQUETTES-JOUABLES.md).
+        { source: '/maquette-jouable-client', destination: '/maquette-jouable-client.html' },
       ],
       // Plus de fallback vers le prototype client.html : une adresse inconnue
       // renvoie la vraie page « introuvable » (src/app/not-found.tsx, statut 404).
