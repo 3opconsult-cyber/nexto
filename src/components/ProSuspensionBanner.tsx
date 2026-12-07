@@ -24,7 +24,8 @@ export default function ProSuspensionBanner() {
     <div role="alert" style={{ background: 'rgba(179,64,47,.08)', border: '1.5px solid rgba(179,64,47,.35)', borderRadius: 14, padding: 14, marginBottom: 14 }}>
       <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 14, color: '#a8402c' }}>Compte suspendu depuis le {new Date(s.since).toLocaleDateString('fr-FR')}</div>
       <p style={{ fontSize: 12.5, color: '#123644', lineHeight: 1.55, margin: '6px 0 0' }}>
-        {s.reason || 'Une commission PING reste impayée.'}
+        {/* Montants écrits à la française (51,85 € et non 51.85 €), même si le motif vient de la base avec un point. */}
+        {(s.reason || 'Une commission PING reste impayée.').replace(/(\d)\.(\d{2})(?=\s*€)/g, '$1,$2')}
         {s.debt > 0 && <> Montant dû : <b>{(s.debt / 100).toFixed(2).replace('.', ',')} €</b>.</>}
         {' '}Vous n&apos;apparaissez plus sur la carte et aucun versement n&apos;est effectué tant que la situation n&apos;est pas régularisée.
       </p>

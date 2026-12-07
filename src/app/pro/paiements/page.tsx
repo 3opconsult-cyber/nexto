@@ -54,6 +54,9 @@ export default function ProPaiementsPage() {
   const [owed, setOwed] = useState<Transfer[]>([])
   const [toConfirm, setToConfirm] = useState<Transfer[]>([])
   const [editIban, setEditIban] = useState(false)
+  // Listes longues (4/12/2026, « less is more ») : 5 lignes d'abord, les plus urgentes ; le reste derrière un appui.
+  const [allOwed, setAllOwed] = useState(false)
+  const [allConfirm, setAllConfirm] = useState(false)
   const [rate, setRate] = useState<number | null>(null)
   const [pingIban, setPingIban] = useState<{ iban: string; bic: string; beneficiary: string } | null>(null)
   const [vbusy, setVbusy] = useState<string | null>(null)
@@ -211,7 +214,7 @@ export default function ProPaiementsPage() {
           <div className="a-h" style={{ margin: '0 0 6px' }}>Commissions à régler à PING</div>
           <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, overflow: 'hidden' }}>
             {owed.length === 0 && <div style={{ padding: 16, fontSize: 15, color: '#4E6470' }}>Rien à régler.</div>}
-            {owed.map((t, i) => {
+            {(allOwed ? owed : owed.slice(0, 5)).map((t, i) => {
               const sst = transferState(t)
               const open = sst === 'a_payer' || sst === 'en_retard'
               return (
@@ -226,6 +229,9 @@ export default function ProPaiementsPage() {
                 </div>
               )
             })}
+            {!allOwed && owed.length > 5 && (
+              <button type="button" onClick={() => setAllOwed(true)} style={{ width: '100%', minHeight: 48, border: 'none', borderTop: '1px solid #E3EAE8', background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Voir les {owed.length - 5} autres</button>
+            )}
           </div>
           <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, padding: 14, marginTop: 20 }}>
             <b style={{ fontSize: 15, color: '#123644' }}>Virer à PING</b>
@@ -247,7 +253,7 @@ export default function ProPaiementsPage() {
           <div className="a-h" style={{ margin: '0 0 6px' }}>Virements de vos clients à vérifier</div>
           <div style={{ background: '#fff', border: '1px solid #E7EDEB', borderRadius: 16, overflow: 'hidden' }}>
             {toConfirm.length === 0 && <div style={{ padding: 16, fontSize: 15, color: '#4E6470' }}>Tout est reçu.</div>}
-            {toConfirm.map((t, i) => {
+            {(allConfirm ? toConfirm : toConfirm.slice(0, 5)).map((t, i) => {
               const sst = transferState(t)
               return (
                 <div key={t.id} style={{ padding: '14px 0', borderTop: i ? '1px solid #E3EAE8' : 'none' }}>
@@ -280,6 +286,9 @@ export default function ProPaiementsPage() {
                 </div>
               )
             })}
+            {!allConfirm && toConfirm.length > 5 && (
+              <button type="button" onClick={() => setAllConfirm(true)} style={{ width: '100%', minHeight: 48, border: 'none', borderTop: '1px solid #E3EAE8', background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Voir les {toConfirm.length - 5} autres</button>
+            )}
             {rowErr && <p style={{ color: '#B3402F', fontSize: 15, margin: '0 0 8px' }}>{rowErr}</p>}
           </div>
           <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.5, margin: '12px 0 0' }}>Le client a annoncé son virement : notez « Reçu » dès qu’il apparaît sur votre compte, ou « Non reçu » s’il manque.</p>
