@@ -73,7 +73,7 @@ export default function AdminVisites() {
     const coords = profile ? [profile.phone_enc, [profile.address, profile.city].filter(Boolean).join(', ')].filter(Boolean) : []
     return {
       sid, sorted, name, coords,
-      role: profile ? (profile.is_pro ? 'Pro' : 'Particulier') : null,
+      role: profile ? (profile.is_pro ? 'Pro' : 'Client') : null,
       pageCount: pageViews.length,
       comments,
       debut: sorted[0].created_at,

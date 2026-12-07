@@ -7,18 +7,22 @@ import { useEffect, useRef, useState } from 'react'
  * sinon, ou si la caméra est refusée, saisie du code à 6 chiffres affiché sous le QR du client.
  * Aucune image n'est envoyée nulle part : la lecture se fait dans le navigateur.
  */
-export default function QrScanner({ onResult, onCancel, title, hint, busy }: {
+export default function QrScanner({ onResult, onCancel, title, hint, busy, codeOnly }: {
   onResult: (value: string) => void
   onCancel: () => void
   title: string
   hint?: string
   busy?: boolean
+  /** Saisie du code seule : pas de caméra, clavier chiffres, champ en vue (« Saisir le code »). */
+  codeOnly?: boolean
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [camera, setCamera] = useState<'starting' | 'on' | 'off'>('starting')
   const [why, setWhy] = useState('')
   const [code, setCode] = useState('')
   const doneRef = useRef(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (codeOnly) setTimeout(() => inputRef.current?.focus(), 80) }, [codeOnly])
   const cbRef = useRef(onResult)
   cbRef.current = onResult
 
@@ -28,6 +32,7 @@ export default function QrScanner({ onResult, onCancel, title, hint, busy }: {
     let alive = true
     doneRef.current = false
     async function start() {
+      if (codeOnly) { setCamera('off'); return }
       const BD = (typeof window !== 'undefined' ? (window as any).BarcodeDetector : undefined)
       if (!BD || !navigator.mediaDevices?.getUserMedia) {
         setCamera('off'); setWhy('Ce navigateur ne lit pas les QR : saisissez le code à 6 chiffres affiché sous le QR du client.')
@@ -105,10 +110,10 @@ export default function QrScanner({ onResult, onCancel, title, hint, busy }: {
 
         <div style={{ marginTop: 14, padding: 12, borderRadius: 14, background: 'rgba(255,255,255,.08)' }}>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,.85)', marginBottom: 8 }}>
-            {camera === 'on' ? 'Le scan ne passe pas ? Saisissez le code à 6 chiffres du client' : 'Code à 6 chiffres du client'}
+            {codeOnly ? 'Code à 6 chiffres affiché sous le QR du client' : camera === 'on' ? 'Le scan ne passe pas ? Saisissez le code à 6 chiffres du client' : 'Code à 6 chiffres du client'}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            <input ref={inputRef} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" aria-label="Code à 6 chiffres"
               style={{ flex: 1, minWidth: 0, borderRadius: 10, border: 'none', padding: '10px', fontSize: 18, letterSpacing: 5, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }} />
             <button onClick={() => { if (code.length === 6) { doneRef.current = true; onResult(code) } }} disabled={busy || code.length !== 6}

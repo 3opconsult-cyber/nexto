@@ -20,6 +20,12 @@ export type MissionLine = {
   /** Mission du jour : ajoute l'accès direct au QR et au code (audit 27/11). */
   today?: boolean
   extra?: React.ReactNode
+  /** Rôle de l'utilisateur sur cette mission (7/12) : « Commande reçue » et « Fiche du client » côté prestataire, « Commande » et « Fiche du prestataire » côté client. */
+  side?: 'pro' | 'client'
+  /** Mission terminée ou annulée : « Mission du jour » n'est plus proposée. */
+  over?: boolean
+  /** Prestataire de la mission (pour /pro/[id], côté client). */
+  sellerId?: string
 }
 
 const TONE: Record<string, { bg: string; fg: string }> = {
@@ -33,7 +39,7 @@ function Action({ label, href, primary }: { label: string; href: string; primary
   useEffect(() => { try { router.prefetch(href) } catch { } }, [router, href])
   return (
     <button type="button" onClick={() => router.push(href)}
-      style={{ flex: '1 1 0', minWidth: 0, minHeight: 44, padding: '0 6px', borderRadius: 12, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif', fontWeight: 700, fontSize: 15,
+      style={{ flex: '1 1 calc(50% - 8px)', minWidth: 0, minHeight: 44, padding: '0 6px', borderRadius: 12, cursor: 'pointer', whiteSpace: 'nowrap', fontFamily: 'Inter, sans-serif', fontWeight: 700, fontSize: 15,
         border: primary ? 'none' : '1.5px solid #DCE5E3', background: primary ? '#0B8374' : '#fff', color: primary ? '#fff' : '#123644' }}>
       {label}
     </button>
@@ -52,11 +58,13 @@ export function MissionLineRow({ m, first }: { m: MissionLine; first?: boolean }
         </div>
         <span style={{ fontSize: 15, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: tone.bg, color: tone.fg, flexShrink: 0, lineHeight: 1.5 }}>{m.state}</span>
       </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
         <Action label="Conversation" href={`/mission/${m.id}/chat`} primary />
-        {m.today && <Action label="QR et code" href={`/mission/${m.id}/jour?retour=agenda`} primary />}
+        {!m.over && <Action label="Mission du jour" href={`/mission/${m.id}/jour?retour=agenda`} primary={!!m.today} />}
+        <Action label={m.side === 'pro' ? 'Commande reçue' : 'Commande'} href={`/mission/${m.id}/commande`} />
         {m.hasInvoice && <Action label="Facture" href={`/mission/${m.id}/facture`} />}
-        {!m.today && <Action label="Mission" href={`/mission/${m.id}/commande`} />}
+        {m.side === 'pro' && <Action label="Fiche du client" href={`/mission/${m.id}/fiche-client`} />}
+        {m.side === 'client' && m.sellerId && <Action label="Fiche du prestataire" href={`/pro/${m.sellerId}`} />}
       </div>
       {m.extra && <div style={{ marginTop: 12 }}>{m.extra}</div>}
     </div>

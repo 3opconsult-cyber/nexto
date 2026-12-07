@@ -328,8 +328,8 @@ function Deroule({ tx, invoices, isBuyer, go, back, cancelled, ended }: { tx: an
     { label: 'Facture', when: null, ok: invoices > 0, open: () => go('facture'), action: 'PDF, WhatsApp, e-mail' },
   ]
   const cur = steps.findIndex(s => !s.ok)
-  // Prestataire : validation sans chercher, sous l'étape concernée. Mêmes écrans qu'avant (/jour?scan ouvre le scanner,
-  // dont le champ « code à 6 chiffres » sert à la saisie ; /jour?absent ouvre la démarche client absent). Aucune validation ici.
+  // Prestataire : validation sans chercher, sous l'étape concernée. Mêmes écrans qu'avant (/jour?scan ouvre la caméra,
+  // /jour?scan=code la saisie du code à 6 chiffres seule ; /jour?absent ouvre la démarche client absent). Aucune validation ici.
   const sellerLive = !isBuyer && !cancelled && !ended && !done
   const arrivalPending = sellerLive && !!tx.en_route_at && !tx.arrived_at
   const endPending = sellerLive && !!tx.arrived_at
@@ -338,7 +338,7 @@ function Deroule({ tx, invoices, isBuyer, go, back, cancelled, ended }: { tx: an
     <div style={{ padding: '0 0 12px 36px' }}>
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" data-deroule-scan style={btn} onClick={() => go('jour?scan')}>{fin ? 'Scanner le QR code de fin' : 'Scanner le QR code'}</button>
-        <button type="button" data-deroule-code style={{ ...btn, background: '#fff', color: '#123644', boxShadow: 'inset 0 0 0 1.5px #DCE5E3' }} onClick={() => go('jour?scan')}>{fin ? 'Saisir le code de fin' : 'Saisir le code'}</button>
+        <button type="button" data-deroule-code style={{ ...btn, background: '#fff', color: '#123644', boxShadow: 'inset 0 0 0 1.5px #DCE5E3' }} onClick={() => go('jour?scan=code')}>{fin ? 'Saisir le code de fin' : 'Saisir le code'}</button>
       </div>
       {!fin && <button type="button" className="a-link" data-deroule-absent style={{ minHeight: 44, marginTop: 4 }} onClick={() => go('jour?absent')}>Le client n’est pas là</button>}
     </div>

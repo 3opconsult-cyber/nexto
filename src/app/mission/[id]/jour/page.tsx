@@ -56,6 +56,8 @@ export default function MissionDuJour() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [legacyCode, setLegacyCode] = useState<{ code: string; expires_at: string } | null>(null)
   const autoOpened = useRef(false)
+  // ?scan=code : saisie directe du code à 6 chiffres, sans caméra (depuis « Commande reçue »).
+  const [codeOnly, setCodeOnly] = useState(false)
 
   const load = useCallback(async () => {
     const supabase = createClient()
@@ -113,7 +115,7 @@ export default function MissionDuJour() {
     if (autoOpened.current || !tx || !uid || v2 === null) return
     autoOpened.current = true
     const q = new URLSearchParams(window.location.search)
-    if (isSeller && q.has('scan') && !tx.completed_at && (tx.arrived_at || tx.en_route_at)) setScan(tx.arrived_at ? 'fin' : 'arrivee')
+    if (isSeller && q.has('scan') && !tx.completed_at && (tx.arrived_at || tx.en_route_at)) { setCodeOnly(q.get('scan') === 'code'); setScan(tx.arrived_at ? 'fin' : 'arrivee') }
     if (isSeller && q.has('absent')) { setWantAbsent(true); setAbsentOpen(true) }
   }, [tx, uid, v2, isSeller])
 
@@ -273,21 +275,21 @@ export default function MissionDuJour() {
                 <>
                   <AbsentProcess txId={tx.id} uid={uid} phase="arrivee" clientName={name || undefined} remote={remA} onDone={load} />
                   {remA?.etat !== 'en_attente' && (
-                    <button style={{ ...link, display: 'block', margin: '10px auto 0', minHeight: 44 }} onClick={() => { setMsg(null); setScan('arrivee') }}>
+                    <button style={{ ...link, display: 'block', margin: '10px auto 0', minHeight: 44 }} onClick={() => { setMsg(null); setCodeOnly(false); setScan('arrivee') }}>
                       {pn} est là ? Scanner son QR
                     </button>
                   )}
                 </>
               ) : v48 ? (
                 <>
-                  <button style={primary} onClick={() => { setMsg(null); setScan('arrivee') }}>Scanner le QR du client</button>
+                  <button style={primary} onClick={() => { setMsg(null); setCodeOnly(false); setScan('arrivee') }}>Scanner le QR du client</button>
                   {winA?.warning && PRESENCE_WARNING[winA.warning] && <p style={{ fontSize: 15, color: '#8a6520', textAlign: 'center', marginTop: 6 }}>{PRESENCE_WARNING[winA.warning]}</p>}
                   <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Aucune position n&apos;est relevée.</p>
                   <button style={{ ...link, display: 'block', margin: '4px auto 0', minHeight: 44 }} onClick={() => setAbsentOpen(true)}>Le client n&apos;est pas là ? Démarche client absent</button>
                 </>
               ) : (
                 <>
-                  <button style={primary} onClick={() => { setMsg(null); setScan('arrivee') }}>Scanner le QR du client</button>
+                  <button style={primary} onClick={() => { setMsg(null); setCodeOnly(false); setScan('arrivee') }}>Scanner le QR du client</button>
                   {winA?.warning && PRESENCE_WARNING[winA.warning] && <p style={{ fontSize: 15, color: '#8a6520', textAlign: 'center', marginTop: 6 }}>{PRESENCE_WARNING[winA.warning]}</p>}
                   <div style={{ marginTop: 10 }}>
                     <RemotePresence key={wantAbsent ? 'a1' : 'a0'} initialOpen={wantAbsent} txId={tx.id} phase="arrivee" v2={!!v2} remote={remA} onDone={load} />
@@ -314,20 +316,20 @@ export default function MissionDuJour() {
                 <div style={{ marginTop: 12 }}>
                   <AbsentProcess txId={tx.id} uid={uid} phase="fin" clientName={name || undefined} remote={remF} preview={preview} forfait={forfaitPlus} onDone={load} />
                   {remF?.etat !== 'en_attente' && (
-                    <button style={{ ...link, display: 'block', margin: '10px auto 0', minHeight: 44 }} onClick={() => { setMsg(null); setScan('fin') }}>
+                    <button style={{ ...link, display: 'block', margin: '10px auto 0', minHeight: 44 }} onClick={() => { setMsg(null); setCodeOnly(false); setScan('fin') }}>
                       {pn} est là ? Scanner son QR de fin
                     </button>
                   )}
                 </div>
               ) : v48 ? (
                 <>
-                  <button style={{ ...primary, marginTop: 12 }} onClick={() => { setMsg(null); setScan('fin') }}>Terminer la mission</button>
+                  <button style={{ ...primary, marginTop: 12 }} onClick={() => { setMsg(null); setCodeOnly(false); setScan('fin') }}>Terminer la mission</button>
                   <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Scannez le QR de fin affiché chez le client.</p>
                   <button style={{ ...link, display: 'block', margin: '4px auto 0', minHeight: 44 }} onClick={() => setAbsentOpen(true)}>Le client n&apos;est pas là ? Fin à distance (code de fin)</button>
                 </>
               ) : (
                 <>
-                  <button style={{ ...primary, marginTop: 12 }} onClick={() => { setMsg(null); setScan('fin') }}>Terminer la mission</button>
+                  <button style={{ ...primary, marginTop: 12 }} onClick={() => { setMsg(null); setCodeOnly(false); setScan('fin') }}>Terminer la mission</button>
                   <p style={{ fontSize: 15, color: '#4E6470', textAlign: 'center', marginTop: 6 }}>Scannez le QR de fin affiché chez le client.</p>
                   {v2 && <div style={{ marginTop: 6 }}><RemotePresence txId={tx.id} phase="fin" v2 remote={remF} onDone={load} /></div>}
                 </>
@@ -483,7 +485,7 @@ export default function MissionDuJour() {
       </div>
 
       {scan && (
-        <QrScanner key={scanKey} busy={busy} onResult={handleScan} onCancel={() => setScan(null)}
+        <QrScanner key={scanKey} busy={busy} codeOnly={codeOnly} onResult={handleScan} onCancel={() => setScan(null)}
           title={scan === 'arrivee' ? 'Scanner le QR d’arrivée du client' : 'Scanner le QR de fin du client'}
           hint={scan === 'arrivee' ? 'Le client l’affiche dans « Mission du jour ». Un QR laissé sur place fonctionne aussi.' : 'Le client l’affiche dans « Mission du jour ».'} />
       )}

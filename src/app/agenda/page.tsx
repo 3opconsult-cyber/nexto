@@ -207,6 +207,7 @@ export default function AgendaPage() {
       service: t.requests?.category ? (TRAD[t.requests.category] || t.requests.category) : 'Mission',
       time: when === 'time' ? hhmm(iso) : new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }),
       state, tone, hasInvoice: invoiceTx.has(t.id), today: isTodayMission(t),
+      side: mode === 'pro' ? 'pro' : 'client', over: ended || DONE.includes(t.status), sellerId: t.seller_id,
     }
   }
   const dayLines: MissionLine[] = dayPick
