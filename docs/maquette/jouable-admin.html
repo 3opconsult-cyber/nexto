@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PING · Maquette jouable · Admin</title>
+<!-- Maquette jouable de validation, profil Admin (équipe PING). Demande de Romain du 7/12/2026
+     (docs/claude/BRIEF-MAQUETTES-JOUABLES.md). App prise comme référence : 7/12/2026, commit 9f4c391.
+     Fichier autonome : aucune donnée réelle, aucune écriture, aucun appel réseau hors polices.
+     Copie identique : public/maquette-jouable-admin.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#123644;--teal:#12B39C;--tealD:#0B8374;--coral:#FF7A66;--gold:#F2A93B;--green:#2FD06E;--paper:#F3F6F5;--line:#E7EDEB;--line2:#DCE5E3;--slate:#4E6470;--danger:#B3402F;--dangerBg:rgba(179,64,47,.1);--warn:#8A6520;--warnBg:#FFF7ED;--land:#ECEAE3;--water:#A9D3E6;--park:#C9DEB2;
+--fh:'Quicksand',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--fb);font-size:15px;line-height:1.45;color:var(--ink);background:#E9EFED;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+h1,h2,h3,p{margin:0}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1120px;margin:0 auto;padding:14px 10px 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:940px){.wrap{grid-template-columns:412px minmax(0,1fr);padding:24px 20px 40px;align-items:start}.phoneCol{position:sticky;top:16px}}
+
+/* ---------- Téléphone ---------- */
+.phone{position:relative;width:100%;max-width:412px;margin:0 auto;height:min(800px,calc(100vh - 28px));min-height:600px;background:var(--paper);border:8px solid var(--ink);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(18,54,68,.22)}
+.top{flex:none;display:flex;align-items:center;gap:2px;height:56px;padding:0 4px;background:#fff;border-bottom:1px solid var(--line)}
+.top .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink);position:relative;flex:none}
+.top .ib[hidden]{display:grid;visibility:hidden}
+.top h1{flex:1;min-width:0;font-family:var(--fh);font-weight:700;font-size:18px;text-align:center;overflow-wrap:anywhere;line-height:1.15}
+.dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--danger);border:2px solid #fff}
+.body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px 14px 22px;-webkit-overflow-scrolling:touch}
+.body.flush{padding:0}
+.tabs{flex:none;display:flex;background:#fff;border-top:1px solid var(--line)}
+.tabs button{flex:1 1 auto;padding:0 3px;min-width:44px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;letter-spacing:-.02em;font-weight:600;color:var(--slate)}
+.tabs button.on{color:var(--tealD)}
+.tabs button.mis{color:var(--tealD)}
+.tabs button.mis span.r{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#0B8374,#08695D);color:#fff;display:grid;place-items:center;margin-top:-4px}
+.tabs[hidden]{display:none}
+
+/* ---------- Volets ---------- */
+.veil{position:absolute;inset:0;background:rgba(18,54,68,.45);display:none;z-index:20}
+.veil.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .22s ease;z-index:21}
+.sheet.on{transform:none}
+.sheet .sh{flex:none;display:flex;align-items:center;gap:6px;padding:8px 6px 4px 16px}
+.sheet .sh h2{flex:1;min-width:0;font-family:var(--fh);font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.sheet .sh button{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}
+.sheet .sb{overflow-y:auto;overflow-x:hidden;padding:4px 16px 20px}
+@media(prefers-reduced-motion:reduce){.sheet{transition:none}}
+
+/* ---------- Briques d'écran ---------- */
+.body>*+*,.sb>*+*{margin-top:12px}
+h2.t{font-family:var(--fh);font-size:19px;font-weight:700;line-height:1.2}
+h3.s{font-family:var(--fh);font-size:16px;font-weight:700;margin-top:20px}
+.k{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--slate);margin-top:20px}
+.p{color:var(--slate);font-size:15px}
+.sm{font-size:13px;color:var(--slate)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.card>*+*{margin-top:8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 2px;border-bottom:1px solid var(--line);text-align:left}
+.row:last-child{border-bottom:0}
+.row .g{flex:1;min-width:0}
+.row .g b{display:block;font-weight:600;overflow-wrap:anywhere}
+.row .g span{display:block;font-size:13px;color:var(--slate);overflow-wrap:anywhere}
+.row .ic{width:40px;height:40px;border-radius:12px;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center;flex:none}
+
+.row .g span.ex,.row .g span.stars{display:inline-block}
+.row .g b span.badge{display:inline-flex;font-size:13px}
+.row .ch{color:var(--slate);flex:none}
+.list{background:#fff;border:1px solid var(--line);border-radius:16px;padding:2px 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:10px 14px;border-radius:14px;background:var(--tealD);color:#fff;font-weight:700;font-size:15px;text-align:center;overflow-wrap:anywhere}
+.btn.g2{background:#fff;color:var(--tealD);border:1.5px solid var(--tealD)}
+.btn.gh{background:#fff;color:var(--ink);border:1px solid var(--line2)}
+.btn.dg{background:#fff;color:var(--danger);border:1.5px solid var(--danger)}
+.btn.red{background:var(--danger)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.two{display:flex;gap:8px}
+.two>*{flex:1;min-width:0}
+.lk{display:inline-flex;align-items:center;min-height:44px;color:var(--tealD);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;background:#fff;border:1.5px solid var(--line2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;max-width:100%;text-align:left}
+.chip.on{background:var(--tealD);border-color:var(--tealD);color:#fff}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{flex:1;min-width:0;min-height:44px;border-radius:11px;font-weight:600;font-size:13px;color:var(--slate);text-align:center;padding:2px 3px;overflow-wrap:anywhere;line-height:1.2}
+.seg button.on{background:var(--tealD);color:#fff}
+.fld{display:block}
+.fld>span{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.fld input,.fld textarea,.fld select{width:100%;min-height:48px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.fld textarea{min-height:90px;resize:vertical}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:3px 9px;border-radius:10px;background:rgba(11,131,116,.12);color:var(--tealD);max-width:100%}
+.badge.w{background:var(--warnBg);color:var(--warn)}
+.badge.d{background:var(--dangerBg);color:var(--danger)}
+.badge.n{background:var(--paper);color:var(--slate)}
+.ex{display:inline-block;font-size:13px;font-weight:700;color:var(--warn);background:var(--warnBg);border:1px dashed #D9B36A;border-radius:8px;padding:0 6px;vertical-align:middle;white-space:nowrap}
+.note{background:var(--warnBg);border:1px solid #EFD9AE;border-radius:14px;padding:12px;color:#5E4514;font-size:14px}
+.note.t{background:rgba(11,131,116,.08);border-color:rgba(11,131,116,.25);color:var(--ink)}
+.note.r{background:var(--dangerBg);border-color:rgba(179,64,47,.35);color:#7A2B1F}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--tealD)}
+.step i{flex:1;height:6px;border-radius:3px;background:var(--line2);position:relative;overflow:hidden}
+.step i b{position:absolute;left:0;top:0;bottom:0;background:var(--tealD);border-radius:3px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--fh);font-weight:700;flex:none}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--slate);min-width:0}
+.kv b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.stars{color:var(--gold);letter-spacing:1px}
+.sticky{position:sticky;bottom:-22px;margin:16px -14px -22px;padding:10px 14px 14px;background:#fff;border-top:1px solid var(--line)}
+.center{text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--fh);font-weight:700;font-size:30px;letter-spacing:.02em}
+.toast{position:absolute;left:14px;right:14px;bottom:74px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;font-weight:600;z-index:30;display:none;text-align:center}
+.toast.on{display:block}
+
+.demo{border:2px dashed #9DB3BC;border-radius:14px;padding:10px;background:#F7FAFA}
+.demo>b{display:block;font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.04em}
+.demo>*+*{margin-top:8px}
+/* Carte dessinée */
+.map{position:relative;height:100%;min-height:420px;background:var(--land);overflow:hidden}
+.map svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);min-width:44px;min-height:44px;padding:5px 9px;border-radius:22px 22px 22px 4px;background:var(--tealD);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;gap:5px;box-shadow:0 3px 8px rgba(18,54,68,.3);white-space:nowrap}
+.pin.off{background:#8A9AA2}
+.pin .gd{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+.me{position:absolute;width:18px;height:18px;border-radius:50%;background:#2B7BE4;border:3px solid #fff;box-shadow:0 0 0 8px rgba(43,123,228,.18);transform:translate(-50%,-50%)}
+.mtop{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;z-index:2}
+.mtop button{min-height:46px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(18,54,68,.18);font-weight:600;display:flex;align-items:center;gap:8px;padding:0 12px;min-width:46px;justify-content:center}
+.mtop button.w{flex:1;min-width:0;justify-content:flex-start;text-align:left;font-size:14px;line-height:1.2}
+.mside{position:absolute;right:10px;top:68px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.mside button{width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(18,54,68,.18);display:grid;place-items:center;font-weight:700;font-size:13px}
+.mbot{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:10px 14px 14px;box-shadow:0 -4px 14px rgba(18,54,68,.14);z-index:3;max-height:74%;overflow-y:auto}
+.mbot>*+*{margin-top:10px}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto}
+
+/* Chat */
+.msg{max-width:84%;padding:9px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere}
+.msg.me2{margin-left:auto;background:var(--tealD);color:#fff;border-color:var(--tealD)}
+.msg.sys{max-width:100%;background:transparent;border:0;text-align:center;font-size:13px;color:var(--slate);padding:2px}
+.inp{display:flex;gap:8px;align-items:flex-end}
+.inp input{flex:1;min-width:0;min-height:48px;border:1.5px solid var(--line2);border-radius:24px;padding:8px 14px;font:inherit;font-size:16px}
+.inp button{width:48px;height:48px;border-radius:50%;background:var(--tealD);color:#fff;display:grid;place-items:center;flex:none}
+
+/* Frise */
+.frise{display:flex;flex-direction:column;gap:0}
+.frise div{display:flex;gap:12px;align-items:flex-start;min-height:40px;position:relative;padding-bottom:8px}
+.frise div::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);background:#fff;flex:none;margin-top:2px;z-index:1}
+.frise div::after{content:"";position:absolute;left:7px;top:18px;bottom:-2px;width:2px;background:var(--line2)}
+.frise div:last-child::after{display:none}
+.frise div.ok::before{background:var(--tealD);border-color:var(--tealD)}
+.frise div.now::before{border-color:var(--tealD);box-shadow:0 0 0 4px rgba(11,131,116,.18)}
+.frise div.ok::after{background:var(--tealD)}
+.frise span{font-weight:600}
+.frise small{display:block;font-size:13px;color:var(--slate);font-weight:400}
+
+/* Calendrier */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;text-align:center;margin-left:-9px;margin-right:-9px}
+.cal span{font-size:13px;color:var(--slate);font-weight:600;padding:4px 0}
+.cal button{min-height:44px;border-radius:10px;font-weight:600;font-size:14px;position:relative}
+.cal button.has::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--tealD)}
+.cal button.on{background:var(--tealD);color:#fff}
+.cal button.on::after{background:#fff}
+.qr{width:190px;height:190px;margin:0 auto;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+
+/* ---------- Navigation de la maquette ---------- */
+.nav header{margin-bottom:10px}
+.nav header .lg{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:700;font-size:22px}
+.nav header p{color:var(--slate);font-size:14px;margin-top:4px}
+.nav .grp{font-family:var(--fh);font-weight:700;font-size:15px;margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
+.nav .grp i{width:12px;height:12px;border-radius:4px;flex:none}
+.nl{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1040px){.nl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nc{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:60px;padding:10px 12px;background:#fff;border:1.5px solid var(--line);border-radius:14px;text-align:left}
+.nc .n{width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;flex:none}
+.nc b{display:block;font-weight:700;overflow-wrap:anywhere}
+.nc span.d{display:block;font-size:13px;color:var(--slate);overflow-wrap:anywhere}
+.nc.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:0 6px 16px rgba(18,54,68,.25)}
+.nc.on span.d{color:#D5E3E0}
+.nav footer{margin-top:22px;font-size:13px;color:var(--slate)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phoneCol">
+    <div class="phone" id="phone" aria-label="Téléphone de la maquette">
+      <div class="top">
+        <button class="ib" id="bBack" aria-label="Retour"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <h1 id="ttl"></h1>
+        <button class="ib" id="bBell" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="dot" id="bDot"></span></button>
+      </div>
+      <div class="body" id="body"></div>
+      <nav class="tabs" id="tabs" aria-label="Onglets"></nav>
+      <div class="veil" id="veil"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+        <div class="sh"><h2 id="shT"></h2><button id="shX" aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="sb" id="shB"></div>
+      </div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+  <div class="nav">
+    <header>
+      <div class="lg"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg>PING · Admin</div>
+      <p>Maquette jouable de validation. Touchez une carte : la page s'ouvre dans le téléphone. Tout se joue aussi dans le téléphone.</p>
+      <p>App prise comme référence : 7/12/2026. Les chiffres marqués <span class="ex">Exemple</span> sont inventés pour la démonstration.</p>
+    </header>
+    <div id="navList"></div>
+    <footer>Maquette seulement : rien n'est enregistré, aucun paiement, aucun message envoyé.</footer>
+  </div>
+</div>
+<script>
+/* ================= Moteur ================= */
+const $=s=>document.querySelector(s);
+const I={
+map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ag:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/>',
+prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+mis:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+doc:'<path d="M6 2h9l3 3v17l-3-2-3 2-3-2-3 2V2z"/>',
+heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+alert:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+tag:'<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+id:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.4"/><path d="M14 10h4M14 14h3"/>',
+list:'<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/>',
+eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/>',
+shield:'<path d="M12 3l8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V7z"/><path d="M9 12l2 2 4-4"/>',
+check:'<path d="M20 6L9 17l-5-5"/>',
+chev:'<path d="M9 6l6 6-6 6"/>',
+down:'<path d="M6 9l6 6 6-6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+close:'<path d="M6 6l12 12M18 6L6 18"/>',
+filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+loc:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+s_menage:'<path d="M5 9h14l-1.6 11H6.6z"/><path d="M8 9a4 4 0 0 1 8 0"/><path d="M9.5 13v3M14.5 13v3"/>',
+s_repassage:'<path d="M2 18h16a3 3 0 0 0 3-3v-3a5 5 0 0 0-5-5H9a7 7 0 0 0-7 7z"/><path d="M11 7V5h5"/><path d="M6 14h9"/>',
+s_nettoyage:'<path d="M9 3h5v4H9z"/><path d="M14 4h3l2 2"/><path d="M8 7h7l1 4v9a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-9z"/><path d="M10 13h3"/>',
+send:'<path d="M4 12l16-8-6 16-3-6z"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/>',
+qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v7M14 20h3"/>',
+cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>',
+home:'<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
+gift:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 13h18M12 9v12M12 9c-4 0-5-5-2-5 2 0 2 5 2 5zM12 9c4 0 5-5 2-5-2 0-2 5-2 5z"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 1-1 1.700M12 17h.01"/>',
+out:'<path d="M9 4H5v16h4M14 8l4 4-4 4M18 12H9"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+};
+const ic=(n,sz)=>`<svg class="i"${sz?` style="width:${sz}px;height:${sz}px"`:''} viewBox="0 0 24 24" aria-hidden="true">${I[n]||I.doc}</svg>`;
+const EX='<span class="ex">Exemple</span>';
+const S={};            // état de la maquette (choix faits dans les écrans)
+const PAGES=[];        // {id,grp,name,desc,title,tab,back,bare,flush,render}
+const SHEETS={};       // id -> {title,render}
+const GROUPS=[];       // {id,name,color}
+let cur=null,hist=[],curSheet=null;
+function page(o){PAGES.push(o)}
+function sheet(id,title,render){SHEETS[id]={title,render}}
+function go(id,opt){
+  const p=PAGES.find(x=>x.id===id); if(!p) return;
+  closeSheet(true);
+  if(cur&&cur!==id&&!(opt&&opt.noHist)) hist.push(cur);
+  if(opt&&opt.reset) hist=[];
+  cur=id; draw(); $('#body').scrollTop=0; if(p.open&&!(opt&&opt.noOpen)) openSheet(p.open);
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+}
+function back(){
+  const p=PAGES.find(x=>x.id===cur);
+  const to=hist.pop()||(p&&p.back);
+  if(to){const h=hist.slice();go(to,{noHist:true});hist=h}
+}
+function draw(){
+  const p=PAGES.find(x=>x.id===cur), keep=$('#body').scrollTop;
+  $('#ttl').textContent=typeof p.title==='function'?p.title():p.title;
+  $('#bBack').hidden=!(hist.length||p.back);
+  $('#bBell').hidden=!!p.bare;
+  $('#bDot').style.display=S.notifLues?'none':'';
+  const b=$('#body'); b.className='body'+(p.flush?' flush':''); b.innerHTML=p.render(); b.scrollTop=keep;
+  const t=$('#tabs'); t.hidden=!!p.bare;
+  t.innerHTML=TABS.filter(x=>!x.cond||x.cond()).map(x=>`<button data-tab="${x.id}" class="${x.cls||''}${p.tab===x.id?' on':''}"${p.tab===x.id?' aria-current="page"':''}>${x.cls?`<span class="r">${ic(x.icon)}</span>`:ic(x.icon)}<span>${x.label}</span></button>`).join('');
+  document.querySelectorAll('.nc').forEach(n=>{const on=n.dataset.nav===cur;n.classList.toggle('on',on);if(on)n.setAttribute('aria-current','true');else n.removeAttribute('aria-current')});
+}
+function openSheet(id){
+  const s=SHEETS[id]; if(!s) return;
+  curSheet=id; $('#shT').textContent=typeof s.title==='function'?s.title():s.title; $('#shB').innerHTML=s.render(); $('#shB').scrollTop=0;
+  $('#veil').classList.add('on'); $('#sheet').classList.add('on');
+}
+function closeSheet(silent){curSheet=null;$('#veil').classList.remove('on');$('#sheet').classList.remove('on')}
+function redraw(){ if(curSheet){const s=SHEETS[curSheet];const k=$('#shB').scrollTop;$('#shT').textContent=typeof s.title==='function'?s.title():s.title;$('#shB').innerHTML=s.render();$('#shB').scrollTop=k} draw(); }
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+const ACT={};          // actions nommées : data-act="nom" data-v="valeur"
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-go],[data-sheet],[data-act],[data-tab],[data-nav],[data-set],[data-close]'); if(!el) return;
+  const d=el.dataset;
+  if(el.disabled) return;
+  if(d.nav){const np=PAGES.find(x=>x.id===d.nav);if(np&&np.init)np.init();hist=[];go(d.nav,{noHist:true});if(window.innerWidth<940)$('#phone').scrollIntoView({block:'start'});return}
+  if(d.tab){const t=TABS.find(x=>x.id===d.tab);hist=[];go(t.page,{noHist:true});return}
+  if(d.set){const [k,v]=d.set.split('=');S[k]=v===undefined?!S[k]:(v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v);}
+  if(d.act&&ACT[d.act]){ if(ACT[d.act](d.v,el)===false) return; }
+  if(d.close!==undefined) closeSheet();
+  if(d.go) go(d.go); else if(d.sheet){draw();openSheet(d.sheet)} else redraw();
+});
+$('#bBack').onclick=back;
+$('#bBell').onclick=()=>openSheet('notifs');
+$('#shX').onclick=()=>closeSheet();
+$('#veil').onclick=()=>closeSheet();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function buildNav(){
+  let n=0,h='';
+  GROUPS.forEach(g=>{
+    const ps=PAGES.filter(p=>p.grp===g.id); if(!ps.length) return;
+    h+=`<div class="grp"><i style="background:${g.color}"></i>${g.name}</div><div class="nl">`+ps.map(p=>{p.n=++n;return `<button class="nc" data-nav="${p.id}"><span class="n" style="background:${g.color}">${p.n}</span><span><b>${p.name}</b><span class="d">${p.desc}</span></span></button>`}).join('')+'</div>';
+  });
+  $('#navList').innerHTML=h;
+}
+const stepBar=(n,N)=>`<div class="step"><span>Étape ${n} sur ${N}</span><i><b style="width:${Math.round(n/N*100)}%"></b></i></div>`;
+/* ================= Données d'exemple ================= */
+GROUPS.push(
+ {id:'g',name:'Accès et accueil',color:'#4E6470'},
+ {id:'m',name:'Marketplace',color:'#0B8374'},
+ {id:'c',name:'Communication et commercialisation',color:'#8A6520'},
+ {id:'f',name:'Finances',color:'#123644'},
+ {id:'k',name:'Contrôle',color:'#B3402F'});
+const TABS=[
+ {id:'accueil',label:'Accueil',icon:'home',page:'overview'},
+ {id:'users',label:'Utilisateurs',icon:'prof',page:'users'},
+ {id:'tx',label:'Transactions',icon:'card',page:'tx'},
+ {id:'litiges',label:'Litiges',icon:'alert',page:'litiges'},
+ {id:'menu',label:'Menu',icon:'menu',page:'menu'}];
+const PRO='Amélie R.',CL='Camille';
+Object.assign(S,{fictifs:false,voir:'Admin',uTab:'Propose des services',actF:'Tous',convF:'Toutes les conversations',prTab:'Flash terrain',crm:'CRM Pros',cat:{},catF:false,taux:{},piece:'À examiner',ltE:'ouvert',dec:0,virE:'Virement annoncé',susp:false,alerte:true,sigF:'À traiter',sigE:'À traiter',retF:'À traiter',retE:false,msgs:[],sup:[],perso:'pro',notifLues:false});
+const row=(icn,t,sub,attr,right)=>`<button class="row" ${attr}><span class="ic">${ic(icn)}</span><span class="g"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</span>${right||`<span class="ch">${ic('chev')}</span>`}</button>`;
+const fld=(l,ph,type,val)=>`<label class="fld"><span>${l}</span><input type="${type||'text'}" placeholder="${ph||''}" value="${val||''}"></label>`;
+const demo=h=>`<div class="demo"><b>Maquette : jouer la suite</b>${h}</div>`;
+const tile=(n,l,go)=>`<button class="card center" ${go?`data-go="${go}"`:'data-act="toast" data-v="'+l+'"'} style="min-height:76px"><b style="font-size:20px;font-family:var(--fh)">${n}</b><span class="sm" style="display:block">${l} ${EX}</span></button>`;
+const seg=(k,arr)=>`<div class="chips">${arr.map(x=>`<button class="chip ${S[k]===x?'on':''}" data-act="s" data-v="${k}=${x}">${x}</button>`).join('')}</div>`;
+const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+const vide=t=>`<p class="p">${t}</p>`;
+ACT.toast=v=>{toast(v)};
+ACT.s=v=>{const i=v.indexOf('=');S[v.slice(0,i)]=v.slice(i+1)};
+ACT.tog=v=>{const [o,k]=v.split('.');S[o][k]=!S[o][k]};
+const LOGO=`<div class="logo"><svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg>PING</div>`;
+const perim=()=>S.fictifs?'fictifs inclus':'données réelles';
+const SECTIONS=[['','overview','Vue d\'ensemble','home'],['','live','Aperçu réel','eye'],['Marketplace','users','Utilisateurs','prof'],['Marketplace','activite','Activité & annonces','list'],['Marketplace','tx','Transactions','card'],['Marketplace','catalogue','Catalogue des services','tag'],['Communication & commercialisation','prospects','Prospection','send'],['Communication & commercialisation','comm','Supports & visuels','doc'],['Finances','commissions','Commissions','card'],['Finances','docs','Documents & factures','doc'],['Finances','pay','Paiements & séquestre','card'],['Finances','dac7','Déclarations DAC7','doc'],['Contrôle','conformite','Conformité (KYC)','shield'],['Contrôle','litiges','Litiges','alert'],['Contrôle','annulations','Annulations','close'],['Contrôle','signalements','Signalements','alert'],['Contrôle','retours','Retours des testeurs','msg']];
+
+/* ================= 1. Accès et accueil ================= */
+page({id:'login',grp:'g',name:'Connexion de l\'admin',desc:'L\'admin passe par la connexion commune ; un compte non admin est refusé.',title:'Connexion',bare:true,render:()=>S.refus?`${LOGO}<div class="note r">Accès refusé — ce compte n'est pas administrateur. Connectez-vous avec le compte administrateur.</div><button class="btn" data-set="refus=false">Revenir à la connexion</button>`:`${LOGO}<p class="center sm">Super admin</p><div class="card"><h2 class="t">Connexion</h2>${fld('Email','','email')}${fld('Mot de passe','','password')}<button class="btn" data-go="overview">Se connecter</button></div>${demo(`<button class="btn gh" data-set="refus=true">Se connecter avec un compte non admin</button>`)}`});
+page({id:'menu',grp:'g',name:'Menu',desc:'Toutes les sections de l\'admin, dans l\'ordre du menu.',title:'PING · Super admin',tab:'menu',render:()=>{let h='',last=null;SECTIONS.forEach(s=>{if(s[0]!==last){if(last!==null)h+='</div>';h+=(s[0]?`<p class="k">${s[0]}</p>`:'')+'<div class="list">';last=s[0]}h+=row(s[3],s[2],'',`data-go="${s[1]}"`,s[1]==='conformite'&&S.piece==='À examiner'?'<span class="badge w">1</span>':s[1]==='pay'&&S.alerte?'<span class="badge d">1</span>':s[1]==='litiges'&&S.ltE==='ouvert'?'<span class="badge d">1</span>':'')});return h+`</div><div class="card"><b>Admin PING</b><p class="sm">Grasse · super admin</p><button class="chip ${S.fictifs?'on':''}" data-set="fictifs">Fictifs</button><p class="sm">Les comptes et missions de démonstration sont exclus par défaut de tous les chiffres et listes</p></div><label class="fld"><span>Rechercher un prestataire, un client, une transaction ou un litige</span><input placeholder="Rechercher…"></label><button class="lk" data-go="login" style="color:var(--danger)">${ic('out',18)}&nbsp;Se déconnecter</button>`}});
+
+page({id:'overview',grp:'g',name:'Vue d\'ensemble',desc:'La page d\'arrivée : ce qu\'il faut traiter maintenant, les chiffres, les derniers inscrits.',title:'Vue d\'ensemble',tab:'accueil',render:()=>`
+<h3 class="s" style="margin-top:0">À traiter maintenant</h3><div class="list">
+${S.piece==='À examiner'?row('shield','1 pièce à examiner','','data-go="conformite"','<span class="lk" style="text-decoration:none">Voir</span>'):''}
+${S.ltE==='ouvert'?row('alert','1 litige ouvert','','data-go="litiges"','<span class="lk" style="text-decoration:none">Voir</span>'):''}
+${S.alerte?row('card','1 alerte de paiement à traiter','Annulations, absences, virements, commissions, suspensions','data-go="paiements"','<span class="lk" style="text-decoration:none">Voir</span>'):''}
+${S.retE?'':row('msg','1 retour de testeur à traiter','','data-go="retours"','<span class="lk" style="text-decoration:none">Voir</span>')}
+${row('doc','Export DAC7 · exercice 2026 (à brancher avant janvier 2027)','','data-go="dac7"','<span class="lk" style="text-decoration:none">Voir</span>')}</div>
+<p class="k">Voir comme</p><div class="seg">${['Admin','Prestataire','Client'].map(v=>`<button class="${S.voir===v?'on':''}" data-act="s" data-v="voir=${v}">${v}</button>`).join('')}</div>
+${S.voir!=='Admin'?`<div class="note"><b>Vous voyez l'espace ${S.voir==='Client'?'client':'prestataire'} avec votre compte administrateur. Les actions sont réelles.</b><br>${S.voir==='Client'?'Demandes, messages et réservations faits ici sont enregistrés pour de vrai.':'Si votre compte n\'a pas d\'activité prestataire, l\'application ouvre la création d\'activité.'}</div><div class="two"><button class="btn g2" data-sheet="voirS">Ouvrir dans un onglet</button><button class="btn" data-act="s" data-v="voir=Admin">Revenir à l'admin</button></div>`:''}
+<h3 class="s">Activité en cours <span class="sm">${perim()} · cliquer pour le détail</span></h3>
+<div class="two">${tile('1','Annonces en cours','activite')}${tile('2','Missions en attente ou en cours','activite')}</div>
+<div class="two">${tile('66 €','Facturé','tx')}${tile('—','Commissions PING','commissions')}</div>
+<div class="two">${tile('1','Prestataires actifs','users')}${tile(S.ltE==='ouvert'?'1':'0','Litiges ouverts','litiges')}</div>
+<h3 class="s">Derniers inscrits <span class="sm">les plus récents d'abord</span></h3><div class="list">
+<button class="row" data-set="perso=pro" data-sheet="fiche"><span class="av">A</span><span class="g"><b>${PRO}</b><span>Prestataire · 7 déc. · Grasse ${EX}</span><span>Pièces : 1 à examiner</span></span></button>
+<button class="row" data-set="perso=cli" data-sheet="fiche"><span class="av">C</span><span class="g"><b>${CL}</b><span>Particulier · 6 déc. · Grasse ${EX}</span><span>Pièces : Aucune</span></span></button></div><button class="lk" data-go="users">Tous les utilisateurs</button>
+<h3 class="s">Carte des prestataires <span class="sm">position enregistrée à l'inscription</span></h3><div class="two">${tile('1','Actifs sur la carte','users')}${tile('0','En prestation maintenant','users')}</div><p class="sm">Réel — positions au dernier enregistrement de chaque prestataire (géolocalisation prise à l'inscription), pas un flux GPS continu. Statut « en prestation » basé sur le scan d'arrivée réel.</p>
+<h3 class="s">Volume & commissions <span class="sm">évolution mensuelle</span></h3>${vide('Données disponibles au lancement')}<button class="lk" data-go="tx">Voir les transactions</button>
+<h3 class="s">Transactions récentes</h3><div class="list"><button class="row" data-sheet="mission"><span class="g"><b>${CL} → ${PRO}</b><span>7 déc. 09:00 · Confirmée ${EX}</span></span><b>66 €</b></button></div><button class="lk" data-go="tx">Tout voir</button>
+<h3 class="s">Installer le raccourci <span class="sm">PING Admin comme une application</span></h3>${S.inst?'':`<div class="card"><p class="sm">Adresse à ouvrir : /admin (connexion administrateur requise)…</p><button class="btn gh" data-set="inst=true">C'est déjà installé, masquer cette carte</button></div>`}`});
+sheet('voirS','Voir comme',()=>`<p class="p">L'espace ${S.voir==='Client'?'client':'prestataire'} a sa propre maquette jouable. Dans l'app, ce bouton ouvre ${S.voir==='Client'?'la carte du client':'la carte des demandes'} dans un nouvel onglet, au format « Téléphone » ou « Ordinateur ».</p><button class="btn" data-close>Fermer</button>`);
+
+page({id:'live',grp:'g',name:'Aperçu réel',desc:'Les données réelles en direct : derniers prestataires, documents en attente, litiges ouverts.',title:'Aperçu réel',tab:'accueil',back:'menu',render:()=>`<p class="note t">Ce panneau est branché en direct sur la base de données réelle — ce n'est pas une démo. La plateforme n'a pas encore été lancée publiquement : ces chiffres seront à zéro jusqu'aux premières vraies inscriptions, puis se mettront à jour automatiquement.</p>
+<div class="two">${tile('1 / 1','Prestataires actifs / total','users')}${tile('1','Particuliers inscrits','users')}</div><div class="two">${tile('2','Missions','tx')}${tile(S.piece==='À examiner'?'1':'0','Pièces à examiner','conformite')}</div>
+<h3 class="s">Derniers prestataires inscrits</h3><div class="card"><div class="row" style="border:0"><span class="g"><b>${PRO}</b><span>Ménage · 66 € forfait ${EX}</span></span><span class="badge ${S.actif===false?'n':''}">${S.actif===false?'Inactif':'Actif'}</span></div><button class="btn gh" data-set="actif=${S.actif===false}">${S.actif===false?'Activer':'Désactiver'}</button></div>
+<h3 class="s">Documents en attente</h3>${S.piece==='À examiner'?`<div class="list"><div class="row"><span class="g"><b>Pièce d'identité</b><span>Déposé le 7 déc. ${EX}</span></span><button class="btn" style="width:auto" data-sheet="piece">Examiner</button></div></div>`:vide('Aucun document en attente.')}
+<h3 class="s">Dernières transactions</h3><div class="list"><button class="row" data-sheet="mission"><span class="g"><b>7 déc. · Confirmée</b><span>Sous-total 66 € ${EX}</span></span></button></div>
+<h3 class="s">Litiges ouverts</h3>${S.ltE==='ouvert'?`<div class="list"><button class="row" data-go="dossier"><span class="g"><b>Qualité insuffisante</b><span>Ouvert le 7 déc. · Ouvert ${EX}</span></span><span class="lk" style="text-decoration:none">Ouvrir le dossier</span></button></div>`:vide('Aucun litige ouvert.')}`});
+
+/* ================= 2. Marketplace ================= */
+page({id:'users',grp:'m',name:'Utilisateurs',desc:'Chercher un prestataire ou un client, ouvrir sa fiche, lui écrire au nom du support.',title:'Utilisateurs',tab:'users',back:'menu',render:()=>`<label class="fld"><input placeholder="Filtrer par nom, ville, métier…" aria-label="Filtrer"></label>
+<div class="seg">${['Propose des services','Réserve des services'].map(t=>`<button class="${S.uTab===t?'on':''}" data-act="s" data-v="uTab=${t}">${t}</button>`).join('')}</div>
+${S.uTab==='Propose des services'?`<h3 class="s">Utilisateurs — propose des services</h3><p class="sm">1 prestataire · ${S.fictifs?'fictifs inclus':'réels'}</p><div class="list"><button class="row" data-set="perso=pro" data-sheet="fiche"><span class="av">A</span><span class="g"><b>${PRO}</b><span>Ménage · Micro-entreprise · Grasse ${EX}</span><span>4,8 ★ · inscrit le 7 déc.</span></span><span class="lk" style="text-decoration:none">Ouvrir</span></button></div>`:`<h3 class="s">Utilisateurs — réserve des services</h3><div class="list"><button class="row" data-set="perso=cli" data-sheet="fiche"><span class="av">C</span><span class="g"><b>${CL}</b><span>Grasse · inscrit le 6 déc. ${EX}</span></span><span class="lk" style="text-decoration:none">Ouvrir</span></button></div>`}`});
+ACT.supMsg=(v,el)=>{const i=el.parentElement.querySelector('input');const t=i.value.trim();if(!t){toast('Écrivez un message.');return false}S.sup.push(t)};
+sheet('fiche',()=>S.perso==='pro'?PRO:CL,()=>{const p=S.perso==='pro';return `<span class="badge ${p?'w':''}">${p?'Prestataire':'Particulier'}</span><p class="p">Grasse · Téléphone non renseigné · Email indisponible ${EX}</p>${p?`<div class="two"><div class="card center"><b>Ménage</b><p class="sm">Métier</p></div><div class="card center"><b>4,8 ★</b><p class="sm">Note ${EX}</p></div></div>`:''}<button class="btn g2" data-sheet="mission">Voir la mission active →</button>
+<h3 class="s">Support PING</h3>${S.sup.length?S.sup.map(m=>`<div class="msg me2">${m.replace(/</g,'&lt;')}</div>`).join(''):vide('Aucun message de support pour l\'instant.')}<div class="inp"><input placeholder="Écrire à ${p?'Amélie':CL}…" aria-label="Message de support"><button data-act="supMsg" data-sheet="fiche" aria-label="Envoyer">${ic('send')}</button></div>
+<p class="sm">Dans l'app, cette fiche n'a ni bouton de suspension ni « Voir comme » : on suspend depuis Paiements, on bloque depuis un signalement.</p>${p?`<div class="two"><button class="btn gh" data-go="paiements">Aller à Paiements</button><button class="btn gh" data-go="signalements">Aller aux signalements</button></div>`:''}`});
+
+page({id:'activite',grp:'m',name:'Activité & annonces',desc:'Les annonces en cours et l\'activité de chaque personne.',title:'Activité & annonces',tab:'accueil',back:'menu',render:()=>`<button class="chip ${S.fictifs?'on':''}" data-set="fictifs">Inclure les données fictives</button><p class="sm">${S.fictifs?'Données fictives incluses':'Données réelles seulement'} · taux courants : réglés dans Commission</p>
+<div class="two">${tile('1','Annonces en cours')}${tile('2','Missions en attente ou en cours')}</div><div class="two">${tile('1','Missions terminées')}${tile('—','Commissions facturées')}</div>
+<h3 class="s">Annonces en cours 1</h3><div class="list"><div class="row"><span class="g"><b>Ménage 3 h</b><span>Déposée par ${CL} · Budget à fixer · 7 déc. ${EX}</span><span>Prestataires en contact : ${PRO} (proposition)</span></span></div></div>
+<h3 class="s">Personnes</h3>${seg('actF',['Tous','Annonces en cours','En cours de travail','Missions achevées','Connectés (7 j)'])}
+<div class="list">${S.actF==='En cours de travail'?'':`<button class="row" data-set="perso=cli" data-sheet="fiche"><span class="g"><b>${CL}</b><span>Particulier · Grasse · 1 annonce ouverte ${EX}</span></span></button>`}${S.actF==='Annonces en cours'?'':`<button class="row" data-set="perso=pro" data-sheet="fiche"><span class="g"><b>${PRO}</b><span>Prestataire · Grasse · 1 en cours · 1 achevée ${EX}</span></span></button>`}</div>`});
+
+ACT.pingMsg=(v,el)=>{const i=el.parentElement.querySelector('textarea');const t=i.value.trim();if(!t){toast('Écrivez un message.');return false}S.msgs.push(t);toast('Envoyé aux deux parties (pastille « non lu » et e-mail).')};
+page({id:'tx',grp:'m',name:'Transactions',desc:'Toutes les conversations et toutes les missions ; écrire aux deux parties au nom de PING.',title:'Transactions',tab:'tx',back:'menu',render:()=>`<h3 class="s" style="margin-top:0">Conversations</h3><p class="sm">Vous voyez toutes les conversations entre clients et prestataires, et vous pouvez y écrire en tant que PING (les deux parties reçoivent le message en direct, avec pastille et e-mail). Les missions au litige ouvert sont en tête.</p>
+<label class="fld"><input placeholder="Nom, métier ou début de numéro de mission" aria-label="Recherche"></label>${seg('convF',['Toutes les conversations','Litige ouvert','Intervention de PING demandée'])}
+${S.convF==='Intervention de PING demandée'&&S.ltE!=='med'?vide('Aucune conversation ne correspond.'):`<div class="list"><button class="row" data-sheet="mission"><span class="g"><b>${CL} ↔ ${PRO}</b><span>${S.msgs.length?'PING : '+S.msgs[S.msgs.length-1].replace(/</g,'&lt;'):'Bonjour, je peux passer jeudi matin.'} ${EX}</span><span>3 messages · dernier échange 7 déc.</span></span>${S.ltE==='ouvert'?'<span class="badge d">ouvert</span>':S.ltE==='med'?'<span class="badge d">PING demandé</span>':'<span class="badge n">clos</span>'}</button></div>`}
+<h3 class="s">Transactions</h3><p class="sm">2 missions · ${perim()} · les plus récentes d'abord</p>
+<div class="list">${[['7 déc. 09:00','Confirmée'],['21 nov. 09:00','Terminée']].map(x=>`<button class="row" data-sheet="mission"><span class="g"><b>${CL} → ${PRO}</b><span>${x[0]} · ${x[1]} ${EX}</span><span>Sous-total 66 € · frais client et commission pro : calculés par l'app</span></span></button>`).join('')}</div>
+<p class="sm">Le séquestre n'est pas actif : le client règle la prestation par virement. Clique une ligne pour ouvrir la mission.</p>`});
+sheet('mission','Ménage',()=>`<p class="sm">12 rue Mirabeau, Grasse · Confirmée ${EX}</p><div class="two"><div class="card"><b>Prestataire</b><p class="sm">${PRO}</p></div><div class="card"><b>Client</b><p class="sm">${CL}</p></div></div>
+<div class="card">${kv('Sous-total','66 €')}${kv('Commission PING','calculée par l\'app')}${kv('Arrivée (QR)','Non scannée · ● Non validé')}${kv('Sortie (QR)','Non scannée · ● Non validé')}</div>
+<h3 class="s">Factures</h3>${vide('Pas encore de facture : elles sont émises automatiquement à la fin de la mission.')}
+<h3 class="s">Litiges</h3>${S.ltE==='clos'?vide('Aucun litige'):`<button class="lk" data-go="dossier">Litige — ${S.ltE==='decide'?'Résolu':'Ouvert'} · Ouvrir le dossier</button>`}
+<h3 class="s">Conversation <span class="sm">visible des deux parties · vous écrivez en tant que PING</span></h3><div class="msg">Bonjour, je peux passer jeudi matin. ${EX}</div><div class="msg sys">Devis — 66 € · accepté</div>${S.msgs.map(m=>`<div class="msg me2">PING : ${m.replace(/</g,'&lt;')}</div>`).join('')}
+<label class="fld"><textarea placeholder="Message aux deux parties, au nom de PING" aria-label="Message au nom de PING"></textarea><button class="btn" data-act="pingMsg" data-sheet="mission" style="margin-top:8px">Envoyer en tant que PING</button></label>`);
+
+const CATS=[['Ménage','Proposé au choix'],['Repassage','Proposé au choix'],['Nettoyage','Proposé au choix'],['Vitres','Affiché (carte), non proposé']];
+ACT.cat=v=>{S.cat[S.catK]=v;closeSheet();toast({Masqué:'Service masqué','Proposé au choix':'Service proposé au choix','Affiché (carte), non proposé':'Service retiré du choix'}[v])};
+page({id:'catalogue',grp:'m',name:'Catalogue des services',desc:'Ajouter un service, le proposer au choix, le masquer ; pièces demandées par service.',title:'Catalogue des services',tab:'accueil',back:'menu',render:()=>`<p class="sm">une ligne = un service</p><button class="btn" data-set="catF=true">Ajouter un service</button>
+<p class="sm">Proposé au choix, un service apparaît dans l'inscription des prestataires, le dépôt de demande et « Mes tarifs » ; affiché, il reste dans les puces de la carte. Ses pièces demandées s'ajoutent à l'inscription et à « Mes pièces » des prestataires qui le proposent. Un service ne se supprime pas : il se masque (les missions passées gardent leur libellé).</p>
+${S.catF?`<div class="card"><b>Nouveau service</b>${fld('Nom du service','Ex. Petits travaux')}${fld('Ordre','','number')}<p class="k" style="margin-top:8px">Manières de tarifer</p><div class="chips">${['Forfait','À l\'heure','Forfait + heures incluses','Sur devis'].map(m=>`<button class="chip ${(S.catM||{})[m]?'on':''}" data-act="catM" data-v="${m}">${m}</button>`).join('')}</div><button class="chip ${S.catC?'on':''}" data-set="catC" style="border-radius:14px">Éligible au CESU préfinancé et au crédit d'impôt (service à la personne)</button><button class="btn gh" data-act="toast" data-v="Pièce ajoutée à la liste">Ajouter une pièce</button><div class="two"><button class="btn gh" data-set="catF=false">Annuler</button><button class="btn" data-set="catF=false" data-act="toast" data-v="Service ajouté au catalogue (masqué)">Ajouter au catalogue</button></div></div>`:''}
+${CATS.map((c,i)=>{const st=S.cat[i]||c[1];return `<div class="card"><div class="two" style="align-items:center"><b>${c[0]}</b><span class="badge ${st==='Masqué'?'n':st.startsWith('Affiché')?'w':''}" style="flex:none">${st}</span></div><p class="sm">Forfait, À l'heure · ${i<3?'Éligible CESU et crédit d\'impôt':'Non éligible'} · Pièces demandées : Aucune en plus</p><div class="two"><button class="btn gh" data-set="catF=true">Modifier</button><button class="btn gh" data-set="catK=${i}" data-sheet="catConf">${st==='Masqué'?'Réafficher':'Masquer'}</button></div><button class="btn gh" data-set="catK=${i}" data-sheet="catChoix">${st==='Proposé au choix'?'Ne plus proposer':'Proposer au choix'}</button></div>`}).join('')}
+<p class="sm">Nouveau service : créé masqué et non proposé. L'ouvrir au public reste une décision de Romain (mono-produit au lancement : ménage, repassage, nettoyage, vitres en base).</p>`});
+ACT.catM=v=>{S.catM=S.catM||{};S.catM[v]=!S.catM[v]};
+sheet('catConf',()=>`${(S.cat[S.catK]||CATS[+S.catK][1])==='Masqué'?'Réafficher':'Masquer'} « ${CATS[+S.catK][0]} » ?`,()=>{const m=(S.cat[S.catK]||CATS[+S.catK][1])==='Masqué';return `<p class="p">1 prestataire a ce métier comme métier principal ; 2 prestations de « Mes tarifs » ; 1 demande ouverte. ${EX}</p><div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-act="cat" data-v="${m?'Affiché (carte), non proposé':'Masqué'}">${m?'Réafficher':'Masquer'}</button></div>`});
+sheet('catChoix',()=>`${(S.cat[S.catK]||CATS[+S.catK][1])==='Proposé au choix'?'Ne plus proposer':'Proposer'} « ${CATS[+S.catK][0]} » au choix ?`,()=>{const p=(S.cat[S.catK]||CATS[+S.catK][1])==='Proposé au choix';return `<p class="p">Le service ${p?'reste affiché sur la carte mais ne sera plus proposé':'apparaîtra'} dans l'inscription des prestataires, le dépôt de demande et « Mes tarifs ».</p><div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-act="cat" data-v="${p?'Affiché (carte), non proposé':'Proposé au choix'}">${p?'Ne plus proposer':'Proposer au choix'}</button></div>`});
+
+/* ================= 3. Communication ================= */
+const PRT=['Flash terrain','Leads entrants','Prospects (CRM)','Partenariats','Cahier des actions','Tunnel de vente','Matériel commercial','Campagnes & QR','Plan & messages','Landing souscription'];
+const QRS=`<div class="note center" style="min-height:150px;display:grid;place-items:center">${ic('qr',64)}QR (exemple)</div>`;
+page({id:'prospects',grp:'c',name:'Prospection',desc:'10 onglets : flash terrain, leads, prospects, partenariats, cahier des actions, supports.',title:'Prospection',tab:'accueil',back:'menu',render:()=>{const t=S.prTab;return `${seg('prTab',PRT)}
+${t==='Flash terrain'?`<h3 class="s">QR à montrer</h3>${QRS}<button class="btn gh" data-act="toast" data-v="Nouveau code généré">Générer un nouveau code</button><h3 class="s">Envoyer par WhatsApp</h3>${fld('Prénom (optionnel)')}${fld('Numéro de téléphone','','tel')}<button class="btn" data-act="toast" data-v="WhatsApp s'ouvre avec le message prêt (maquette, rien n'est envoyé)">Ouvrir WhatsApp avec le message prêt</button>`:''}
+${t==='Leads entrants'?`<div class="two">${tile('2','Leads entrants')}${tile('—','Part de pros')}</div><div class="two">${tile('—','Coût moyen par inscription')}${tile('—','Canal principal')}</div><h3 class="s">Entonnoir</h3><div class="chips">${['Leads','Contactés','Inscrits','KYC','Actifs'].map(x=>`<span class="badge n">${x}</span>`).join('')}</div><h3 class="s">Leads entrants</h3><div class="list"><button class="row" data-act="toast" data-v="Contact consigné dans le cahier des actions"><span class="g"><b>Lead d'exemple</b><span>Pro · QR flyer · reçu le 7 déc. ${EX}</span></span><span class="badge w">À valider</span></button></div>`:''}
+${t==='Prospects (CRM)'?`<div class="seg">${['CRM Pros','CRM Particuliers'].map(c=>`<button class="${S.crm===c?'on':''}" data-act="s" data-v="crm=${c}">${c}</button>`).join('')}</div><div class="two">${tile('0','Prospects')}${tile('0','Contactés')}</div><div class="card"><b>Nouveau prospect</b>${fld('Nom')}${fld('Source')}${fld('Zone')}${fld('Téléphone','','tel')}${fld('Prochaine action')}<button class="btn" data-act="toast" data-v="Prospect enregistré (maquette)">Enregistrer le prospect</button></div><h3 class="s">Prospects ${S.crm==='CRM Pros'?'PROS':'PARTICULIERS'}</h3>${vide('Aucun prospect ni partenaire enregistré. Les fiches de démonstration ont été retirées…')}`:''}
+${t==='Partenariats'?`<div class="two">${tile('0','Partenaires actifs')}${tile('0','RDV pris')}</div><div class="card"><b>Ajouter un partenaire</b>${fld('Partenaire')}<label class="fld"><span>Catégorie</span><select>${['Syndic de copropriété','Conciergerie Airbnb','Mission locale','France Travail','Association d\'insertion','Agence d\'intérim','Campus'].map(c=>`<option>${c}</option>`).join('')}</select></label><button class="btn" data-act="toast" data-v="Ajouté au pipeline (maquette)">Ajouter au pipeline</button></div><p class="sm">Statuts : Identifié, Contacté, RDV pris, Partenaire actif, Sans suite.</p>`:''}
+${t==='Cahier des actions'?`<div class="card"><b>Nouvelle action</b><label class="fld"><span>Type</span><select>${['Terrain','Appel','E-mail','RDV','Réseaux sociaux','Autre'].map(c=>`<option>${c}</option>`).join('')}</select></label>${fld('Cible')}${fld('Description courte')}${fld('Prochaine étape')}<button class="btn" data-act="toast" data-v="Action consignée (maquette)">Consigner l'action</button></div><h3 class="s">Suivi hebdomadaire</h3><p class="sm">Colonnes : Semaine, Pros inscrits (cumul), Pièces complètes, Coût / inscription, Demandes sans réponse. Les valeurs de l'app sont écrites en dur : non recopiées ici.</p>`:''}
+${t==='Tunnel de vente'?`<p class="p">8 étapes, de « 1 · Source » à « 8 · Relance si inactif », puis le tableau « Sourcing pro à l'échelle ».</p><p class="sm">Contenu de l'app, non recopié dans la maquette.</p>`:''}
+${t==='Matériel commercial'?`<div class="list">${['Flyer PRO','Flyer PARTICULIER','Flyer PRO · Ouverture large','Ressources commerciales'].map(x=>row('doc',x,'','data-act="toast" data-v="'+x+' : aperçu (maquette)"')).join('')}</div>`:''}
+${t==='Campagnes & QR'?`<div class="card"><b>Créer un nouveau support</b>${fld('Support')}${fld('Cible')}${fld('Canal')}${fld('Campagne')}<button class="btn" data-sheet="qrS">Générer le lien + QR</button></div><h3 class="s">Registre des supports</h3><div class="list"><button class="row" data-sheet="qrS"><span class="g"><b>Flyer PRO</b><span>Pros · terrain · 0 lead ${EX}</span></span><span class="lk" style="text-decoration:none">QR</span></button></div>`:''}
+${t==='Plan & messages'?`<p class="p">« Plan d'action commercial · 30 jours », « Cadence de prospection », modèles d'e-mail et de messages pour les réseaux sociaux.</p><p class="sm">Contenu de l'app, non recopié dans la maquette. Aucun envoi sans accord de Romain.</p>`:''}
+${t==='Landing souscription'?`<button class="btn g2" data-act="toast" data-v="Déroulé ouvert (maquette)">Voir le déroulé complet</button><button class="btn gh" data-act="toast" data-v="Lien copié">Copier le lien</button>`:''}`}});
+sheet('qrS','QR du support',()=>`${QRS}<div class="two"><button class="btn gh" data-close>Fermer</button><button class="btn" data-close data-act="toast" data-v="Lien copié">Copier le lien</button></div>`);
+
+page({id:'comm',grp:'c',name:'Supports & visuels',desc:'Les liens à envoyer aux prospects, plaquettes, animations, coordonnées légales de PING.',title:'Supports & visuels',tab:'accueil',back:'menu',render:()=>`<h3 class="s" style="margin-top:0">Lien à envoyer aux prospects</h3><div class="list">${['Page d\'accueil de l\'avant-première (à envoyer en premier)','Plaquette particuliers','Plaquette prestataires','Texte d\'invitation prêt à envoyer'].map(x=>row('send',x,'','data-act="toast" data-v="Lien copié"','<span class="lk" style="text-decoration:none">Copier</span>')).join('')}</div>
+<h3 class="s">Plan marketing et modèles d'e-mails</h3><p class="sm">Tableau « Semaine », « Actions », « Objectif » (S1 à S8) et 7 modèles. Contenu de l'app, non recopié.</p>
+<h3 class="s">Plaquettes & animation</h3><div class="list">${['Animation client','Animation prestataire','Plaquettes'].map(x=>row('eye',x,'','data-act="toast" data-v="'+x+' : aperçu (maquette)"','<span class="lk" style="text-decoration:none">Aperçu</span>')).join('')}</div>
+<h3 class="s">Parcours client</h3><div class="list">${row('star','Avis du carrousel testeurs','','data-go="avis"')}${row('list','Mapping — inscriptions & parcours testeurs','','data-go="parcours"')}${row('eye','Visites','','data-go="visites"')}</div>
+<h3 class="s">Coordonnées légales de PING</h3><p class="sm">Tant que ces champs sont vides, les factures PING-C et PING-V affichent « à compléter »…</p>${fld('Raison sociale (ex. PING SAS)')}${fld('Forme juridique et capital')}${fld('SIRET')}${fld('N° TVA intracommunautaire')}${fld('Adresse')}${fld('Code postal et ville')}<button class="btn" data-act="toast" data-v="Coordonnées enregistrées">Enregistrer</button>`});
+/* ================= 4. Finances ================= */
+page({id:'commissions',grp:'f',name:'Commissions',desc:'Le cumul des frais client et des commissions prestataire ; accès au réglage des taux.',title:'Commissions',tab:'accueil',back:'menu',render:()=>`<div class="card"><b>Réglages de facturation</b><p class="sm">taux client / prestataire · heure entamée due à partir de N minutes</p><button class="btn g2" data-go="commission">Régler</button><p class="sm">Taux réglables dans Commission (valeurs lues dans le réglage actuel). Une mission garde le taux en vigueur à sa réservation.</p></div>
+<div class="two">${tile('—','Frais de service client')}${tile('—','Commission prestataire')}</div>${tile('—','Total commissions')}<p class="sm">1 mission facturée · ${perim()}</p>
+<h3 class="s">Versements aux entreprises</h3>${vide('Données disponibles au lancement')}<p class="sm">Le client vire la prestation directement au prestataire : PING ne reverse rien. Le suivi des virements et des commissions à régler est dans Paiements.</p><button class="lk" data-go="paiements">Ouvrir Paiements</button>`});
+ACT.tauxOk=()=>{S.tauxOk=true;toast('✓ Enregistré')};
+page({id:'commission',grp:'f',name:'Commission et facturation horaire',desc:'Régler les taux client et prestataire, l\'heure entamée, les délais d\'annulation.',title:'Commission et facturation horaire',tab:'accueil',back:'commissions',render:()=>`<button class="lk" data-go="commissions">← Retour à l'admin</button><p class="p">S'applique à toutes les nouvelles réservations et aux devis acceptés après l'enregistrement. Les missions déjà réservées gardent le taux qui était en vigueur au moment de la réservation.</p>
+${fld('Commission côté client (particulier) %','taux réglé en base','number')}${fld('Commission côté prestataire %','taux réglé en base','number')}<p class="sm">Total prélevé par PING sur chaque prestation : calculé à partir des deux taux. La maquette n'affiche aucun taux : il se règle ici, jamais en dur.</p>
+${fld('Heure entamée, heure due — à partir de (minutes)','','number')}<p class="sm">Tarif horaire et dépassement de forfait uniquement (un forfait seul ne bouge jamais). Mission plus courte que prévu : le client est remboursé de la différence avant le versement.</p>
+<h3 class="s">Annulations, absences et clients sans réponse</h3>${fld('Annulation du client avec motif sérieux possible jusqu\'à (minutes avant l\'heure du rendez-vous)','','number')}${fld('Prestataire absent : déclaration possible après (minutes)','','number')}${fld('Client sans réponse : clôture sur preuve possible après (heures)','','number')}${fld('Report de rendez-vous gratuit jusqu\'à (heures avant)','','number')}${fld('Alerte PING au-delà de (annulations d\'un prestataire sur 30 jours)','','number')}
+<button class="btn" data-act="tauxOk">${S.tauxOk?'✓ Enregistré':'Enregistrer'}</button>`});
+
+page({id:'docs',grp:'f',name:'Documents & factures',desc:'Toutes les factures émises, avec leur numéro ; une ligne ouvre la mission.',title:'Documents & factures',tab:'accueil',back:'menu',render:()=>`<p class="sm">horodatés · conservation 10 ans</p><div class="list">${[['FACT-2026-00012','Facture de prestation',PRO+' → '+CL,'66 €'],['PING-C-2026-00012','Frais de service (client)','PING → '+CL,''],['PING-V-2026-00012','Commission PING (prestataire)','PING → '+PRO,'']].map(x=>`<button class="row" data-sheet="mission"><span class="g"><b>${x[0]}</b><span>${x[1]} · ${x[2]} · émis le 21 nov. ${EX}</span></span><b>${x[3]}</b></button>`).join('')}</div>
+<p class="sm">Lu dans la table des factures : mêmes numéros que les PDF reçus par les parties (FACT-/RECAP- pour la prestation, PING-C- et PING-V- pour les commissions). Cliquer une ligne ouvre la mission…</p><p class="note">Export comptable de la période et archivage : à brancher.</p>`});
+
+page({id:'pay',grp:'f',name:'Paiements & séquestre',desc:'L\'état de la brique de paiement : séquestre écrit mais éteint, virement sur facture.',title:'Paiements & séquestre',tab:'accueil',back:'menu',render:()=>`<div class="two"><div class="card center"><b>Aucun</b><p class="sm">Prestataire de paiement (PSP)</p></div><div class="card center"><b>0 €</b><p class="sm">Fonds détenus par PING</p></div></div>${tile('—','Profit net commissions (mois)')}
+<h3 class="s">Brique de paiement & séquestre <span class="sm">agnostique · remplaçable</span></h3><div class="card">${kv('Connecteur','Prêt, à brancher')}${kv('Séquestre','Modèle validé')}${kv('Libération automatique','Prêt, à brancher')}${kv('Données bancaires','Conforme')}</div>
+<div class="list">${row('alert',(S.alerte?'1':'0')+' alerte de paiement à traiter','','data-go="paiements"','<span class="lk" style="text-decoration:none">Ouvrir</span>')}${row('card','Séquestre — vue OpConsult','','data-go="paiements"','<span class="lk" style="text-decoration:none">Ouvrir</span>')}</div>
+<h3 class="s">Coût & profit par opération</h3>${vide('Données disponibles au lancement')}
+<h3 class="s">Modèle de facturation</h3><div class="list"><div class="row"><span class="g"><b>Facture de prestation</b><span>Prestataire → Client</span></span></div><div class="row"><span class="g"><b>Frais de service</b><span>PING → Client · taux réglable</span></span></div><div class="row"><span class="g"><b>Commission</b><span>PING → Prestataire · taux réglable</span></span></div></div>`});
+
+ACT.vir=v=>{S.virE=v;closeSheet();toast(v==='Reçu'?'Virement noté reçu':'Le payeur est prévenu')};
+ACT.suspendre=()=>{S.susp=true;S.alerte=false;closeSheet();toast('Prestataire suspendu : retrait de la carte, versements bloqués')};
+page({id:'paiements',grp:'f',name:'Paiements (rapprochement)',desc:'Noter les virements reçus, renseigner l\'IBAN de PING, suspendre ou rétablir un prestataire.',title:'Paiements',tab:'accueil',back:'pay',render:()=>`<button class="lk" data-go="pay">← Retour à l'admin</button>
+<h3 class="s">Virements SEPA · mode de paiement actuel</h3>${fld('Bénéficiaire')}${fld('IBAN de PING')}${fld('BIC')}<button class="btn g2" data-act="toast" data-v="Coordonnées de PING enregistrées">Enregistrer les coordonnées de PING</button><p class="note">IBAN de PING non renseigné : clients et prestataires voient « coordonnées communiquées prochainement ».</p>
+<h3 class="s">À rapprocher sur le compte PING</h3>${S.virE==='Reçu'?vide('Rien à rapprocher.'):`<div class="card"><div class="two" style="align-items:center"><b>PING-V-2026-00012</b><span class="badge ${S.virE==='Non reçu'?'d':'w'}" style="flex:none">${S.virE}</span></div><p class="sm">${PRO} · commission prestataire · échéance 22 déc. · annoncé le 8 déc. ${EX}</p><div class="two"><button class="btn" data-sheet="virR">Reçu</button><button class="btn dg" data-sheet="virN">Non reçu</button></div><button class="lk" data-sheet="mission">Mission</button></div>`}
+<h3 class="s">Séquestre (paiement en ligne, en suspens)</h3><p class="sm">Réglage · éteint</p>
+<h3 class="s">Pare-feu des commissions</h3><p class="k" style="margin-top:8px">Prestataires suspendus</p>${S.susp?`<div class="card"><p class="p">${PRO} · depuis le 7 déc. ${EX}</p><button class="btn" data-set="susp=false" data-act="toast" data-v="Suspension levée">Lever la suspension</button></div>`:vide('Aucun.')}
+<p class="k">Alertes à traiter</p>${S.alerte?`<div class="card"><b>Commission par virement en retard</b> <span class="badge d">Grave</span><p class="sm">${PRO} ${EX}</p><div class="two"><button class="btn dg" data-sheet="suspS">Suspendre</button><button class="btn gh" data-sheet="traitee">Traitée</button></div></div>`:vide('Aucune alerte.')}
+<h3 class="s">Missions au séquestre</h3>${vide('Aucun argent bloqué en ce moment.')}
+${demo(`<button class="btn gh" data-set="alerte=true" data-act="s" data-v="virE=Virement annoncé">Remettre l'alerte et le virement d'exemple</button>`)}`});
+sheet('virR','Noter reçu le virement PING-V-2026-00012 ?',()=>`<div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-act="vir" data-v="Reçu">Oui, noter reçu</button></div>`);
+sheet('virN','Virement PING-V-2026-00012 absent du relevé ?',()=>`${fld('Précision pour le payeur (facultatif)')}<div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn red" data-act="vir" data-v="Non reçu">Prévenir le payeur</button></div>`);
+sheet('suspS','Suspendre',()=>`<p class="p">Suspendre ${PRO} (retrait de la carte, versements bloqués) ?</p><div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn red" data-act="suspendre">Suspendre</button></div>`);
+sheet('traitee','Traitée',()=>`<p class="p">Marquer cette alerte comme traitée ?</p><div class="two"><button class="btn gh" data-close>Annuler</button><button class="btn" data-close data-set="alerte=false">Traitée</button></div>`);
+
+page({id:'dac7',grp:'f',name:'Déclarations DAC7',desc:'L\'état de la déclaration annuelle des revenus des vendeurs (à brancher).',title:'Déclarations DAC7',tab:'accueil',back:'menu',render:()=>`<h3 class="s" style="margin-top:0">Déclaration DPI-DAC7 · exercice 2026</h3><div class="two">${tile('1','Vendeurs concernés')}${tile('66 €','Revenus déclarés (net perçu)')}</div><div class="card">${kv('Échéance de transmission','31 janv. 2027')}</div>
+<div class="card">${kv('Collecte des données fiscales','Partielle')}${kv('Consolidation des revenus','À brancher')}${kv('Envoi des récapitulatifs','À brancher')}${kv('Génération du fichier DGFiP','À brancher')}${kv('Dépôt sur le portail DGFiP','Manuel · 1 fois par an')}</div>
+<button class="btn" data-act="toast" data-v="Export DAC7 : à brancher avant janvier 2027">Export DAC7</button>
+<h3 class="s">Récapitulatifs par vendeur</h3>${vide('Données disponibles au lancement')}`});
+
+/* ================= 5. Contrôle ================= */
+ACT.piece=v=>{S.piece=v;S.pieceM='';closeSheet();toast(v==='Validée'?'Pièce validée':'Pièce refusée · motif envoyé au prestataire (Support PING)')};
+page({id:'conformite',grp:'k',name:'Conformité (KYC)',desc:'Examiner les pièces déposées : valider avec la date d\'expiration, ou refuser avec un motif.',title:'Conformité (KYC)',tab:'accueil',back:'menu',render:()=>`<h3 class="s" style="margin-top:0">Contrôles de nuit</h3><div class="card"><p class="sm">dernier passage le 7 déc. ${EX}</p><p class="p">Tout est vert.</p><div class="two"><button class="btn gh" data-act="toast" data-v="Noté : sauvegardes vérifiées">J'ai vérifié les sauvegardes</button><button class="btn gh" data-act="toast" data-v="Schéma actuel accepté">Accepter le schéma actuel</button></div></div>
+<h3 class="s">Pièces à valider</h3>${S.piece==='À examiner'?`<div class="list"><div class="row"><span class="g"><b>${PRO}</b><span>Pièce d'identité · déposée le 7 déc. ${EX}</span><span>À examiner</span></span><button class="btn" style="width:auto" data-sheet="piece">Examiner</button></div></div>`:`${vide('Aucune pièce en attente.')}${demo(`<button class="btn gh" data-act="s" data-v="piece=À examiner">Remettre la pièce d'exemple</button>`)}`}
+<h3 class="s">À renouveler bientôt</h3><div class="list"><div class="row"><span class="g"><b>${PRO}</b><span>Assurance RC Pro · échéance 31 déc. · 24 jours ${EX}</span></span><button class="btn g2" style="width:auto" data-act="toast" data-v="Relance envoyée dans la messagerie Support PING">Relancer</button></div></div>
+<h3 class="s">Échéances documentaires <span class="sm">alerte à 45 jours</span></h3><p class="sm">Colonnes : Type de document, Durée de validité usuelle, Ce que PING contrôle (7 lignes : pièce d'identité, assurance RC Pro, justificatif de statut, garantie décennale, diplôme ou qualification, récépissé SAP, RIB professionnel).</p>`});
+sheet('piece','Pièce d\'identité',()=>{const m=S.pieceM;return `<p class="sm">Compte : ${PRO} · déposée le 7 déc. · statut : ${S.piece==='À examiner'?'à examiner':S.piece.toLowerCase()} ${EX}</p><div class="note center" style="min-height:120px;display:grid;place-items:center">${ic('id',40)}Aperçu de la pièce (exemple)</div><button class="lk" data-act="toast" data-v="Pièce ouverte en grand (maquette)">Ouvrir en grand</button>
+${m==='v'?`<p class="note t">Valider cette pièce ? Vérifiez que le nom écrit sur la pièce est bien celui du compte : ${PRO}. Une fois validée, la fiche du prestataire pourra afficher « profil vérifié par PING ».</p>${fld('Date d\'expiration écrite sur la pièce (facultatif)','','date')}<p class="sm">Obligatoire pour une assurance.</p><div class="two"><button class="btn gh" data-act="s" data-v="pieceM=" data-sheet="piece">Annuler</button><button class="btn" data-act="piece" data-v="Validée">Oui, valider</button></div>`:m==='r'?`<p class="k" style="margin-top:8px">Motif du refus (envoyé au prestataire)</p><div class="chips">${['Document illisible','Document expiré','Nom différent de celui du compte','Ce n\'est pas le bon document','Autre'].map(x=>`<button class="chip ${S.refM===x?'on':''}" data-act="s" data-v="refM=${x}" data-sheet="piece">${x}</button>`).join('')}</div>${fld('Précision (facultatif)')}<div class="two"><button class="btn gh" data-act="s" data-v="pieceM=" data-sheet="piece">Annuler</button><button class="btn red" data-act="piece" data-v="Refusée">Refuser la pièce</button></div>`:`<div class="two"><button class="btn gh" data-close>Fermer</button><button class="btn dg" data-act="s" data-v="pieceM=r" data-sheet="piece">Refuser</button><button class="btn" data-act="s" data-v="pieceM=v" data-sheet="piece">Valider</button></div>`}`});
+
+const decTxt=()=>`${S.dec} € au client · ${66-S.dec} € au pro`;
+ACT.dec=v=>{S.dec=+v};
+ACT.decOk=()=>{if(!S.decConf){S.decConf=true;openSheet('decision');return false}S.decConf=false;S.ltE='decide';closeSheet();toast('Décision appliquée · avoir émis, virement ajusté · parties prévenues')};
+page({id:'litiges',grp:'k',name:'Litiges',desc:'Les dossiers, ouverts d\'abord ; décider du montant rendu au client.',title:'Litiges',tab:'litiges',back:'menu',render:()=>`<div class="two">${tile(S.ltE==='decide'?'0':'1','Litiges ouverts')}${tile(S.ltE==='decide'?'1':'0','Clos')}</div>${tile('66 €','Montant en jeu')}
+<h3 class="s">Dossiers <span class="sm">ouverts d'abord, échéance la plus proche en tête</span></h3>
+<div class="card"><button class="row" style="border:0" data-go="dossier"><span class="g"><b>${CL} ↔ ${PRO}</b><span>Ouvert le 7 déc. · Qualité insuffisante · échéance 9 déc. ${EX}</span></span><span class="badge ${S.ltE==='decide'?'':'d'}">${S.ltE==='decide'?'Résolu':S.ltE==='med'?'Intervention demandée':'Ouvert'}</span></button>${S.ltE==='decide'?`<p class="p">Décision PING : ${decTxt()}</p>`:`<button class="btn" data-sheet="decision">Décider</button>`}</div>
+${S.ltE==='decide'?demo(`<button class="btn gh" data-act="s" data-v="ltE=ouvert">Rouvrir le litige d'exemple</button>`):demo(`<button class="btn gh" data-act="s" data-v="ltE=med">Une partie demande l'intervention de PING</button>`)}
+<h3 class="s">Règles prévues</h3><div class="card">${kv('Prestataire absent','Automatique')}${kv('Durée sur place < 50 %','Prévu')}${kv('Silence du prestataire à 48 h','Prévu')}${kv('Paiement bloqué pendant un litige','Actif')}${kv('Casse, vol, dégradation','Exclu')}</div>`});
+const decForm=(short)=>`<p class="k" style="margin-top:8px">Montant rendu au client (€)</p><div class="chips">${(short?[['Rien',0],['La moitié',33],['Tout',66]]:[['Rien',0],['25 %',16.5],['50 %',33],['Tout',66]]).map(x=>`<button class="chip ${S.dec===x[1]?'on':''}" data-act="dec" data-v="${x[1]}" ${short?'':'data-sheet="decision"'}>${x[0]}</button>`).join('')}</div><div class="card">${kv('Rendu au client',S.dec+' €')}${kv('Versé au prestataire',(66-S.dec)+' €')}</div><label class="fld"><span>Motif (lu par les deux parties)</span><textarea></textarea></label>`;
+sheet('decision','Décision PING',()=>`<p class="p">${CL} (client) et ${PRO} (prestataire) · prix de la prestation 66 € · réclamé 20 € ${EX}</p><p class="sm">Motif du litige : Qualité insuffisante</p>${decForm(false)}<p class="sm">Un avoir est émis sur la facture et le virement de la prestation est ajusté.</p><div class="two"><button class="btn gh" data-close data-set="decConf=false">Annuler</button><button class="btn" data-act="decOk">${S.decConf?`Confirmer : ${decTxt()}`:'Appliquer la décision'}</button></div>`);
+ACT.ltMsg=(v,el)=>{const i=el.parentElement.querySelector('input');const t=i.value.trim();if(!t){toast('Écrivez votre message');return false}S.msgs.push(t)};
+ACT.decOk2=()=>{if(!S.decConf){S.decConf=true;return}S.decConf=false;S.ltE='decide';toast('Décision appliquée · parties prévenues')};
+page({id:'dossier',grp:'k',name:'Dossier de litige',desc:'Le fil à trois : PING y écrit, voit l\'argent de la mission et applique sa décision.',title:'Litige · '+CL,tab:'litiges',back:'litiges',render:()=>`<p class="sm">Dossier suivi par PING · les deux parties et PING voient ce fil</p><span class="badge ${S.ltE==='decide'?'':'d'}">${S.ltE==='decide'?'Résolu':'En cours'}</span>
+<h3 class="s">Argent de la mission</h3><div class="card">${kv('Total payé par le client','0 €')}${kv('Encaissé (séquestre)','0 €')}${kv('Versé au prestataire','0 €')}${kv('Déjà remboursé','0 €')}<p class="sm">Paiement en ligne non activé : aucun argent n’a transité par PING pour cette mission.</p></div>
+<h3 class="s">Décision PING</h3>${S.ltE==='decide'?`<p class="note t">Décision de PING : ${S.dec} € rendus au client, ${66-S.dec} € pour le prestataire (sur le prix de la prestation).</p>`:`${decForm(true)}<p class="sm">10 caractères au moins pour le motif.</p><div class="two">${S.decConf?`<button class="btn gh" data-set="decConf=false">Retour</button>`:''}<button class="btn" data-act="decOk2">${S.decConf?`Confirmer : ${decTxt()}`:'Appliquer la décision'}</button></div>`}
+<h3 class="s">Fil de discussion</h3><div class="msg"><span class="sm">${CL} (client) · 7 déc.</span><br>Message du client. ${EX}</div>${S.msgs.map(m=>`<div class="msg me2"><span class="sm" style="color:#D5E3E0">PING · médiation</span><br>${m.replace(/</g,'&lt;')}</div>`).join('')}
+${S.ltE==='decide'?'<p class="sm">Litige clos : le fil reste consultable.</p>':`<div class="inp"><input aria-label="Message de PING" placeholder="Votre message"><button data-act="ltMsg" aria-label="Envoyer">${ic('send')}</button></div>`}
+<button class="lk" data-sheet="mission">Voir la mission</button>`});
+
+page({id:'annulations',grp:'k',name:'Annulations',desc:'Qui annule, combien de fois, dans quel cas ; alerte au-delà du seuil.',title:'Annulations',tab:'accueil',back:'menu',render:()=>`<div class="two">${tile('1','Annulations (30 j)')}${tile('0 €','Frais totaux facturés')}</div>${tile('0','Absences de prestataires')}
+<h3 class="s">Prestataires qui annulent</h3><div class="list"><button class="row" data-set="perso=pro" data-sheet="fiche"><span class="g"><b>${PRO}</b><span>1 annulation · 0 absence · dernière le 2 déc. ${EX}</span></span><span class="badge n">Sous le seuil</span></button></div>
+<h3 class="s">Journal des annulations</h3><div class="list"><button class="row" data-sheet="mission"><span class="g"><b>2 déc. · ${CL} → ${PRO}</b><span>Par le prestataire · Annulée par le prestataire · Indisponibilité ${EX}</span></span></button></div><p class="sm">Cas : Gratuite, Motif grave, Frais totaux, Annulée par le prestataire, Prestataire absent.</p>`});
+
+ACT.sig=v=>{S.sigE=v;closeSheet();toast(v==='Bloqué'?PRO+' bloqué : retiré de la carte':v==='Avertissement'?'Avertissement envoyé (Support PING)':'Classé sans suite')};
+page({id:'signalements',grp:'k',name:'Signalements',desc:'Les signalements privés : classer sans suite, avertir ou bloquer.',title:'Signalements',tab:'accueil',back:'menu',render:()=>{const t=S.sigE==='À traiter';const show=S.sigF==='Tous'||(S.sigF==='À traiter')===t;return `<div class="two">${tile(t?'1':'0','Signalements à traiter')}${tile(t?'0':'1','Mesures prises (30 j)')}</div>
+<h3 class="s">Fil des signalements</h3>${seg('sigF',['À traiter','Traités','Tous'])}
+${show?`<div class="list"><button class="row" data-sheet="sigS"><span class="g"><b>${CL} signale ${PRO}</b><span>Reçu le 7 déc. · Coordonnées partagées pour payer ou échanger hors de PING ${EX}</span></span><span class="badge ${t?'w':S.sigE==='Bloqué'?'d':'n'}">${S.sigE}</span></button></div>`:vide('Aucun signalement dans cette sélection.')}
+${t?'':demo(`<button class="btn gh" data-act="s" data-v="sigE=À traiter">Remettre le signalement à traiter</button>`)}`}});
+sheet('sigS','Signalement',()=>`<p class="p">${CL} signale ${PRO} · Coordonnées partagées pour payer ou échanger hors de PING ${EX}</p><div class="two"><button class="lk" data-sheet="mission">Ouvrir la mission</button><button class="lk" data-sheet="mission">voir la conversation</button></div>${fld('Note interne (facultatif)')}${S.sigB?`<p class="note r">Bloquer ${PRO} ? Le prestataire est retiré de la carte.</p><div class="two"><button class="btn gh" data-set="sigB=false" data-sheet="sigS">Annuler</button><button class="btn red" data-act="sig" data-v="Bloqué" data-set="sigB=false">Bloquer</button></div>`:`<button class="btn gh" data-act="sig" data-v="Classé sans suite">Classer sans suite</button><div class="two"><button class="btn g2" data-act="sig" data-v="Avertissement">Avertir</button><button class="btn dg" data-set="sigB=true" data-sheet="sigS">Bloquer</button></div>`}`);
+
+page({id:'retours',grp:'k',name:'Retours des testeurs',desc:'Les commentaires laissés sur les pages par les testeurs : traiter, rouvrir.',title:'Retours des testeurs',tab:'accueil',back:'menu',render:()=>`${seg('retF',['À traiter','Traités','Pages validées en un clic','Tous'])}
+${S.retF==='Pages validées en un clic'?vide('Aucun retour dans cette sélection.'):(S.retF==='Tous'||(S.retF==='Traités')===!!S.retE)?`<div class="card"><p class="sm">Reçu le 7 déc. · testeur · page /agenda ${EX}</p><p class="p">Commentaire du testeur. ${EX}</p><button class="btn ${S.retE?'gh':''}" data-set="retE">${S.retE?'Rouvrir':'Marquer traité'}</button></div>`:vide('Aucun retour dans cette sélection.')}
+<div class="list">${row('star','Avis du carrousel testeurs','1 avis reçu','data-go="avis"','<span class="lk" style="text-decoration:none">Ouvrir</span>')}</div>`});
+page({id:'avis',grp:'k',name:'Avis du carrousel testeurs',desc:'Les notes des testeurs : simplicité, ergonomie, utilité.',title:'Retours testeurs — carrousel de partage',tab:'accueil',back:'retours',render:()=>`<button class="lk" data-go="retours">← Retour à l'admin</button><div class="two">${tile('—','Simplicité')}${tile('—','Ergonomie')}</div><div class="two">${tile('—','Utilité')}${tile('—','Recommanderaient')}</div>${tile('—','Utiliseraient')}<div class="card"><b>Particulier</b><p class="sm">Recommande : Oui · Utiliserait : Oui ${EX}</p></div><button class="lk" data-set="avVide">${S.avVide?'Masquer':'Voir l\'écran vide'}</button>${S.avVide?vide('Aucun avis pour l\'instant.'):''}`});
+page({id:'parcours',grp:'k',name:'Parcours testeurs',desc:'Les inscriptions récentes et le parcours de chaque session de test.',title:'Mapping — inscriptions & parcours testeurs',tab:'accueil',back:'comm',render:()=>`<button class="lk" data-go="comm">← Retour à l'admin</button><h3 class="s">Inscriptions récentes (1) <span class="sm">source directe</span></h3><div class="list"><div class="row"><span class="g"><b>${PRO}</b><span>7 déc. ${EX}</span></span></div></div><h3 class="s">Parcours par session (1)</h3><div class="list"><div class="row"><span class="g"><b>Session d'exemple</b><span>/auth/signup → /pro/onboarding → /pro/attente ${EX}</span></span></div></div>`});
+page({id:'visites',grp:'k',name:'Visites',desc:'Les visites anonymes : durée, pages vues, commentaires.',title:'Visites',tab:'accueil',back:'comm',render:()=>`<button class="lk" data-go="comm">← Retour à l'admin</button><div class="card"><b>Visiteur anonyme (a1b2)</b> ${EX}<p class="sm">Durée : 4 min · 6 pages vues · 1 commentaire</p></div><button class="lk" data-set="viVide">${S.viVide?'Masquer':'Voir l\'écran vide'}</button>${S.viVide?vide('Aucune visite pour l\'instant.'):''}`});
+
+sheet('notifs','À traiter',()=>{S.notifLues=true;return `<p class="sm">L'admin n'a pas de cloche : elle montre des pastilles sur le menu. Elles sont réunies ici.</p><div class="list">${row('shield','Pièces à valider','','data-go="conformite"',S.piece==='À examiner'?'<span class="badge w">1</span>':'<span class="badge n">0</span>')}${row('card','Alertes de paiement à traiter','','data-go="paiements"',S.alerte?'<span class="badge d">1</span>':'<span class="badge n">0</span>')}${row('alert','Alertes de litige à traiter','','data-go="litiges"',S.ltE==='decide'?'<span class="badge n">0</span>':'<span class="badge d">1</span>')}</div>`});
+
+/* ================= Démarrage ================= */
+buildNav();
+go(PAGES.some(p=>p.id===location.hash.slice(1))?location.hash.slice(1):'login',{noHist:true});
+</script>
+</body>
+</html>
