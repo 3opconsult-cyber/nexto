@@ -12,7 +12,14 @@ TABS=[
 const CL='Camille';
 Object.assign(S,{su:1,ob:1,obSvc:{'Ménage':true},obMode:'Forfait',pc:1,pcOk:{},visible:true,annonce:'ligne',scope:'adr',rayon:'2 km',met:'Tous mes métiers',liste:false,dem:'d1',contacte:{},live:false,
  ms:'demande',offre:false,mj:'avant',eta:'15 min',presence:'oui',abs:1,scanCode:false,avisNote:0,pay:'À régler',com:'À régler',verse:'sequestre',litige:false,
- agTab:'En cours',calVue:'Mois',calJour:10,miTab:'En cours',msgF:'Tous',dbPlus:false,anTab:'Modifier',anPts:{'Matériel fourni':true},statut:'part',tva:'non',forme:'Micro-entrepreneur (auto-entrepreneur)',pieces:{id:'Reçu — en cours de traitement'},trf:null,dispo:{'8 h – 10 h':true,'10 h – 12 h':true},dispoA:'Ce jour seulement',iban:false,ltEtat:'ouvert',ltFil:[],msgs:[],aideR:0});
+ agTab:'En cours',calVue:'Mois',calJour:10,miTab:'En cours',msgF:'Tous',dbPlus:false,anTab:'Modifier',anPts:{'Matériel fourni':true},statut:'part',tva:'non',forme:'Micro-entrepreneur (auto-entrepreneur)',pieces:{id:'Reçu — en cours de traitement'},trf:null,dispo:{'8 h – 10 h':true,'10 h – 12 h':true},dispoA:'Ce jour seulement',iban:false,ltEtat:'ouvert',ltFil:[],msgs:[],aideR:0,
+ offres:[],ofMode:'Forfait',ofP:'',ofH:'3',ofEx:'22',ofMotif:'',quals:[],qdom:'Nettoyage',ltMont:15,
+ trfs:[{n:'Ménage 3 h',m:'Ménage',mode:'Forfait',p:'66',vis:true},{n:'Ménage à l\'heure',m:'Ménage',mode:'À l\'heure',p:'22',vis:true},{n:'Panier de repassage',m:'Repassage',mode:'Forfait',p:'25',vis:true}]});
+// Saisie gardée sans redessiner l'écran (v11 : « Saisie sans redessin ») : data-k="cle" ou "objet.cle".
+const setK=(k,v)=>{const p=k.split('.');if(p.length>1){S[p[0]]=S[p[0]]||{};S[p[0]][p[1]]=v}else S[k]=v};
+const getK=k=>{const p=k.split('.');const v=p.length>1?(S[p[0]]||{})[p[1]]:S[k];return v==null?'':String(v).replace(/"/g,'&quot;')};
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.k)return;setK(el.dataset.k,el.value);if(el.dataset.k.startsWith('of')){S.ofWarn=false;const s=document.getElementById('ofSum');if(s)s.innerHTML=ofSum()}});
+const inK=(l,k,ph,type,extra)=>`<label class="fld"><span>${l}</span><input type="${type||'text'}" data-k="${k}" value="${getK(k)}" placeholder="${ph||''}" ${extra||''}></label>`;
 const DEMS={d1:{t:'Ménage 3 h',svc:'Ménage',d:'à 350 m',b:'Prix à fixer',q:'il y a 12 min',urg:false,x:30,y:57},d2:{t:'Repassage, 2 paniers',svc:'Repassage',d:'à 1,2 km',b:'Prix à fixer',q:'il y a 1 h',urg:true,x:74,y:62}};
 const D=()=>DEMS[S.dem];
 const row=(icn,t,sub,attr,right)=>`<button class="row" ${attr}><span class="ic">${ic(icn)}</span><span class="g"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</span>${right||`<span class="ch">${ic('chev')}</span>`}</button>`;
