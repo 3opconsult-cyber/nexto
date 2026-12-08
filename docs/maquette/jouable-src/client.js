@@ -29,7 +29,7 @@ ACT.toast=v=>{toast(v)};
 ACT.tog=(v)=>{const [o,k]=v.split('.');S[o][k]=!S[o][k]};
 
 /* ================= 1. Entrée ================= */
-page({id:'login',grp:'e',name:'Connexion',desc:'Se connecter avec son email, ou recevoir un lien.',title:'Connexion',bare:true,render:()=>`
+page({id:'login',grp:'e',name:'Connexion',desc:'Se connecter avec son email, ou recevoir un lien.',title:'Connexion',bare:true,back:'bienvenue',render:()=>`
 ${LOGO}
 <div class="card">
 <h2 class="t">Connexion</h2>
@@ -41,7 +41,9 @@ ${fld('Mot de passe','','password')}
 <button class="btn g2" data-sheet="lien">Recevoir un lien de connexion par e-mail</button>
 <p class="sm">Sans mot de passe : saisissez votre email, puis ouvrez le lien reçu.</p>
 </div>
-<p class="center">Pas encore de compte ? <button class="lk" data-go="signup" data-set="su=1">Créer un compte</button></p>`});
+<p class="center">Pas encore de compte ? <button class="lk" data-go="signup" data-set="su=1">Créer un compte</button></p>
+<p class="center sm">Ensuite : le dernier espace utilisé (Client ou Prestataire). Un e-mail inconnu affiche un message, sans dire si un compte existe.</p>
+${demo(`<button class="btn gh" data-go="bienvenue">Voir l'accueil du site public</button><button class="btn gh" data-go="introuvable">Ouvrir une adresse qui n'existe pas</button>`)}`});
 sheet('oubli','Mot de passe oublié ?',()=>`<p class="note t">Si un compte existe pour cet email, un lien de réinitialisation vient d’y être envoyé (pensez aux spams).</p><button class="btn" data-go="reset">Ouvrir le lien reçu</button><button class="btn gh" data-close>Fermer</button>`);
 sheet('lien','Lien de connexion',()=>`<p class="note t">Si un compte existe pour cet email, un lien de connexion vient d’y être envoyé (pensez aux spams). Ouvrez-le sur cet appareil, dans ce navigateur : il n’est valable qu’une fois.</p><button class="btn" data-go="carte">Ouvrir le lien reçu</button><button class="btn gh" data-close>Fermer</button>`);
 
@@ -61,22 +63,59 @@ ${n===3?`${fld('Email','','email')}${fld('Mot de passe','','password')}<button c
 <div class="two">${n>1?`<button class="btn gh" data-act="su" data-v="${n-1}" aria-label="Étape précédente">←</button>`:''}${n<3?`<button class="btn" data-act="su" data-v="${n+1}">Continuer →</button>`:`<button class="btn" data-act="creer">Créer mon compte</button>`}</div>
 </div>
 <p class="center">Déjà un compte ? <button class="lk" data-go="login">Se connecter</button></p>`}});
-ACT.creer=()=>{if(!S.cgu){S.suErr=true}else{S.su='mail'}};
-sheet('pro_maq','Professionnel',()=>`<p class="p">Le parcours du prestataire a sa propre maquette jouable (profil Prestataire). Ici, on suit le parcours du client.</p><button class="btn" data-close>Rester en Particulier</button>`);
+ACT.creer=()=>{if(!S.cgu){S.suErr=true;return}S.resent=false;go('mailck');return false};
+sheet('pro_maq','Professionnel',()=>`<p class="p">Le parcours du prestataire a sa propre maquette jouable (profil Prestataire). Ici, on suit le parcours du client.</p><button class="btn" data-close>Rester en Client</button>`);
 
 page({id:'reset',grp:'e',name:'Nouveau mot de passe',desc:'Choisir un nouveau mot de passe après le lien reçu.',title:'Nouveau mot de passe',bare:true,back:'login',render:()=>S.resetOk?`${LOGO}<div class="card"><p class="note t">Mot de passe modifié. Redirection en cours…</p><button class="btn" data-go="carte" data-set="resetOk=false">Continuer vers la carte</button></div>`:`${LOGO}<div class="card"><h2 class="t">Nouveau mot de passe</h2><p class="p">Choisissez un nouveau mot de passe (8 caractères minimum).</p><label class="fld"><input type="password" placeholder="Nouveau mot de passe" aria-label="Nouveau mot de passe"></label><label class="fld"><input type="password" placeholder="Confirmer le mot de passe" aria-label="Confirmer le mot de passe"></label><button class="btn" data-set="resetOk=true">Enregistrer</button></div><button class="lk" data-go="login">Retour à la connexion</button>`});
 
-const WC=[['Dites ce dont vous avez besoin','Ménage, repassage, nettoyage : décrivez votre besoin en quelques lignes, ou choisissez directement un prestataire sur la carte.','s_menage'],['Comparez les propositions et fixez le prix','Les prestataires proches de vous répondent. Comparez, discutez dans la messagerie, puis validez le tarif : il ne change plus ensuite.','msg'],['Réglez après l’intervention, facture automatique','Vous pointez l’arrivée et la fin avec un QR code. La facture est générée toute seule, et vous pouvez laisser un avis.','qr']];
+const WC=[['Dites ce dont vous avez besoin','Ménage, repassage, nettoyage : décrivez votre besoin en quelques lignes, ou choisissez directement un prestataire sur la carte.','s_menage'],['Comparez les propositions et fixez le prix','Les prestataires proches de vous répondent. Comparez, discutez dans la messagerie, puis validez le tarif : il ne change plus ensuite.','msg'],['En confiance, de bout en bout','Pièces contrôlées par PING quand la mention est affichée. Vous payez à la réservation : l’argent reste sous séquestre jusqu’à 24 h après la fin. QR à l’arrivée et à la fin, facture automatique.','qr']];
 ACT.wc=()=>{S.wc++};
 page({id:'accueil',grp:'e',name:'Carrousel d\'accueil',desc:'3 écrans montrés une seule fois après l\'inscription.',title:'Bienvenue',bare:true,render:()=>{const w=WC[S.wc-1];return `
-<div style="text-align:right"><button class="lk" data-go="ou">Passer</button></div>
+<div style="text-align:right"><button class="lk" data-go="position">Passer</button></div>
 <div class="center" style="padding:24px 6px"><div style="width:96px;height:96px;border-radius:50%;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center;margin:0 auto 20px">${ic(w[2],44)}</div><h2 class="t">${w[0]}</h2><p class="p" style="margin-top:10px">${w[1]}</p></div>
 ${stepBar(S.wc,3).replace('Étape','Écran')}
-${S.wc<3?`<button class="btn" data-act="wc">Suivant</button>`:`<button class="btn" data-go="ou">Découvrir la carte</button>`}`}});
+${S.wc<3?`<button class="btn" data-act="wc">Suivant</button>`:`<button class="btn" data-go="position">Commencer</button>`}`}});
+
+/* ---- Pages d'entrée de la v11 : accueil public, boîte mail, position, ville, page introuvable ---- */
+page({id:'bienvenue',grp:'e',name:'Accueil du site public',desc:'Un seul choix : qui êtes-vous ? L\'app n\'est pas visitable sans compte.',title:'Bienvenue',bare:true,render:()=>`${LOGO}
+<p class="center p">L'application de rencontre client-prestataire, en proximité · Côte d'Azur</p>
+<div class="card"><button class="btn" data-go="signup" data-set="su=1">Je cherche un prestataire</button><button class="btn g2" data-sw="prestataire:signup" data-sheet="pro_maq">Je suis prestataire</button><p class="center"><button class="lk" data-go="login">J'ai déjà un compte</button></p>
+<p class="center sm">Ménage, repassage et nettoyage, près de chez vous.</p></div>
+<p class="sm center">L'application ne se visite pas sans compte : la carte s'ouvre après l'inscription.</p>`});
+ACT.resend=()=>{S.resent=true};
+page({id:'mailck',grp:'e',name:'Vérifiez votre boîte mail',desc:'Après l\'inscription : le lien reçu active le compte ; renvoyer le lien, changer d\'e-mail.',title:'Vérifiez votre boîte mail',bare:true,back:'signup',render:()=>`${LOGO}<div class="card center">
+<button class="lk" data-go="signup" data-set="su=3">← Changer d'e-mail</button>
+<div style="width:72px;height:72px;margin:6px auto 4px;border-radius:20px;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center">${ic('send',36)}</div>
+<h2 class="t">Vérifiez votre boîte mail</h2>
+<p class="p">Un lien de confirmation a été envoyé à <b>prenom.nom@exemple.fr</b>. Ouvrez-le pour activer votre compte. Pensez aux courriers indésirables.</p>
+<p class="sm">Votre compte n'est actif qu'après cette confirmation.</p>
+<button class="btn" data-go="accueil" data-set="wc=1">Ouvrir le lien de confirmation</button>
+<button class="btn g2" data-act="resend">Renvoyer le lien</button>${S.resent?'<p class="note t">Nouveau lien envoyé à prenom.nom@exemple.fr.</p>':''}
+<button class="lk" data-go="login">Aller à la connexion</button></div>`});
+// Règle 9 : d'abord l'adresse du profil, ensuite la position (seulement si on la demande, lue une fois), jamais de ville par défaut.
+ACT.locOnce=()=>{if(S.locRefus){toast('Localisation refusée : on cherche autour de votre adresse');S.scope='adr';return}S.scope='ici';toast('Position trouvée (±12 m). Un seul relevé, jamais suivie ni partagée.')};
+page({id:'position',grp:'e',name:'Votre position',desc:'On explique avant de demander : d\'abord l\'adresse du profil, la position seulement si on la demande.',title:'Votre position',bare:true,back:'accueil',render:()=>`<div class="center" style="padding:10px 0"><div style="width:96px;height:96px;margin:6px auto 14px;border-radius:50%;background:rgba(11,131,116,.1);color:var(--tealD);display:grid;place-items:center">${ic('loc',44)}</div>
+<h2 class="t">Où PING cherche-t-il ?</h2>
+<p class="p">D'abord autour de l'adresse de votre profil, même quand vous êtes ailleurs. Votre position n'est lue que si vous la demandez, une seule fois : jamais suivie, jamais conservée, jamais partagée.</p></div>
+<div class="card"><p class="k" style="margin-top:0">Adresse de votre profil</p><p class="p"><b>${S.adresse}</b></p><button class="btn" data-go="carte" data-set="scope=adr">Chercher autour de mon adresse</button></div>
+<button class="btn g2" data-act="locOnce" data-go="carte">${ic('loc')}Utiliser ma position, une fois</button>
+<button class="btn gh" data-go="ville">Choisir une ville plutôt</button>
+<p class="sm">Pas de GPS en continu. Vous pourrez changer de point à tout moment sur la carte (« Ici » ou « Mon adresse »).</p>
+${demo(`<button class="btn gh" data-set="locRefus">${S.locRefus?'Le téléphone autorise la localisation':'Le téléphone refuse la localisation'}</button><button class="btn gh" data-go="ou">Voir le cas sans adresse ni position</button>`)}`});
+ACT.citySet=v=>{S.villeTmp=v;S.ciErr=false};
+ACT.cityGo=(v,el)=>{const i=document.getElementById('ci_v');const t=((i&&i.value)||'').trim();if(!t){S.ciErr=true;redraw();return false}S.ville=t;S.villeTmp='';S.ciErr=false;S.scope='ville';toast('Carte recentrée autour de '+t)};
+page({id:'ville',grp:'e',name:'Choisir une ville',desc:'Une ville ou un code postal, au lieu de la position ; gardée dans le profil.',title:'Choisir une ville',back:'position',tab:'carte',render:()=>`<p class="p">Une ville ou un code postal, au lieu de votre position. La carte se recentre sur elle et les distances sont calculées depuis elle.</p>
+<label class="fld"><span>Ville ou code postal</span><input id="ci_v" placeholder="Ex. Cannes ou 06400" value="${S.villeTmp||''}" autocomplete="address-level2"></label>
+${S.ciErr?'<p class="note r" role="alert">Indiquez une ville ou un code postal.</p>':''}
+<div class="chips">${['Nice','Cannes','Antibes','Cagnes-sur-Mer','Vence'].map(v=>`<button class="chip ${S.villeTmp===v?'on':''}" data-act="citySet" data-v="${v}">${v}</button>`).join('')}</div>
+<button class="btn" data-act="cityGo" data-go="carte">Voir la carte autour de cette ville</button>
+<p class="sm">La ville est gardée dans votre profil. Aucune ville n'est choisie à votre place. Pas de GPS en continu.</p>`});
+page({id:'introuvable',grp:'e',name:'Page introuvable',desc:'Une vraie page d\'erreur en français, pour toute adresse inconnue.',title:'Page introuvable',bare:true,render:()=>`<div class="center" style="padding-top:40px"><p style="font-family:var(--fh);font-size:60px;font-weight:700;color:var(--tealD);margin:0">404</p><h2 class="t">Cette page n'existe pas</h2><p class="p">Le lien est peut-être ancien ou mal recopié. Retournez à l'accueil.</p></div>
+<button class="btn" data-go="carte">Retour à l'accueil</button><button class="lk" data-go="login">Aller à la connexion</button>`});
 
 /* ================= 2. Carte et recherche ================= */
 const MAPBG=`<svg class="bg" viewBox="0 0 400 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="640" fill="#ECEAE3"/><path d="M-10 520C80 470 150 560 260 520s120-40 160-20v160H-10z" fill="#A9D3E6"/><path d="M40 90h110v90H40z" fill="#C9DEB2"/><path d="M250 250h120v80H250z" fill="#C9DEB2"/><g stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"><path d="M-10 220h420M-10 400h420M100-10v520M290-10v540M-10 60l420 110M190 200l80 330"/></g><g stroke="#E0DCCF" stroke-width="5" fill="none"><path d="M-10 310h420M20-10v500M200-10v230M360-10v520"/></g></svg>`;
-const pin=(k)=>{const p=PROS[k];return `<button class="pin ${p.on?'':'off'}" style="left:${p.x}%;top:${p.y}%" data-set="pro=${k}" data-sheet="apercu" aria-label="${p.n}">${p.on?'<span class="gd"></span>':''}${p.on?(p.prix?p.prix+(p.neuf?' · Nouveau':''):'Nouveau'):'Plus tard'}</button>`};
+const pin=(k)=>{const p=PROS[k];return `<button class="pin ${p.on?'':'off'}" style="left:${p.x}%;top:${p.y}%" data-set="pro=${k}" data-sheet="apercu" aria-label="${p.n}${p.verif?', profil vérifié par PING':''}${p.on?', disponible':', hors ligne'}">${p.on?'<span class="gd"></span>':''}${p.n[0]} · ${p.on?(p.prix?p.prix+(p.neuf?' · Nouveau':''):'Nouveau'):'Plus tard'}</button>`};
 const nbOn=()=>Object.values(PROS).filter(p=>p.on).length;
 const SVC=[['Ménage','s_menage'],['Repassage','s_repassage'],['Nettoyage','s_nettoyage']];
 const stars=r=>{const n=Math.round(r);return '★'.repeat(n)+'☆'.repeat(5-n)};
@@ -86,30 +125,30 @@ const ONL=()=>Object.keys(PROS).filter(k=>PROS[k].on);
 page({id:'ou',grp:'c',name:'Où cherchez-vous ?',desc:'Sans adresse ni position : PING demande où chercher, jamais de ville par défaut.',title:'Carte',tab:'carte',flush:true,render:()=>`<div class="map">${MAPBG}<div style="position:absolute;inset:0;background:rgba(18,54,68,.45)"></div>
 <div class="card" style="position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);max-height:92%;overflow-y:auto">
 <h2 class="t">Où cherchez-vous ?</h2><p class="p">PING cherche autour de vous. Donnez votre position ou une ville (jamais suivie, jamais partagée).</p>
-${S.ouVille?`<div class="chips">${['Nice','Cannes','Antibes','Grasse','Cagnes-sur-Mer','Menton','Fréjus'].map(v=>`<button class="chip" data-go="carte" data-set="scope=ville">${v}</button>`).join('')}</div><div class="inp"><input placeholder="Autre ville ou code postal" aria-label="Autre ville ou code postal"><button data-go="carte" style="border-radius:14px;font-weight:700">OK</button></div><button class="lk" data-set="ouVille=false">Utiliser ma position plutôt</button>`:`<button class="btn" data-go="carte" data-set="scope=ici">Utiliser ma position</button><button class="btn g2" data-set="ouVille=true">Choisir une ville</button>`}
+${S.ouVille?`<div class="chips">${['Nice','Cannes','Antibes','Cagnes-sur-Mer','Menton','Fréjus'].map(v=>`<button class="chip" data-go="carte" data-set="scope=ville">${v}</button>`).join('')}</div><div class="inp"><input placeholder="Autre ville ou code postal" aria-label="Autre ville ou code postal"><button data-go="carte" style="border-radius:14px;font-weight:700">OK</button></div><button class="lk" data-set="ouVille=false">Utiliser ma position plutôt</button>`:`<button class="btn" data-go="carte" data-set="scope=ici">Utiliser ma position</button><button class="btn g2" data-go="ville">Choisir une ville</button>`}
 </div></div>`});
 page({id:'carte',grp:'c',name:'Carte',desc:'Voir les prestataires autour de soi, régler le rayon de 5 m à 10 km, toucher une pastille.',title:'Carte',tab:'carte',flush:true,render:()=>`<div class="map">${MAPBG}
 <div class="mtop"><button data-sheet="menu" aria-label="Menu">${ic('menu')}</button><button class="w" data-sheet="etat"><span class="gd" style="width:10px;height:10px;border-radius:50%;background:var(--green);flex:none"></span><span>${S.pinged?`Actualisé : ${nbOn()} prestataires en ligne`:`${nbOn()} en ligne près de vous`}</span></button></div>
 <div style="position:absolute;top:64px;left:10px;right:66px;z-index:2;display:flex;flex-direction:column;gap:8px">
-<div class="seg" style="box-shadow:0 2px 8px rgba(18,54,68,.18)"><button class="${S.scope==='ici'?'on':''}" data-set="scope=ici">Ici</button><button class="${S.scope!=='ici'?'on':''}" data-set="scope=adr">Mon adresse</button></div>
+<div class="seg" style="box-shadow:0 2px 8px rgba(18,54,68,.18)"><button class="${S.scope==='ici'?'on':''}" data-act="locOnce">Ici</button><button class="${S.scope==='adr'?'on':''}" data-set="scope=adr">Mon adresse</button>${S.ville?`<button class="${S.scope==='ville'?'on':''}" data-set="scope=ville">${S.ville}</button>`:''}</div>
 <label class="rad"><span>Rayon</span><input type="range" min="0" max="8" step="1" value="${RAYONS.indexOf(S.rayon)}" data-range="rayon" aria-label="Rayon de recherche"><b>${S.rayon}</b></label>
 
 </div>
 <div class="mside"><button data-act="ping" aria-label="PING : actualiser les prestataires autour de vous" style="border-radius:50%;background:var(--tealD);color:#fff">PING</button><button data-act="toast" data-v="Carte recentrée sur votre point de recherche" aria-label="Recentrer sur ma position">${ic('loc')}</button></div>
-<div class="me" style="left:47%;top:52%"></div><span class="metag" style="left:47%;top:52%">${S.scope==='ici'?'Vous êtes ici':'Mon adresse'}</span>
-${Object.keys(PROS).map(pin).join('')}
+<div class="me" style="left:47%;top:52%"></div><span class="metag" style="left:47%;top:52%">${S.scope==='ici'?'Vous êtes ici':S.scope==='ville'?'Autour de '+S.ville:'Mon adresse'}</span>
+${Object.keys(PROS).filter(k=>!S.pinged||PROS[k].on).map(pin).join('')}
 <div class="mbot" style="${S.liste?'max-height:58%':''}">${S.liste?`<button class="grabb" data-set="liste" aria-label="Réduire la liste"><span class="grab"></span></button>`:'<div class="grab"></div>'}
 <button class="btn" data-sheet="find" data-set="fs=1">${ic('search')}Trouver un prestataire</button>
 <button class="row" data-set="liste" style="border:0"><span class="g"><b>Liste des prestataires</b><span>${Object.keys(PROS).length} prestataires ${EX}</span></span><span class="lk" style="text-decoration:none">${S.liste?'Réduire':'Afficher'}</span></button>
 ${S.liste?`<div class="chips"><button class="chip ${Object.values(S.svcs).some(x=>x)?'':'on'}" data-act="svcTous">Tous</button>${SVC.map(s=>`<button class="chip ${S.svcs[s[0]]?'on':''}" data-act="tog" data-v="svcs.${s[0]}">${ic(s[1],18)}${s[0]}</button>`).join('')}</div><div>${ONL().slice(0,S.lmax).map(k=>proLine(k)).join('')}${ONL().length>S.lmax?`<button class="btn g2" style="margin-top:10px" data-set="lmax=${S.lmax+5}">Voir les ${ONL().length-S.lmax} autres</button>`:''}<p class="k" style="margin:14px 0 0">Hors ligne pour le moment</p>${proLine('k')}</div>
 <button class="btn" data-sheet="alerte">${ic('bell')}Créer une alerte avec ma sélection</button>
 <p class="sm">Adresse de référence : ${S.adresse} <button class="lk" data-sheet="adr">Modifier</button></p>
-<button class="btn gh" data-set="scope=ici" data-act="toast" data-v="Position trouvée (±12 m). Un seul relevé, jamais suivie ni partagée.">Utiliser ma position</button><p class="sm">Un seul relevé, jamais suivie ni partagée.</p>
+<button class="btn gh" data-act="locOnce">Utiliser ma position</button><p class="sm">Un seul relevé, jamais suivie ni partagée.</p><button class="btn gh" data-go="ville">Choisir une ville</button>
 <button class="lk" data-sheet="comm">Laisser un commentaire sur cette page</button>
 <button class="btn g2" data-go="demande_new">Déposer une demande</button>`:''}
 </div></div>`});
 ACT.svcTous=()=>{S.svcs={}};
-ACT.ping=()=>{S.pinged=true;toast(`Actualisé : ${nbOn()} prestataires en ligne`)};
+ACT.ping=()=>{S.pinged=true;toast(`Actualisé : ${nbOn()} prestataires disponibles maintenant ; les hors ligne sont masqués`)};
 sheet('etat',()=>`${nbOn()} en ligne près de vous`,()=>`${SVC.map((s,i)=>`<div class="kv"><span>${s[0]}</span><b>${[2,1,0][i]} en ligne ${EX}</b></div>`).join('')}<button class="btn g2" data-go="recherche">${ic('filter')}Filtrer par service</button>`);
 
 sheet('menu','Menu',()=>`<div class="row" style="border:0"><span class="av">C</span><span class="g"><b>Camille</b><span>Nice · membre depuis 2026 ${EX}</span></span><span class="badge">Client</span></div>
@@ -117,11 +156,12 @@ sheet('menu','Menu',()=>`<div class="row" style="border:0"><span class="av">C</s
 <div class="list">${row('home','Devenir prestataire','Créer mon activité de prestataire','data-sw="prestataire:onboarding:pre" data-sheet="pro_maq"')}</div>
 <button class="lk" data-sheet="session">Vous êtes dans votre espace client</button>`);
 sheet('session','Vous êtes dans votre espace client',()=>`<p class="p">Votre compte a deux espaces : Client (vous réservez) et Prestataire (vous proposez vos services). Ici, vous êtes en Client.</p><p class="p">Pour passer en Prestataire, ouvrez le menu : le changement d’espace se fait uniquement là.</p><div class="two"><button class="btn" data-sheet="menu">Ouvrir le menu</button><button class="btn gh" data-close>Fermer</button></div>`);
-sheet('adr','Adresse de référence',()=>`<p class="p">Adresse actuelle : ${S.adresse}. Votre adresse n’est montrée à un prestataire qu’une fois une mission confirmée.</p>${fld('Numéro, rue, ville','Ex. 12 rue Mirabeau, Grasse')}<div class="two"><button class="btn" data-close data-act="toast" data-v="Adresse de référence enregistrée">Utiliser cette adresse</button><button class="btn gh" data-close>Annuler</button></div>`);
+sheet('adr','Adresse de référence',()=>`<p class="p">Adresse actuelle : ${S.adresse}. Votre adresse n’est montrée à un prestataire qu’une fois une mission confirmée.</p>${fld('Numéro, rue, ville','Numéro, rue, ville')}<div class="two"><button class="btn" data-close data-act="toast" data-v="Adresse de référence enregistrée">Utiliser cette adresse</button><button class="btn gh" data-close>Annuler</button></div>`);
 sheet('comm','Laisser un commentaire sur cette page',()=>`<label class="fld"><textarea placeholder="Votre commentaire" aria-label="Votre commentaire"></textarea></label><button class="btn" data-close data-act="toast" data-v="Merci, votre commentaire est transmis à PING">Envoyer</button>`);
 sheet('apercu',()=>P().n,()=>{const p=P(),ks=Object.keys(PROS),i=ks.indexOf(S.pro);return `
 <div class="row" style="border:0"><span class="av">${p.n[0]}</span><span class="g"><b>${p.n}</b><span>${p.svc} · ${p.note} · ${p.d} ${EX}</span></span><b>${p.prix||'Prix à fixer'}</b></div>
 <p class="${p.on?'badge':'note'}">${p.on?'● Disponible':'○ Hors ligne pour le moment : pas de réservation, vous pouvez lui écrire'}</p>
+<div class="chips"><span class="badge ${p.neuf?'w':'n'}">${ic('shield',16)}${p.neuf?'Nouveau · pièces en cours de contrôle':'Profil vérifié par PING'}</span><span class="badge n">${p.av?p.av+' avis · '+p.done+' prestations':'Pas encore d\'avis'}</span></div>
 <div class="two" style="align-items:center"><button class="btn gh" data-set="pro=${ks[(i+ks.length-1)%ks.length]}" data-sheet="apercu" aria-label="Précédent">←</button><span class="center">${i+1} / ${ks.length}</span><button class="btn gh" data-set="pro=${ks[(i+1)%ks.length]}" data-sheet="apercu" aria-label="Suivant">→</button></div>
 ${!p.on?`<button class="btn" data-go="chat" data-set="chatEtat=contact">Contacter</button>`:p.prix?`<button class="btn" data-go="reserver" data-act="resa0">Réserver · ${p.prix}</button>`:`<button class="btn" data-go="chat" data-set="chatEtat=contact">Écrire au prestataire</button>`}
 <button class="btn g2" data-go="fiche">Voir la fiche</button>`});
