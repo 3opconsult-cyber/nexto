@@ -11,5 +11,9 @@
 | Vidéos MP4, PDF, affiches | `public/brand/files/` | MP4 régénérés à part |
 | E-mails modèles | `public/brand/emails/`, `brand/emails/` | jamais envoyés |
 | Sources de marque | `brand/` (`kit.py`, `tokens.css`, `logomark.svg`) | source de vérité des supports |
-| Maquettes jouables par profil (à venir) | `docs/maquette/jouable-*.html` ; demande et règles : `BRIEF-MAQUETTES-JOUABLES.md` | demandées le 7/12, session Design 2 |
+| Maquettes jouables par profil (les trois livrées le 7/12) | `docs/maquette/jouable-*.html` ; demande et règles : `BRIEF-MAQUETTES-JOUABLES.md` | demandées le 7/12, session Design 2 |
+| Maquette jouable réunie (Client, Prestataire, Admin) | `docs/maquette/jouable.html` = `public/maquette-jouable.html` (`/maquette-jouable`) ; sources et fabrique : `docs/maquette/jouable-src/` (`python3 docs/maquette/jouable-src/build.py` refait les 4 fichiers) | 7/12 soir, demandée par Romain : bascule Client ↔ Prestataire par le menu, « Devenir prestataire » pré-rempli, « Voir comme » de l'Admin ; en attente de validation |
+| Maquette jouable Client (particulier) | `docs/maquette/jouable-client.html` = `public/maquette-jouable-client.html` (`/maquette-jouable-client`) | 7/12 : 38 pages, app du 7/12 (commit 9f4c391) ; en attente de validation de Romain ; la v11 reste la référence des contrats |
+| Maquette jouable Prestataire | `docs/maquette/jouable-prestataire.html` = `public/maquette-jouable-prestataire.html` (`/maquette-jouable-prestataire`) | 7/12 : 34 pages, même socle que le Client ; en attente de validation de Romain |
+| Maquette jouable Admin | `docs/maquette/jouable-admin.html` = `public/maquette-jouable-admin.html` (`/maquette-jouable-admin`) | 7/12 : 25 pages (17 sections d'`admin.html` + pages `/admin/*`), faite d'après le code, admin jamais vu connecté ; en attente de validation de Romain |
 Mise à jour : une ligne par nouveau visuel livré, ajoutée par la session qui le produit.
