@@ -10,6 +10,7 @@ import { usePendingBookings, deadlineLeft } from '@/lib/booking'
 
 // Barre d'onglets mobile. Suit le mode courant (particulier / prestataire, cf. lib/mode.ts) :
 // en mode pro, « Carte » mène aux demandes autour de soi (/pro/carte), jamais à la carte client.
+// La carte client (/map) affiche toujours la barre du client, même si le dernier espace utilisé était Prestataire (8/12).
 const PRO_ROUTE = /^\/(pro\/(carte|dashboard|documents|onboarding|attente|annonce|tarifs|revenus|paiements|disponibilites)|missions)(\/|$)/
 
 const ICONS: Record<string, JSX.Element> = {
@@ -27,7 +28,7 @@ export default function BottomTabBar() {
   const [mode, setMode] = useState<Mode>('particulier')
 
   useEffect(() => {
-    const sync = () => setMode(PRO_ROUTE.test(pathname) ? 'pro' : pathname.startsWith('/client/profil') ? 'particulier' : readMode())
+    const sync = () => setMode(PRO_ROUTE.test(pathname) ? 'pro' : (pathname === '/map' || pathname.startsWith('/map/') || pathname.startsWith('/client/profil')) ? 'particulier' : readMode())
     sync()
     window.addEventListener('ping-mode', sync)
     window.addEventListener('storage', sync)
