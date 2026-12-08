@@ -84,12 +84,12 @@ try {
       const b = page.locator('[data-session-badge]')
       // 4/12 (Design) : depuis la barre « Ici / Mon adresse » (3/12), la pastille est posée sous les barres du haut (y = 172) ;
       // le test accepte le haut de l'écran (< 220 px), toujours à droite (règle d'or 3).
-      check('carte client : pastille « Particulier » en haut à droite', { n: await b.count(), txt: await b.first().innerText().catch(() => ''), box: await b.first().boundingBox().catch(() => null) },
-        (await b.count()) === 1 && /Particulier/.test(await b.first().innerText()) && (await b.first().boundingBox()).y < 220 && (await b.first().boundingBox()).x + (await b.first().boundingBox()).width > 340)
+      check('carte client : pastille « Client » en haut à droite', { n: await b.count(), txt: await b.first().innerText().catch(() => ''), box: await b.first().boundingBox().catch(() => null) },
+        (await b.count()) === 1 && /Client/.test(await b.first().innerText()) && (await b.first().boundingBox()).y < 220 && (await b.first().boundingBox()).x + (await b.first().boundingBox()).width > 340)
       // appui : explication puis menu ; le mode ne change pas
       await b.first().tap(); await page.waitForTimeout(500); await shot(page, 'pastille-explication-client')
       const modalTxt = await page.locator('[role=dialog][aria-label^="Vous êtes dans"]').innerText().catch(() => '')
-      check('pastille : explique et renvoie au menu', modalTxt.slice(0, 160), /menu/i.test(modalTxt) && /Particulier/.test(modalTxt))
+      check('pastille : explique et renvoie au menu', modalTxt.slice(0, 160), /menu/i.test(modalTxt) && /client/i.test(modalTxt))
       await page.locator('[data-session-open-menu]').tap(); await page.waitForTimeout(700); await shot(page, 'pastille-menu-ouvert-client')
       check('pastille : le menu s’ouvre (bascule uniquement dans le menu)', await page.getByText('Support PING').count(), (await page.getByText('Support PING').count()) >= 1)
       check('pastille : le mode n’a pas changé', await page.evaluate(() => localStorage.getItem('ping_mode')), (await page.evaluate(() => localStorage.getItem('ping_mode'))) === 'particulier')
@@ -106,7 +106,9 @@ try {
       const txt2 = await page.locator('[data-map-status] .tx').innerText()
       check('PING client : la ligne disparaît après 3 s', txt2, !/Actualisé/.test(txt2))
       // feuille mi-hauteur : adresse de référence + position
-      await page.evaluate(() => localStorage.setItem('ping_sheet_map', 'half')); await page.reload({ waitUntil: 'networkidle' }).catch(() => { }); await page.waitForTimeout(4500)
+      // depuis le 8/12 le volet ne se rouvre plus tout seul : on l'ouvre d'un appui, comme l'utilisateur
+      await page.reload({ waitUntil: 'networkidle' }).catch(() => { }); await page.waitForTimeout(4500)
+      await page.locator('button[aria-label="Afficher la liste"]:visible').first().tap().catch(() => { }); await page.waitForTimeout(800)
       await shot(page, 'carte-client-feuille-position-adresse')
       const line = page.locator('[data-adresse-reference]')
       check('carte client : « Adresse de référence : … » + Modifier', await line.innerText().catch(() => ''), (await line.count()) === 1 && /Adresse de référence/.test(await line.innerText()))
@@ -252,7 +254,7 @@ try {
     await shot(page, 'mon-profil'); await shot(page, 'mon-profil-page-entiere', true)
     res.mesures.monProfil = await mesure(page)
     if (apres) {
-      check('Mon profil : pastille Particulier', await page.locator('[data-session-badge]').innerText().catch(() => ''), /Particulier/.test(await page.locator('[data-session-badge]').innerText().catch(() => '')))
+      check('Mon profil : pastille Client', await page.locator('[data-session-badge]').innerText().catch(() => ''), /Client/.test(await page.locator('[data-session-badge]').innerText().catch(() => '')))
       check('Mon profil : « Adresse de référence : … » + Modifier', await page.locator('[data-adresse-reference]').innerText().catch(() => ''), (await page.locator('[data-adresse-reference]').count()) === 1)
     }
     await c.close()
