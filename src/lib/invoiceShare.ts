@@ -196,7 +196,7 @@ export async function annualPdf(t: AnnualTotals): Promise<Blob> {
   }
   txt('PING', M, 20, bold, TEAL); y -= 34
   txt(`${t.title || 'Relevé annuel'} ${t.year}`, M, 17, bold); y -= 20
-  txt(t.mode === 'pro' ? 'Espace prestataire — activité encaissée via PING' : 'Espace particulier — sommes payées via PING', M, 10, reg, SLATE); y -= 16
+  txt(t.mode === 'pro' ? 'Espace prestataire — activité encaissée via PING' : 'Espace client — sommes payées via PING', M, 10, reg, SLATE); y -= 16
   txt(t.name, M, 10); y -= 30
   page.drawRectangle({ x: M, y: y + 14, width: W - M * 2, height: 0.7, color: rgb(0.86, 0.9, 0.89) })
   for (const r of t.rows) { txt(r.label, M, 11); right(EUR(r.cents), 11, bold); y -= 24 }

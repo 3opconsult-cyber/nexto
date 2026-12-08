@@ -462,6 +462,17 @@ svg{display:block}
 .mq-row b{display:block;font-weight:700;font-size:13.5px}
 .mq-row small{color:var(--slate);font-size:11.5px;display:block;margin-top:2px;line-height:1.4}
 .mq-row .chev{color:var(--slate);display:inline-flex}
+/* Fiche prestataire de la liste de la carte (Romain, 7/12) : cadre délimité, prix à droite, étoiles visibles. */
+.mq-pcard{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;margin:0 0 10px;padding:12px;border:1px solid #DCE5E3;border-radius:16px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:var(--ink);box-shadow:0 1px 3px rgba(18,54,68,.06)}
+.mq-pcard.off{background:#F7F9F9}
+.mq-pcard .grow{flex:1;min-width:0}
+.mq-pcard .grow>b{display:block;font-family:var(--fh);font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.mq-pcard small{display:block;color:var(--slate);font-size:13px;line-height:1.4;margin-top:2px}
+.mq-pcard .rate{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:3px}
+.mq-pcard .rate b{color:var(--ink);font-weight:700}
+.mq-pcard .price{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-family:var(--fh);font-weight:700;font-size:17px;color:var(--ink);white-space:nowrap}
+.mq-pcard .go{display:inline-flex;align-items:center;gap:2px;font-family:var(--fb);font-size:13px;font-weight:700;color:#0B8374}
+.mq-more{display:block;width:100%;min-height:48px;margin:2px 0 12px;border:1.5px solid #0B8374;border-radius:14px;background:#fff;color:#0B8374;font:700 15px var(--fh);cursor:pointer}
 .mq-av{width:44px;height:44px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 17px var(--fh);flex:0 0 auto;background:linear-gradient(160deg,#14B39C,#0B8374);background-size:cover;background-position:center}
 .mq-rico{width:34px;height:34px;border-radius:10px;background:var(--paper);display:inline-flex;align-items:center;justify-content:center;color:#097A6C;flex:0 0 auto}
 .mq-hubt{font:700 11px var(--fb);color:var(--slate);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px 2px}

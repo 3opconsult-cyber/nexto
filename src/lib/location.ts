@@ -92,17 +92,25 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const uid = await sessionUserId(sb)
     if (!uid) return null
     const user = { id: uid }
-    if (kind === 'pro') {
+    // Prestataire (Romain, 7/12) : le point de référence est l'ADRESSE DU PROFIL, la même que côté client, pour
+    // qu'un changement d'espace ne déplace jamais la carte (avant : la position posée à l'inscription passait en
+    // premier, et restait sur l'ancien repli de Grasse quand l'adresse avait changé ensuite). La position de
+    // l'inscription ne sert plus que si le profil n'a aucune adresse exploitable (voir plus bas).
+    const proPoint = async (): Promise<{ point: Point; label: string } | null> => {
+      if (kind !== 'pro') return null
       const { data } = await sb.from('provider_profiles').select('lat, lng').eq('id', user.id).maybeSingle()
       const lat = Number(data?.lat), lng = Number(data?.lng)
-      if (data && Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) return { point: { lat, lng }, label: 'votre adresse' }
+      if (!data || !Number.isFinite(lat) || !Number.isFinite(lng) || !(lat || lng)) return null
+      // Ancien repli de Grasse enregistré comme position : ce n'est pas une adresse, on ne s'en sert pas.
+      if (Math.abs(lat - 43.6584) < 1e-4 && Math.abs(lng - 6.9225) < 1e-4) return null
+      return { point: { lat, lng }, label: 'votre adresse' }
     }
     const { data: pr } = await sb.from('profiles').select('address, city').eq('id', user.id).maybeSingle()
     const addr = (pr?.address || '').trim()
     const city = ((pr as { city?: string | null } | null)?.city || '').trim()
     // Clé du cache : adresse et ville du profil (le centre suit un changement d'adresse).
     const key = `${addr}|${city}`
-    if (addr.length < 3 && city.length < 2) return null
+    if (addr.length < 3 && city.length < 2) return proPoint()
     try {
       const c = JSON.parse(localStorage.getItem(KEY + '_profile') || 'null')
       if ((c?.key === key || (c?.addr === addr && !c?.key)) && Number.isFinite(c.lat) && Number.isFinite(c.lng)) return { point: { lat: c.lat, lng: c.lng }, label: 'votre adresse' }
@@ -114,7 +122,7 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const g = (addr.length >= 3 ? await geocodeAddress(addr) : null)
       || (loc && loc !== addr ? await geocodeAddress(loc) : null)
       || (city.length >= 2 ? await geocodeAddress(city) : null)
-    if (!g) return null
+    if (!g) return proPoint()
     try { localStorage.setItem(KEY + '_profile', JSON.stringify({ key, addr, ...g })) } catch { }
     return { point: g, label: 'votre adresse' }
   } catch { return null }

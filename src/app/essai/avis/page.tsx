@@ -89,7 +89,7 @@ export default function EssaiAvis() {
         <div style={{ background: '#fff', borderRadius: 20, padding: 20, marginTop: 22 }}>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#123644', marginBottom: 8 }}>Vous avez testé en tant que…</div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-            {[{ v: 'particulier', l: 'Particulier' }, { v: 'pro', l: 'Pro' }, { v: 'les_deux', l: 'Les deux' }].map(o => (
+            {[{ v: 'particulier', l: 'Client' }, { v: 'pro', l: 'Pro' }, { v: 'les_deux', l: 'Les deux' }].map(o => (
               <button key={o.v} type="button" onClick={() => setRole(o.v as any)}
                 style={{ flex: 1, padding: '10px 4px', borderRadius: 12, fontWeight: 700, fontSize: 12.5, cursor: 'pointer',
                   border: role === o.v ? '2px solid #12B39C' : '2px solid #E7EDEB',
