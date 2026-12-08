@@ -21,3 +21,17 @@ Séquestre et versement 24 h (A-TRANCHER aa) · CESU client retiré (ac) · dema
 | 10 | Client | (rien) | Page « Crédit d'impôt immédiat » ajoutée (écrite « éteinte ») |
 
 Présents et conformes : nouveau prestataire, prix figé, CGU, frise, Agenda, QR, client absent, GPS (« Je pars », « Je suis en intervention ici »), litige, pièces, DAC7.
+
+## 8/12/2026 : reprise de la v11 (demande de Romain : « tu remets tout ce qui manque »)
+Fait dans la maquette jouable (pas dans l'app) : client 52 pages, prestataire 42, admin 31.
+Remis : accueil public, « Vérifiez votre boîte mail », « Votre position », « Choisir une ville », pages introuvables, Propositions reçues, « Serez-vous sur place ? », Suivi de mission, Avoir, PDF, Mon compte, « Laisser un commentaire » ; Proposer un tarif, Prestation, Qualification, Photo et présentation, Annuler la mission, Relevé annuel, recherche SIRET contrôlée, n° SAP contrôlé ; carte en direct, pièces à valider, fiche utilisateur, litige avec geste PING, arrangement amiable et avoir, nouveau et modifier un service, dossier de signalement, commissions et plafond d'impayés ; thème de la page (système, clair, sombre).
+Contrôle complet à 360 et 430 px : 0 débordement, 0 texte < 13 px, 0 zone < 44 px, 0 erreur.
+
+## À trancher par Romain (la v11 et les règles se contredisent)
+1. Annulation par le client quand le prestataire est en route : v11 = 15 % de frais ; REGLES-METIER = sans frais avec motif sérieux. Appliqué : REGLES-METIER.
+2. Paiement : v11 = virement sur facture, « rien n'est prélevé », séquestre interdit, commission virée par le prestataire sous 15 jours ; décision du 7/12 = séquestre. Appliqué : séquestre. La règle 6 d'ESSENTIEL dit encore « séquestre éteint ».
+3. CESU préfinancé côté client (v11) : non remis (décision du 7/12).
+4. « Sur devis » : REGLES-METIER le cite encore ; décision du 27/11 = supprimé. Appliqué : supprimé.
+5. « Voir comme » de l'admin : v11 = lecture seule ; texte de l'app = actions réelles.
+6. Page client « Crédit d'impôt immédiat » : absente de la v11, gardée (écrite « éteinte »).
+7. Non repris : bouton central « Demander » et sélecteur de service en haut de la carte client (navigation à garder telle quelle) ; règle « un compte ne répond pas à sa propre annonce » ; filtre « vos métiers seulement » sur la carte du prestataire.
