@@ -14,9 +14,13 @@
 <style>
 :root{--ink:#123644;--teal:#12B39C;--tealD:#0B8374;--coral:#FF7A66;--gold:#F2A93B;--green:#2FD06E;--paper:#F3F6F5;--line:#E7EDEB;--line2:#DCE5E3;--slate:#4E6470;--danger:#B3402F;--dangerBg:rgba(179,64,47,.1);--warn:#8A6520;--warnBg:#FFF7ED;--land:#ECEAE3;--water:#A9D3E6;--park:#C9DEB2;
 --fh:'Quicksand',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif}
+/* Page autour du téléphone : thème système, clair ou sombre (repris de la v11). Le téléphone reste clair, comme l'app. */
+:root{--pgbg:#E9EFED;--pgcard:#fff;--pgink:#123644;--pgslate:#4E6470;--pgline:#E7EDEB;--pgon:#123644;--pgonT:#fff;--pgonD:#D5E3E0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pgbg:#0A171D;--pgcard:#17323D;--pgink:#EAF4F2;--pgslate:#A9BEC6;--pgline:#2A4753;--pgon:#EAF4F2;--pgonT:#0F232C;--pgonD:#2A4753;color-scheme:dark}}
+:root[data-theme="dark"]{--pgbg:#0A171D;--pgcard:#17323D;--pgink:#EAF4F2;--pgslate:#A9BEC6;--pgline:#2A4753;--pgon:#EAF4F2;--pgonT:#0F232C;--pgonD:#2A4753;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:var(--fb);font-size:15px;line-height:1.45;color:var(--ink);background:#E9EFED;-webkit-text-size-adjust:100%}
+body{font-family:var(--fb);font-size:15px;line-height:1.45;color:var(--ink);background:var(--pgbg);-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 h1,h2,h3,p{margin:0}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -24,7 +28,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @media(min-width:940px){.wrap{grid-template-columns:412px minmax(0,1fr);padding:24px 20px 40px;align-items:start}.phoneCol{position:sticky;top:16px}}
 
 /* ---------- Téléphone ---------- */
-.phone{position:relative;width:100%;max-width:412px;margin:0 auto;height:min(800px,calc(100vh - 28px));min-height:600px;background:var(--paper);border:8px solid var(--ink);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(18,54,68,.22)}
+.phone{color-scheme:light;color:var(--ink);position:relative;width:100%;max-width:412px;margin:0 auto;height:min(800px,calc(100vh - 28px));min-height:600px;background:var(--paper);border:8px solid var(--ink);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 40px rgba(18,54,68,.22)}
 .top{flex:none;display:flex;align-items:center;gap:2px;height:56px;padding:0 4px;background:#fff;border-bottom:1px solid var(--line)}
 .top .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink);position:relative;flex:none}
 .top .ib[hidden]{display:grid;visibility:hidden}
@@ -181,23 +185,25 @@ body[data-prof="prestataire"] .tabs button.on,body[data-prof="prestataire"] .tab
 body[data-prof="prestataire"] .tabs button.mis span.r{background:#2FD06E;color:#123644}
 body[data-prof="admin"] .tabs button{flex:1 1 auto;padding:0 3px;min-width:44px;letter-spacing:-.02em}
 /* ---------- Navigation de la maquette ---------- */
-.profsw{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px;margin:4px 0 6px}
-.profsw button{flex:1;min-height:44px;border-radius:11px;font-weight:700;font-size:15px;color:var(--slate);text-align:center}
-.profsw button.on{background:var(--ink);color:#fff}
+.nav{color:var(--pgink)}
+.thm{min-height:44px;margin-top:8px;padding:0 14px;border-radius:12px;border:1px solid var(--pgline);background:var(--pgcard);color:var(--pgink);font-weight:600;font-size:14px}
+.profsw{display:flex;gap:6px;background:var(--pgcard);border:1px solid var(--pgline);border-radius:14px;padding:4px;margin:4px 0 6px}
+.profsw button{flex:1;min-height:44px;border-radius:11px;font-weight:700;font-size:15px;color:var(--pgslate);text-align:center}
+.profsw button.on{background:var(--pgon);color:var(--pgonT)}
 .nav header{margin-bottom:10px}
 .nav header .lg{display:flex;align-items:center;gap:10px;font-family:var(--fh);font-weight:700;font-size:22px}
-.nav header p{color:var(--slate);font-size:14px;margin-top:4px}
+.nav header p{color:var(--pgslate);font-size:14px;margin-top:4px}
 .nav .grp{font-family:var(--fh);font-weight:700;font-size:15px;margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
 .nav .grp i{width:12px;height:12px;border-radius:4px;flex:none}
 .nl{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:1040px){.nl{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.nc{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:60px;padding:10px 12px;background:#fff;border:1.5px solid var(--line);border-radius:14px;text-align:left}
+.nc{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:60px;padding:10px 12px;background:var(--pgcard);color:var(--pgink);border:1.5px solid var(--pgline);border-radius:14px;text-align:left}
 .nc .n{width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;flex:none}
 .nc b{display:block;font-weight:700;overflow-wrap:anywhere}
-.nc span.d{display:block;font-size:13px;color:var(--slate);overflow-wrap:anywhere}
-.nc.on{border-color:var(--ink);background:var(--ink);color:#fff;box-shadow:0 6px 16px rgba(18,54,68,.25)}
-.nc.on span.d{color:#D5E3E0}
-.nav footer{margin-top:22px;font-size:13px;color:var(--slate)}
+.nc span.d{display:block;font-size:13px;color:var(--pgslate);overflow-wrap:anywhere}
+.nc.on{border-color:var(--pgon);background:var(--pgon);color:var(--pgonT);box-shadow:0 6px 16px rgba(18,54,68,.25)}
+.nc.on span.d{color:var(--pgonD)}
+.nav footer{margin-top:22px;font-size:13px;color:var(--pgslate)}
 </style>
 </head>
 <body>
@@ -224,6 +230,7 @@ body[data-prof="admin"] .tabs button{flex:1 1 auto;padding:0 3px;min-width:44px;
       <div class="lg"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="#12B39C" stroke-width="2" opacity=".26"/><circle cx="32" cy="32" r="19.8" fill="none" stroke="#12B39C" stroke-width="2.9" opacity=".55"/><circle cx="32" cy="32" r="7.7" fill="#2FD06E"/></svg>PING · Client</div>
       <p>Maquette jouable de validation. Touchez une carte : la page s'ouvre dans le téléphone. Tout se joue aussi dans le téléphone.</p>
       <p>App prise comme référence : 7/12/2026. Les chiffres marqués <span class="ex">Exemple</span> sont inventés pour la démonstration.</p>
+      <button class="thm" id="theme" type="button">Thème de la page : système</button>
     </header>
     <div id="navList"></div>
     <footer>Maquette seulement : rien n'est enregistré, aucun paiement, aucun message envoyé.</footer>
@@ -232,6 +239,10 @@ body[data-prof="admin"] .tabs button{flex:1 1 auto;padding:0 3px;min-width:44px;
 <script>
 /* ================= Moteur ================= */
 const $=s=>document.querySelector(s);
+/* Thème de la page (le téléphone reste clair, comme l'app) : repris de la v11 */
+(()=>{const THM=['','light','dark'],THL=['système','clair','sombre'];let ti=0;try{ti=Math.max(0,THM.indexOf(localStorage.getItem('pm_theme')||''))}catch(e){}
+const ap=()=>{if(THM[ti])document.documentElement.dataset.theme=THM[ti];else delete document.documentElement.dataset.theme;$('#theme').textContent='Thème de la page : '+THL[ti]};
+$('#theme').onclick=()=>{ti=(ti+1)%3;ap();try{localStorage.setItem('pm_theme',THM[ti])}catch(e){}};ap()})();
 const I={
 map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
 msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
