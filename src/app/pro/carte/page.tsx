@@ -11,11 +11,11 @@ import { usePingFeedback } from '@/lib/pingFeedback'
 import { useInitialPosition, fetchProfileCenter } from '@/lib/location'
 import ModeSwitchPill from '@/components/ModeSwitchPill'
 import NavDrawer from '@/components/NavDrawer'
-import { requestDetailRows } from '@/components/RequestDetails'
+import { requestDetailRows, FREQ_LABEL } from '@/components/RequestDetails'
 import { Ic, svcIconKey } from '@/components/PingIcons'
 import { useUnreadTotal } from '@/lib/unread'
 import { addressUsable, maskAddress } from '@/lib/address'
-import { fetchRequestsNearby, respondToRequest, type RequestNearby } from '@/lib/services'
+import { fetchRequestsNearby, respondToRequest, fetchRequestClientStats, type RequestNearby } from '@/lib/services'
 import { TRADES } from '@/lib/trades'
 import { fetchProTrades, proRadiusKm, proRequestMatches } from '@/lib/proNearby'
 import MapScopeBar from '@/components/MapScopeBar'
@@ -77,6 +77,16 @@ export default function ProCartePage() {
   const [available, setAvailable] = useState(true)
   const [proId, setProId] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Fiche de la demande (9/12, Romain) : présentée comme une fiche de prestataire ; détail replié par défaut.
+  const [reqMore, setReqMore] = useState(false)
+  const [clientStats, setClientStats] = useState<{ rating: number | null; reviews: number; done: number } | null>(null)
+  useEffect(() => {
+    setReqMore(false); setClientStats(null)
+    if (!selectedId) return
+    let off = false
+    fetchRequestClientStats(selectedId).then(s => { if (!off) setClientStats(s) })
+    return () => { off = true }
+  }, [selectedId])
   const [sending, setSending] = useState(false)
   // Deux vues de la carte : les demandes ouvertes autour de soi, ou ses propres interventions
   // confirmées (adresse connue, le tarif est validé).
@@ -271,18 +281,37 @@ export default function ProCartePage() {
       <button type="button" onClick={() => setSelectedId(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: 0, background: 'none', padding: '0 8px 4px 0', marginBottom: 4, minHeight: 44, color: 'var(--ink)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'var(--fb)' }}>
         <Ic name="back" size={18} />Toutes les demandes
       </button>
-      {/* Carte de la demande (maquette, écran « Demande ») */}
+      {/* Fiche de la demande, comme une fiche de prestataire (9/12, Romain) : type en haut à droite, intitulé,
+          budget, note et missions du client ; détail en un appui. Jamais l'adresse exacte. */}
       <div className="mq-card">
-        <b style={{ fontFamily: 'var(--fh)', fontSize: 15, color: 'var(--ink)', display: 'block' }}>{selected.urgent && <UrgentTag />}{selected.title || TRADES[selected.category] || selected.category}</b>
-        <p style={{ color: 'var(--slate)', margin: '6px 0', fontSize: 13 }}>
-          {TRADES[selected.category] || selected.category} · à {distanceTxt(selected.distance_m)}{zoneCenter && zoneCity ? ` de ${zoneCity}` : ''} · budget <b style={{ color: '#097A6C' }}>{budgetRangeTxt(selected)}</b> · {agoTxt(selected.created_at)}
-        </p>
-        {selected.desired_date && (
-          <div className="mq-dl"><span>Pour quand</span><b>{new Date(selected.desired_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}{selected.desired_slot ? ` · ${SLOT_LABELS[selected.desired_slot] || selected.desired_slot}` : ''}</b></div>
-        )}
-        {requestDetailRows(selected).map(([k, v]) => <div key={k} className="mq-dl"><span>{k}</span><b>{v}</b></div>)}
-        {selected.description?.trim() && <div className="mq-dl" style={{ alignItems: 'flex-start' }}><span>Précisions</span><b style={{ fontWeight: 600, maxWidth: '68%' }}>{selected.description}</b></div>}
-        <p style={{ color: 'var(--slate)', fontSize: 12, marginTop: 8, lineHeight: 1.45 }}>L&apos;adresse exacte vous est donnée quand le tarif est validé et le rendez-vous fixé. Position floutée à 500 m.</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ width: 44, height: 44, borderRadius: '50%', background: selected.urgent ? 'rgba(232,116,59,.14)' : 'rgba(18,179,156,.12)', color: selected.urgent ? '#B85A2B' : '#097A6C', display: 'grid', placeItems: 'center', flex: 'none' }}><Ic name={svcIconKey(selected.category)} size={22} /></span>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--slate)' }}>{TRADES[selected.category] || selected.category} · à {distanceTxt(selected.distance_m)}{zoneCenter && zoneCity ? ` de ${zoneCity}` : ''}<br />{agoTxt(selected.created_at)}</span>
+          <span style={{ flex: 'none', fontSize: 13, fontWeight: 700, borderRadius: 999, padding: '4px 10px', background: selected.urgent ? '#E8743B' : selected.frequency && selected.frequency !== 'ponctuel' ? 'rgba(18,54,68,.08)' : 'rgba(18,179,156,.12)', color: selected.urgent ? '#fff' : selected.frequency && selected.frequency !== 'ponctuel' ? 'var(--ink)' : '#097A6C' }}>
+            {selected.urgent ? 'Urgent' : selected.frequency && selected.frequency !== 'ponctuel' ? (FREQ_LABEL[selected.frequency] || 'Régulier') : 'Une fois'}
+          </span>
+        </div>
+        <b style={{ fontFamily: 'var(--fh)', fontSize: 18, lineHeight: 1.25, color: 'var(--ink)', display: 'block', margin: '10px 0 6px' }}>{selected.title || TRADES[selected.category] || selected.category}</b>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--ink)' }}>
+            {clientStats && clientStats.reviews > 0
+              ? <><span style={{ color: '#F2A93B' }}>{'★'.repeat(Math.round(clientStats.rating || 0))}{'☆'.repeat(5 - Math.round(clientStats.rating || 0))}</span> <b>{String(clientStats.rating).replace('.', ',')}</b> ({clientStats.reviews} avis)</>
+              : <b>Nouveau client</b>}
+            <span style={{ display: 'block', fontSize: 13, color: 'var(--slate)' }}>{clientStats ? `${clientStats.done} mission${clientStats.done > 1 ? 's' : ''} réalisée${clientStats.done > 1 ? 's' : ''} sur PING` : 'Missions passées : bientôt affichées'}</span>
+          </span>
+          <span style={{ flex: 'none', textAlign: 'right' }}><span style={{ display: 'block', fontSize: 12, color: 'var(--slate)' }}>Budget</span><b style={{ fontFamily: 'var(--fh)', fontSize: 20, color: '#097A6C' }}>{budgetRangeTxt(selected)}</b></span>
+        </div>
+        <button type="button" onClick={() => setReqMore(v => !v)} aria-expanded={reqMore} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44, marginTop: 8, border: 0, borderTop: '1px solid var(--line)', background: 'none', padding: '8px 0 0', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>
+          {reqMore ? 'Masquer le détail' : 'Voir le détail de la demande'}<Ic name="down" size={18} style={{ transform: reqMore ? 'rotate(180deg)' : undefined }} />
+        </button>
+        {reqMore && <>
+          {selected.desired_date && (
+            <div className="mq-dl"><span>Pour quand</span><b>{new Date(selected.desired_date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}{selected.desired_slot ? ` · ${SLOT_LABELS[selected.desired_slot] || selected.desired_slot}` : ''}</b></div>
+          )}
+          {requestDetailRows(selected).map(([k, v]) => <div key={k} className="mq-dl"><span>{k}</span><b>{v}</b></div>)}
+          {selected.description?.trim() && <div className="mq-dl" style={{ alignItems: 'flex-start' }}><span>Précisions</span><b style={{ fontWeight: 600, maxWidth: '68%' }}>{selected.description}</b></div>}
+        </>}
+        <p style={{ color: 'var(--slate)', fontSize: 13, marginTop: 8, lineHeight: 1.45 }}>Adresse exacte donnée quand le tarif est validé et le rendez-vous fixé. Position floutée à 500 m.</p>
       </div>
     </>
   )
