@@ -129,7 +129,7 @@ export default function NewOpenRequestPage() {
   // « Payer en CESU préfinancé » : seulement pour un service éligible (src/lib/trades.ts, cesuEligible).
   const cesuOk = cesuEligible(category)
   const paymentChoices = PAYMENTS.filter(p => p.key !== 'cesu' || cesuOk)
-    .map(p => p.key === 'cesu' ? { ...p, label: 'Payer en CESU préfinancé' } : p)
+    .map(p => p.key === 'cesu' ? { ...p, label: 'Payer en CESU' } : p)
   useEffect(() => { if (!cesuOk && payment === 'cesu') setPayment('indifferent') }, [cesuOk, payment])
   const days = useMemo(() => {
     const out: Date[] = []; const d0 = new Date(); d0.setHours(0, 0, 0, 0)

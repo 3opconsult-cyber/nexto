@@ -572,7 +572,7 @@ function MissionForm() {
             <div style={card}>
               {cesuOk ? (<>
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  {([[false, 'Virement sur facture'], [true, 'Payer en CESU préfinancé']] as const).map(([v, l]) => (
+                  {([[false, 'Virement sur facture'], [true, 'Payer en CESU']] as const).map(([v, l]) => (
                     <button key={String(v)} type="button" aria-pressed={payCesu === v} onClick={() => setPayCesu(v)} style={chip(payCesu === v)}>{l}</button>
                   ))}
                 </div>

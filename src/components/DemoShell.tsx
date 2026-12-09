@@ -76,7 +76,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const pickRadius = (m: number) => { setRadiusM(m); saveRadiusM(m) }
   const rawPros = useMemo(() => allPros.filter(p => (p.distance_m ?? 0) <= radiusM), [allPros, radiusM])
   const [acts, setActs] = useState<Record<string, string[]>>({})
-  // CESU préfinancé accepté, pièces contrôlées (migration 039 ; vide tant qu'elle n'est pas appliquée).
+  // Éligible CESU accepté, pièces contrôlées (migration 039 ; vide tant qu'elle n'est pas appliquée).
   const [flags, setFlags] = useState<Record<string, ProviderFlags>>({})
   // Position : centrée sur l'adresse du profil si possible, sinon encart non bloquant (LocationAsk)
   // avant la fenêtre du navigateur ; repli Grasse.
@@ -103,7 +103,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const wrapH = useElementHeight(wrapEl)
   const [sortMode, setSortMode] = useState<'near' | 'rated' | 'price'>('near')
   const [flt, setFlt] = useState<Set<string>>(() => new Set())
-  // Puce « CESU préfinancé » de la carte (maquette) : seulement les prestataires qui l'acceptent.
+  // Puce « Éligible CESU » de la carte (maquette) : seulement les prestataires qui l'acceptent.
   const [cesuOnly, setCesuOnly] = useState(false)
   const unread = useUnreadTotal('particulier', 'map')
   const [contactErr, setContactErr] = useState('')
@@ -168,7 +168,8 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     const a = actsOf(x); return sel.filter(k => a.includes(k)).length
   }, [actsOf, sel])
   function toggleSel(k: string) {
-    setSel(s => s.includes(k) ? s.filter(x => x !== k) : [...s, k])
+    // Tous les services cochés = « Tous » (9/12 : la carte semblait se vider quand on cochait tout).
+    setSel(s => { const n = s.includes(k) ? s.filter(x => x !== k) : [...s, k]; return tradeKeys.length > 0 && tradeKeys.every(t => n.includes(t)) ? [] : n })
   }
   useEffect(() => { loadPros()?.catch(() => { }) }, [loadPros])
 
@@ -183,7 +184,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     const chips: string[] = []
     if (x.has_identity) chips.push('Pièce d’identité fournie')
     if (x.has_rcpro) chips.push('Assurance RC renseignée')
-    if (flags[x.id]?.cesu) chips.push('Accepte le CESU préfinancé')
+    if (flags[x.id]?.cesu) chips.push('Éligible CESU')
     return {
       svc: actsOf(x).map(lab).join(', '), distTxt, cesu: !!flags[x.id]?.cesu, checked: flags[x.id]?.checked, rcproChecked: flags[x.id]?.rcproChecked, done: flags[x.id]?.done,
       id: x.id, av: (nm.charAt(0) || '?').toUpperCase(), n: nm,
@@ -323,7 +324,9 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const pingLine = gpsMsg ? gpsMsg : ping.shown
     ? (ping.failed ? 'Actualisation impossible : vérifiez le réseau' : `Actualisé : ${liveCount} prestataire${liveCount > 1 ? 's' : ''} en ligne`)
     : null
-  const statusText = pingLine ? pingLine : wide && rawPros.length
+  const statusText = pingLine ? pingLine : cesuOnly && loaded && rawPros.length > 0 && rawVisible.length === 0
+    ? 'Aucun prestataire éligible CESU dans ce rayon : touchez « Éligible CESU » pour tout revoir'
+    : wide && rawPros.length
     ? `Aucun prestataire à moins de ${wide.radiusKm} km : les plus proches sont à ${nearestKm} km`
     : !loaded ? 'Recherche des prestataires…'
       : liveCount > 0 ? `${liveCount} en ligne près de vous`
@@ -409,7 +412,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
         <span className="rate">{p.reviews > 0
           ? <><Stars r={p.rate} size={15} /> <b>{r1(p.rate)}</b> ({p.reviews} avis)</>
           : (p.pend ? 'Nouveau · pièces en cours de contrôle' : 'Nouveau')}</span>
-        <small>{[p.done ? `${p.done} transaction${p.done > 1 ? 's' : ''} réalisée${p.done > 1 ? 's' : ''}` : null, p.cesu ? 'Accepte le CESU préfinancé' : null].filter(Boolean).join(' · ')}</small>
+        <small>{[p.done ? `${p.done} transaction${p.done > 1 ? 's' : ''} réalisée${p.done > 1 ? 's' : ''}` : null, p.cesu ? 'Éligible CESU' : null].filter(Boolean).join(' · ')}</small>
         {p.hits < sel.length && <small style={{ color: '#8A6520', fontWeight: 600 }}>Ne fait pas : {missingOf(p).map(lab).join(', ').toLowerCase()}</small>}
       </span>
       <span className="price">{p.active ? (p.p || '') : 'Hors ligne'}<span className="go">Voir<Ic name="chev" size={14} /></span></span>
@@ -439,7 +442,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
       {p.checked === false && <span className="mq-tag warn">Nouveau · pièces en cours de contrôle</span>}
       {p.checked === undefined && p.identity && <span className="mq-tag"><Ic name="id" size={12} />Pièce d’identité fournie</span>}
       {p.checked === undefined && p.rcpro && <span className="mq-tag"><Ic name="shieldPlain" size={12} />Assurance RC renseignée</span>}
-      {p.cesu && <span className="mq-tag gray">Accepte le CESU préfinancé</span>}
+      {p.cesu && <span className="mq-tag gray">Éligible CESU</span>}
     </div>
   )
   const navArrows = navList.length > 1 && navIdx >= 0 && (
@@ -466,7 +469,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
       {searchList.length === 0 && <p className="sub" style={{ color: 'var(--slate)', padding: '10px 0' }}>{flt.size ? 'Aucun prestataire ne correspond à vos filtres. Retirez-en un dans la recherche pour élargir.' : 'Aucun prestataire disponible pour ce choix. Déposez une demande : les prestataires proches la verront.'}</p>}
     </>
   )
-  // Puces de service (Tous, services du catalogue, CESU préfinancé) : sous la barre sur ordinateur, dans la feuille sur mobile.
+  // Puces de service (Tous, services du catalogue, Éligible CESU) : sous la barre sur ordinateur, dans la feuille sur mobile.
   const serviceChips = (o: { top?: number; inSheet?: boolean }) => (
     <div className="chips noscroll" role="group" aria-label="Services"
       style={o.inSheet ? { position: 'static', margin: '0 -16px 6px', padding: '2px 16px 4px', zIndex: 'auto' } : { top: o.top }}>
@@ -475,7 +478,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
       {[...tradeKeys].sort((a, b) => (sel.includes(b) ? 1 : 0) - (sel.includes(a) ? 1 : 0)).map(k => (
         <div key={k} className={`chip ${sel.includes(k) ? 'on' : ''}`} role="button" aria-pressed={sel.includes(k)} onClick={() => toggleSel(k)}>{lab(k)}</div>
       ))}
-      <div className={`chip ${cesuOnly ? 'on' : ''}`} role="button" aria-pressed={cesuOnly} onClick={() => { setCesuOnly(c => !c); setPvId(null) }}>CESU préfinancé</div>
+      <div className={`chip ${cesuOnly ? 'on' : ''}`} role="button" aria-pressed={cesuOnly} onClick={() => { setCesuOnly(c => !c); setPvId(null) }}>Éligible CESU</div>
     </div>
   )
   function tglFlt(f: string) {
@@ -536,7 +539,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                       : <p style={{ margin: '4px 0 8px', fontSize: 13.5, color: '#4E6470' }}>Personne en ligne maintenant.</p>}
                     <button type="button" onClick={e => { e.stopPropagation(); setStatusOpen(false); go('v_search') }}
                       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 44, border: 0, borderTop: '1px solid var(--line, #E7EDEB)', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'var(--fb)', padding: 0 }}>
-                      <Ic name="filter" size={15} />Filtrer par service{sel.length || cesuOnly ? ` (${[selTxt, cesuOnly ? 'CESU préfinancé' : ''].filter(Boolean).join(' · ')})` : ''}
+                      <Ic name="filter" size={15} />Filtrer par service{sel.length || cesuOnly ? ` (${[selTxt, cesuOnly ? 'Éligible CESU' : ''].filter(Boolean).join(' · ')})` : ''}
                     </button>
                   </div>
                 )}
@@ -666,7 +669,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                           <div className="mq-vr ok"><span className="vi"><Ic name="shieldPlain" size={15} /></span><span><b>Assurance responsabilité civile</b><small>Renseignée par le prestataire</small></span><span className="vs"><Ic name="check" size={11} />Renseignée</span></div>
                         )}
                         {pv.cesu && (
-                          <div className="mq-vr ok"><span className="vi"><Ic name="card" size={15} /></span><span><b>CESU préfinancé</b><small>Accepté par le prestataire</small></span><span className="vs"><Ic name="check" size={11} />Oui</span></div>
+                          <div className="mq-vr ok"><span className="vi"><Ic name="card" size={15} /></span><span><b>Éligible CESU</b><small>Déclaré par le prestataire</small></span><span className="vs"><Ic name="check" size={11} />Oui</span></div>
                         )}
                         {!pv.identity && !pv.rcpro && !pv.cesu && pv.checked !== true && <p className="sub">Aucune information renseignée pour l&apos;instant.</p>}
                         <p className="mq-muted">PING contrôle les pièces marquées « Validée ». Les autres informations sont déclarées par le prestataire. PING est une plateforme de mise en relation : PING ne garantit ni la solvabilité ni la qualité des prestations ; vous choisissez librement votre prestataire.</p>
@@ -710,7 +713,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 {['Disponible', 'Pièce d’identité fournie', 'Assurance RC renseignée', '4★ et +'].map(f => (
                   <div key={f} className={`chip ${flt.has(f) ? 'on' : ''}`} role="button" aria-pressed={flt.has(f)} onClick={() => tglFlt(f)}>{f}</div>
                 ))}
-                <div className={`chip ${cesuOnly ? 'on' : ''}`} role="button" aria-pressed={cesuOnly} onClick={() => setCesuOnly(c => !c)}>CESU préfinancé</div>
+                <div className={`chip ${cesuOnly ? 'on' : ''}`} role="button" aria-pressed={cesuOnly} onClick={() => setCesuOnly(c => !c)}>Éligible CESU</div>
               </div>
               <div className="seg" id="sortSeg">
                 <div className={sortMode === 'near' ? 'on' : ''} onClick={() => setSortMode('near')}>Plus proches</div>

@@ -226,7 +226,7 @@ export default function ProDetailPage() {
 
           {statut && (<>
             <div className="mq-sect">Statut et paiement</div>
-            <p style={{ color: 'var(--slate)', fontSize: 15, lineHeight: 1.55 }}>{statut}{pro.accepts_cesu_prefinance === true && <> · <b style={{ color: '#097A6C' }}>Accepte le CESU préfinancé</b></>}{pro.sap_number ? ' · service à la personne déclaré (n° SAP renseigné)' : ''}</p>
+            <p style={{ color: 'var(--slate)', fontSize: 15, lineHeight: 1.55 }}>{statut}{pro.accepts_cesu_prefinance === true && <> · <b style={{ color: '#097A6C' }}>Éligible CESU</b></>}{pro.sap_number ? ' · service à la personne déclaré (n° SAP renseigné)' : ''}</p>
           </>)}
 
           {/* Repères (maquette v14, écran 3) : un seul bloc au lieu de lignes séparées. « Contrôlée par PING »
@@ -240,7 +240,7 @@ export default function ProDetailPage() {
             else if (pro.has_rcpro) rep.push({ k: 'rc', t: 'Assurance renseignée', ic: 'shieldPlain' })
             if (pro.siret) rep.push({ k: 'siret', t: 'SIRET renseigné', ic: 'ent' })
             if (pro.has_urssaf) rep.push({ k: 'urs', t: 'Attestation Urssaf fournie', ic: 'doc' })
-            if (pro.accepts_cesu_prefinance === true) rep.push({ k: 'cesu', t: 'Accepte le CESU préfinancé', ic: 'card' })
+            if (pro.accepts_cesu_prefinance === true) rep.push({ k: 'cesu', t: 'Éligible CESU', ic: 'card' })
             if (pro.sap_number) rep.push({ k: 'sap', t: 'Crédit d’impôt possible', ic: 'doc' })
             if (pro.vat_status === 'assujetti') rep.push({ k: 'tva', t: 'TVA applicable', ic: 'doc', gray: true })
             else if (pro.vat_status === 'franchise') rep.push({ k: 'tva', t: 'Sans TVA', ic: 'doc', gray: true })

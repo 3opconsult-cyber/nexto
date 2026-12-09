@@ -225,7 +225,7 @@ export default function ProStatut() {
             <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 16, padding: 14, borderRadius: 12, border: acceptsCesu ? `1.5px solid ${GREEN}` : '1.5px solid #DCE5E3', background: acceptsCesu ? 'rgba(18,179,156,.06)' : '#fff', cursor: 'pointer' }}>
               <input type="checkbox" checked={acceptsCesu} onChange={e => setAcceptsCesu(e.target.checked)} style={{ width: 24, height: 24, margin: 0, accentColor: GREEN, flexShrink: 0 }} />
               <span style={{ fontSize: 15, color: NAVY, lineHeight: 1.5 }}>
-                <b>J’accepte le CESU préfinancé</b>
+                <b>Je suis éligible CESU</b>
                 <span style={note}>Titres remis au client par son employeur. Il faut être déclaré services à la personne et affilié au CRCESU. Affiché « Accepte le CESU préfinancé » sur votre profil.</span>
               </span>
             </label>
