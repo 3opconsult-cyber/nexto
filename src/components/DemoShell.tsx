@@ -80,7 +80,9 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const [flags, setFlags] = useState<Record<string, ProviderFlags>>({})
   // Position : centrée sur l'adresse du profil si possible, sinon encart non bloquant (LocationAsk)
   // avant la fenêtre du navigateur ; repli Grasse.
-  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, city: posCity, source: posSource, accuracyM: posAccuracy, locate, gps: gpsPos } = useInitialPosition(FALLBACK_POS, 'client')
+  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, city: posCity, source: posSource, accuracyM: posAccuracy, locate, gps: gpsPos, refreshGps } = useInitialPosition(FALLBACK_POS, 'client')
+  // PING relance aussi le GPS s'il est coupé (9/12, Romain) ; refus : on dit où le réactiver.
+  const [gpsMsg, setGpsMsg] = useState('')
   // Le libellé du point dit d'où il vient : plus de « Vous êtes ici » quand la position est une adresse, une ville ou un relevé approximatif.
   const youLabel = posSource === 'city' ? `Autour de ${posCity || 'la ville choisie'}`
     : posSource === 'profile' ? 'Adresse de référence'
@@ -318,7 +320,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const liveCount = rawVisible.filter(p => p.is_active).length
   const laterCount = rawVisible.length - liveCount
   const nearestKm = rawPros.length ? Math.max(1, Math.round(Math.min(...rawPros.map(p => p.distance_m)) / 1000)) : 0
-  const pingLine = ping.shown
+  const pingLine = gpsMsg ? gpsMsg : ping.shown
     ? (ping.failed ? 'Actualisation impossible : vérifiez le réseau' : `Actualisé : ${liveCount} prestataire${liveCount > 1 ? 's' : ''} en ligne`)
     : null
   const statusText = pingLine ? pingLine : wide && rawPros.length
@@ -407,7 +409,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
         <span className="rate">{p.reviews > 0
           ? <><Stars r={p.rate} size={15} /> <b>{r1(p.rate)}</b> ({p.reviews} avis)</>
           : (p.pend ? 'Nouveau · pièces en cours de contrôle' : 'Nouveau')}</span>
-        <small>{[p.done ? `${p.done} prestation${p.done > 1 ? 's' : ''} réalisée${p.done > 1 ? 's' : ''}` : null, p.cesu ? 'Accepte le CESU préfinancé' : null].filter(Boolean).join(' · ')}</small>
+        <small>{[p.done ? `${p.done} transaction${p.done > 1 ? 's' : ''} réalisée${p.done > 1 ? 's' : ''}` : null, p.cesu ? 'Accepte le CESU préfinancé' : null].filter(Boolean).join(' · ')}</small>
         {p.hits < sel.length && <small style={{ color: '#8A6520', fontWeight: 600 }}>Ne fait pas : {missingOf(p).map(lab).join(', ').toLowerCase()}</small>}
       </span>
       <span className="price">{p.active ? (p.p || '') : 'Hors ligne'}<span className="go">Voir<Ic name="chev" size={14} /></span></span>
@@ -547,7 +549,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 {serviceChips({ top: isDesk ? 182 : 120 })}
 
                 {!ctrlHidden && (<>
-                  <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => ping.run(async () => { setRecenterTick(t => t + 1); const p = loadPros(); if (!p) throw new Error('position'); await p })} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
+                  <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => { if (!gpsPos) refreshGps().then(r => { setGpsMsg(r === 'denied' ? 'Localisation coupée : autorisez-la dans les réglages du téléphone.' : r === 'unavailable' ? 'Position introuvable pour le moment.' : ''); if (r !== 'ok') setTimeout(() => setGpsMsg(''), 6000) }); ping.run(async () => { setRecenterTick(t => t + 1); const p = loadPros(); if (!p) throw new Error('position'); await p }) }} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
                   {/* Action principale : une seule, grosse, en bas de la carte (« Déposer une demande » est passée dans la feuille). */}
                   {!pvShow && !(isDesk && findOpen) && (
                     <button type="button" data-find-open onClick={() => setFindOpen(true)}
@@ -593,7 +595,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                         <div className="pvav" style={{ background: pv.active ? `linear-gradient(160deg,${pv.g})` : '#4E6470' }}>{pv.av}</div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <b className="pvname" style={{ display: 'block' }}>{pv.n}</b>
-                          <div className="pvmeta" style={{ fontWeight: 500 }}>{[pv.svc, pv.reviews > 0 ? `★ ${r1(pv.rate)} (${pv.reviews} avis)` : 'Nouveau', pv.done ? `${pv.done} prestation${pv.done > 1 ? 's' : ''} réalisée${pv.done > 1 ? 's' : ''}` : null, `à ${pv.distTxt}`].filter(Boolean).join(' · ')}</div>
+                          <div className="pvmeta" style={{ fontWeight: 500 }}>{[pv.svc, pv.reviews > 0 ? `★ ${r1(pv.rate)} (${pv.reviews} avis)` : 'Nouveau', pv.done ? `${pv.done} transaction${pv.done > 1 ? 's' : ''} réalisée${pv.done > 1 ? 's' : ''}` : null, `à ${pv.distTxt}`].filter(Boolean).join(' · ')}</div>
                         </div>
                         <b style={{ fontFamily: 'var(--fh)', fontSize: 15, color: 'var(--ink)', whiteSpace: 'nowrap' }}>{pv.p}</b>
                         <button type="button" className="mq-ib box" onClick={closePreview} aria-label="Fermer l’aperçu" style={{ background: 'none', marginTop: -6 }}><Ic name="close" /></button>

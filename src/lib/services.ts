@@ -319,9 +319,10 @@ export async function fetchProviderFlags(ids: string[]): Promise<Record<string, 
 }
 
 /** Note et missions du client d'une demande ouverte (migration 071). null si la fonction n'est pas encore en base. */
-export async function fetchRequestClientStats(requestId: string): Promise<{ rating: number | null; reviews: number; done: number } | null> {
+export async function fetchRequestClientStats(requestId: string): Promise<{ rating: number | null; reviews: number; done: number; contacts?: number; max?: number } | null> {
   const { data, error } = await createClient().rpc('request_client_stats', { p_request: requestId })
   if (error || !Array.isArray(data) || !data[0]) return null
-  const d = data[0] as { rating: number | null; reviews: number; done: number }
-  return { rating: d.rating == null ? null : Number(d.rating), reviews: Number(d.reviews) || 0, done: Number(d.done) || 0 }
+  const d = data[0] as { rating: number | null; reviews: number; done: number; contacts?: number; max_contacts?: number }
+  return { rating: d.rating == null ? null : Number(d.rating), reviews: Number(d.reviews) || 0, done: Number(d.done) || 0,
+    contacts: d.contacts == null ? undefined : Number(d.contacts), max: d.max_contacts == null ? undefined : Number(d.max_contacts) }
 }

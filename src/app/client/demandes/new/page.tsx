@@ -60,6 +60,8 @@ export default function NewOpenRequestPage() {
   const [budgetMin, setBudgetMin] = useState('')
   const [budgetMax, setBudgetMax] = useState('')
   const [urgent, setUrgent] = useState(false)
+  // Combien de prestataires peuvent contacter le client (9/12, Romain) : l'annonce se cache une fois ce nombre atteint.
+  const [maxContacts, setMaxContacts] = useState(3)
   const [profileAddress, setProfileAddress] = useState<string | null>(null)
   const [addr, setAddr] = useState<AddressValue>({ mode: 'profil', other: '', confirmed: false })
   const [error, setError] = useState('')
@@ -186,11 +188,16 @@ export default function NewOpenRequestPage() {
       household_size: has('household_size') ? household : null, payment_pref: payment === 'cesu' && !cesuOk ? 'indifferent' : payment,
       address,
       lat: point.lat, lng: point.lng,
-      status: 'open', urgent,
+      status: 'open', urgent, max_contacts: maxContacts,
     }
     if (has('nombre_pieces') && pieces > 0) row.nombre_pieces = pieces
     let { error: reqErr } = await supabase.from('requests').insert(row)
     // Colonne nombre_pieces pas encore posée (migration 032) : on republie sans ce champ.
+    // Colonne max_contacts pas encore posée (migration 072) : on republie sans ce champ.
+    if (reqErr && /max_contacts/i.test(reqErr.message || '')) {
+      delete row.max_contacts
+      ;({ error: reqErr } = await supabase.from('requests').insert(row))
+    }
     if (reqErr && 'nombre_pieces' in row && /nombre_pieces/i.test(reqErr.message || '')) {
       delete row.nombre_pieces
       ;({ error: reqErr } = await supabase.from('requests').insert(row))
@@ -332,6 +339,13 @@ export default function NewOpenRequestPage() {
           </div>
           <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
             {SLOTS.map(s => <button key={s.key} type="button" onClick={() => setDesiredSlot(s.key)} style={{ ...chip(desiredSlot === s.key), flex: 1 }}>{s.label}</button>)}
+          </div>
+          <div style={{ marginTop: 20 }}>
+            <span style={{ display: 'block', fontWeight: 700, fontSize: 16, color: '#123644' }}>Combien de prestataires peuvent vous contacter ?</span>
+            <span style={{ display: 'block', fontSize: 15, lineHeight: 1.5, color: '#4E6470', marginBottom: 10 }}>Une fois ce nombre atteint, votre annonce n’est plus montrée. Elle revient si vous clôturez une discussion.</span>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {[1, 3, 5, 10].map(n => <button key={n} type="button" onClick={() => setMaxContacts(n)} aria-pressed={maxContacts === n} style={{ ...chip(maxContacts === n), flex: 1 }}>{n}</button>)}
+            </div>
           </div>
           <button type="button" onClick={() => setUrgent(!urgent)} aria-pressed={urgent}
             style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', padding: '14px 16px', marginTop: 20, minHeight: 64, borderRadius: 16, cursor: 'pointer', border: 'none', background: urgent ? 'rgba(232,116,59,.12)' : '#EEF3F2' }}>

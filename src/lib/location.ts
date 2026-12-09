@@ -178,7 +178,8 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
   useEffect(() => {
     let off = false
     // L'iPhone ne dit jamais à l'avance que la localisation est permise : on lit la position sauf refus déclaré.
-    geoPermission().then(st => { if (!off && st !== 'denied') readPositionOnce(10000).then(p => { if (!off) setGps(p) }).catch(() => { }) })
+    // Paramètre par défaut (9/12, Romain) : la localisation est activée ; le choix est gardé sur l'appareil.
+    geoPermission().then(st => { if (!off && st !== 'denied') readPositionOnce(10000).then(p => { if (off) return; setGps(p); if (!readSavedLocation()) saveLocationChoice({ kind: 'gps' }) }).catch(() => { }) })
     return () => { off = true }
   }, [])
   useEffect(() => {
@@ -247,5 +248,10 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
     setAsk(false)
     try { sessionStorage.setItem(KEY + '_later', '1') } catch { }
   }, [])
-  return { pos, ask, setAsk, choose, city, dismiss, source, accuracyM, locate, gps }
+  // Bouton PING : relit la position (rouvre la demande d'autorisation si besoin) pour réafficher le point GPS.
+  const refreshGps = useCallback(async (): Promise<'ok' | 'denied' | 'unavailable'> => {
+    try { const p = await readPositionOnce(10000); setGps(p); saveLocationChoice({ kind: 'gps' }); return 'ok' }
+    catch (e: any) { return (await geoPermission()) === 'denied' || /refusée/.test(String(e?.message)) ? 'denied' : 'unavailable' }
+  }, [])
+  return { pos, ask, setAsk, choose, city, dismiss, source, accuracyM, locate, gps, refreshGps }
 }

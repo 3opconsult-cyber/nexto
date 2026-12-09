@@ -79,7 +79,7 @@ export default function ProCartePage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Fiche de la demande (9/12, Romain) : présentée comme une fiche de prestataire ; détail replié par défaut.
   const [reqMore, setReqMore] = useState(false)
-  const [clientStats, setClientStats] = useState<{ rating: number | null; reviews: number; done: number } | null>(null)
+  const [clientStats, setClientStats] = useState<{ rating: number | null; reviews: number; done: number; contacts?: number; max?: number } | null>(null)
   useEffect(() => {
     setReqMore(false); setClientStats(null)
     if (!selectedId) return
@@ -270,6 +270,7 @@ export default function ProCartePage() {
     setSending(false)
     if (missionId) router.push(`/mission/${missionId}/chat${withOffer ? '?tarif' : ''}`)
     else if (error === 'not_authenticated') router.push('/auth/login?next=/pro/carte')
+    else if (/request_full/.test(error || '')) setSendError('Ce client a déjà le nombre de contacts qu’il souhaite. Son annonce reviendra s’il clôture une discussion.')
     else setSendError('Impossible de contacter ce client pour le moment (demande peut-être déjà prise). Réessayez.')
   }
 
@@ -297,10 +298,11 @@ export default function ProCartePage() {
             {clientStats && clientStats.reviews > 0
               ? <><span style={{ color: '#F2A93B' }}>{'★'.repeat(Math.round(clientStats.rating || 0))}{'☆'.repeat(5 - Math.round(clientStats.rating || 0))}</span> <b>{String(clientStats.rating).replace('.', ',')}</b> ({clientStats.reviews} avis)</>
               : <b>Nouveau client</b>}
-            <span style={{ display: 'block', fontSize: 13, color: 'var(--slate)' }}>{clientStats ? `${clientStats.done} mission${clientStats.done > 1 ? 's' : ''} réalisée${clientStats.done > 1 ? 's' : ''} sur PING` : 'Missions passées : bientôt affichées'}</span>
+            <span style={{ display: 'block', fontSize: 13, color: 'var(--slate)' }}>{clientStats ? `${clientStats.done} transaction${clientStats.done > 1 ? 's' : ''} réalisée${clientStats.done > 1 ? 's' : ''} sur PING` : 'Transactions passées : bientôt affichées'}</span>
           </span>
           <span style={{ flex: 'none', textAlign: 'right' }}><span style={{ display: 'block', fontSize: 12, color: 'var(--slate)' }}>Budget</span><b style={{ fontFamily: 'var(--fh)', fontSize: 20, color: '#097A6C' }}>{budgetRangeTxt(selected)}</b></span>
         </div>
+        {clientStats?.max != null && <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--slate)' }}><b style={{ color: 'var(--ink)' }}>{clientStats.contacts ?? 0} sur {clientStats.max}</b> prestataire{clientStats.max > 1 ? 's' : ''} en contact : le client a choisi d’en recevoir {clientStats.max} au plus.</p>}
         <button type="button" onClick={() => setReqMore(v => !v)} aria-expanded={reqMore} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', minHeight: 44, marginTop: 8, border: 0, borderTop: '1px solid var(--line)', background: 'none', padding: '8px 0 0', fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>
           {reqMore ? 'Masquer le détail' : 'Voir le détail de la demande'}<Ic name="down" size={18} style={{ transform: reqMore ? 'rotate(180deg)' : undefined }} />
         </button>
