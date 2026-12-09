@@ -1,7 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { geocodeAddress, addressLocality } from '@/lib/geocode'
+import { geocodeAddress, addressLocality, nominatimFetch } from '@/lib/geocode'
 import { sessionUserId } from '@/lib/screenCache'
 
 // Position de l'utilisateur, demandée APRÈS une explication (qc-production B2) :
@@ -144,7 +144,7 @@ const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 /** Adresse cherchée dans sa ville : résultat retenu seulement si sa commune ou son code postal correspond. */
 async function geocodeInPlace(q: string, place: string): Promise<Point | null> {
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=fr&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'fr' } })
+    const res = await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=fr&q=${encodeURIComponent(q)}`)
     if (!res.ok) return null
     const data = await res.json()
     const want = norm(place)

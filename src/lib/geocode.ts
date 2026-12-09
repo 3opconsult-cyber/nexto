@@ -4,14 +4,26 @@
 // (OpenStreetMap, publique, gratuite, sans clé) — cohérent avec le reste
 // de la stack carte (Leaflet + OSM). Défensif comme legalLookup.ts : en cas
 // d'échec, on renvoie null plutôt que de bloquer l'inscription.
+// Le service public d'OpenStreetMap refuse plus d'un appel par seconde : appels mis en file, espacés de 1,1 s (9/12).
+let nomQueue: Promise<unknown> = Promise.resolve()
+let nomLast = 0
+export function nominatimFetch(url: string): Promise<Response> {
+  const run = async () => {
+    const wait = nomLast + 1100 - Date.now()
+    if (wait > 0) await new Promise(r => setTimeout(r, wait))
+    nomLast = Date.now()
+    return fetch(url, { headers: { 'Accept-Language': 'fr' } })
+  }
+  const p = nomQueue.then(run, run)
+  nomQueue = p.catch(() => { })
+  return p
+}
+
 export async function geocodeAddress(query: string): Promise<{ lat: number; lng: number } | null> {
   const q = query.trim()
   if (q.length < 3) return null
   try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q=${encodeURIComponent(q)}`,
-      { headers: { 'Accept-Language': 'fr' } }
-    )
+    const res = await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q=${encodeURIComponent(q)}`)
     if (!res.ok) return null
     const data = await res.json()
     const first = Array.isArray(data) ? data[0] : null
