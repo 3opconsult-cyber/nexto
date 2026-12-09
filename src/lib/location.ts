@@ -109,7 +109,7 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const addr = (pr?.address || '').trim()
     const city = ((pr as { city?: string | null } | null)?.city || '').trim()
     // Clé du cache : adresse et ville du profil (le centre suit un changement d'adresse).
-    const key = `v2|${addr}|${city}`
+    const key = `v3|${addr}|${city}`
     if (addr.length < 3 && city.length < 2) return proPoint()
     try {
       const c = JSON.parse(localStorage.getItem(KEY + '_profile') || 'null')
@@ -123,11 +123,16 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const loc = addr ? addressLocality(addr) : ''
     const hasPlace = !!addr && (/\b\d{5}\b/.test(addr) || (!!city && addr.toLowerCase().includes(city.toLowerCase())))
     const full = addr && !hasPlace && city ? `${addr}, ${city}` : addr
-    // Un seul appel : on ne garde l'adresse que si le résultat est bien dans la ville (ou le code postal) du profil.
-    const want = (city || loc).trim()
-    const g = (full.length >= 3 ? await geocodeInPlace(full, want) : null)
-      || (loc && loc !== addr ? await geocodeAddress(loc) : null)
-      || (city.length >= 2 ? await geocodeAddress(city) : null)
+    // L'adresse n'est gardée que si le résultat est bien dans la ville du profil. Plusieurs écritures sont essayées
+    // (« 40 rue des Arcs, 06140 Vence », « 40 rue des Arcs, Vence ») ; en dernier recours, le CENTRE de la ville
+    // cherché par son NOM : le code postal seul tombait au milieu de la campagne (9/12, Romain, Vence).
+    const town = (city || loc.replace(/\b\d{5}\b/g, '')).replace(/,/g, ' ').trim()
+    const street = addr.split(',')[0].replace(/\b\d{5}\b.*$/, '').trim()
+    const tries = [full, street && town ? `${street}, ${town}` : ''].filter((q, i, a) => q.length >= 3 && a.indexOf(q) === i)
+    let g: Point | null = null
+    for (const q of tries) { g = await geocodeInPlace(q, town || loc); if (g) break }
+    if (!g && town.length >= 2) g = await geocodeAddress(town)
+    if (!g && loc && loc !== addr) g = await geocodeAddress(loc)
     if (!g) return proPoint()
     try { localStorage.setItem(KEY + '_profile', JSON.stringify({ key, addr, ...g })) } catch { }
     return { point: g, label: 'votre adresse' }
@@ -167,12 +172,13 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
   // D'où vient le point : GPS, ville choisie, adresse du profil. Sert à ne plus écrire « Vous êtes ici » quand c'est faux.
   const [source, setSource] = useState<'fallback' | 'gps' | 'city' | 'profile'>('fallback')
   const [accuracyM, setAccuracyM] = useState<number | null>(null)
-  // Point GPS (9/12, Romain) : affiché EN PLUS de l'adresse de référence, si le téléphone a déjà autorisé la
-  // localisation (aucune fenêtre ouverte pour ça). Lu une fois à l'ouverture, jamais enregistré ni envoyé.
+  // Point GPS (9/12, Romain) : affiché EN PLUS de l'adresse de référence. Lu une fois à l'ouverture de la carte,
+  // jamais enregistré ni envoyé.
   const [gps, setGps] = useState<Point | null>(null)
   useEffect(() => {
     let off = false
-    geoPermission().then(st => { if (!off && st === 'granted') readPositionOnce(8000).then(p => { if (!off) setGps(p) }).catch(() => { }) })
+    // L'iPhone ne dit jamais à l'avance que la localisation est permise : on lit la position sauf refus déclaré.
+    geoPermission().then(st => { if (!off && st !== 'denied') readPositionOnce(10000).then(p => { if (!off) setGps(p) }).catch(() => { }) })
     return () => { off = true }
   }, [])
   useEffect(() => {
