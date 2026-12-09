@@ -66,7 +66,7 @@ export default function ProCartePage() {
   const unread = useUnreadTotal('pro', 'pro-carte')
   // Position : expliquée avant la fenêtre du navigateur (LocationAsk), repli Grasse.
   // Position déclarée du prestataire (onboarding) avant toute fenêtre ; encart non bloquant sinon.
-  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, locate, source: posSource, accuracyM: posAccuracy } = useInitialPosition(FALLBACK_POS, 'pro')
+  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, locate, source: posSource, accuracyM: posAccuracy, gps: gpsPos } = useInitialPosition(FALLBACK_POS, 'pro')
   const [allReqs, setAllReqs] = useState<RequestNearby[]>([])
   // boot : compte lu dans la session locale et cache appliqué (quelques ms) ; loaded : une liste
   // (cache ou lecture) est affichée, « 0 demande » ne s'écrit plus pendant la première lecture.
@@ -589,7 +589,7 @@ export default function ProCartePage() {
           )}
 
           <div className="mapscene" id="mapscene" style={{ isolation: 'isolate' }}>
-            {!noPoint && <LiveMap
+            {!noPoint && <LiveMap herePos={posSource === 'gps' ? null : gpsPos}
               userPos={center}
               pros={[]}
               onSelect={() => { }}

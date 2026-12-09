@@ -80,7 +80,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   const [flags, setFlags] = useState<Record<string, ProviderFlags>>({})
   // Position : centrée sur l'adresse du profil si possible, sinon encart non bloquant (LocationAsk)
   // avant la fenêtre du navigateur ; repli Grasse.
-  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, city: posCity, source: posSource, accuracyM: posAccuracy, locate } = useInitialPosition(FALLBACK_POS, 'client')
+  const { pos: userPos, ask: askLoc, dismiss: dismissLoc, choose: chooseLoc, city: posCity, source: posSource, accuracyM: posAccuracy, locate, gps: gpsPos } = useInitialPosition(FALLBACK_POS, 'client')
   // Le libellé du point dit d'où il vient : plus de « Vous êtes ici » quand la position est une adresse, une ville ou un relevé approximatif.
   const youLabel = posSource === 'city' ? `Autour de ${posCity || 'la ville choisie'}`
     : posSource === 'profile' ? 'Adresse de référence'
@@ -518,7 +518,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 <div className="mobile-only" style={{ position: 'absolute', top: 172, right: 12, zIndex: 25 }}><SessionBadge space="particulier" /></div>
 
                 <div className="mapscene" id="mapscene" style={{ isolation: 'isolate' }}>
-                  {posSource !== 'fallback' && <LiveMap userPos={userPos} youLabel={youLabel} pros={rawVisible} onSelect={onSelectPro} recenterTick={recenterTick} onMapClick={closePreview} selectedId={pvId} newIds={newIds} zones={zonesVisible} onSelectZone={onSelectZone} inset={mapInset} focusPts={focusPts} focusKey={focusKey} />}
+                  {posSource !== 'fallback' && <LiveMap userPos={userPos} herePos={posSource === 'gps' ? null : gpsPos} youLabel={youLabel} pros={rawVisible} onSelect={onSelectPro} recenterTick={recenterTick} onMapClick={closePreview} selectedId={pvId} newIds={newIds} zones={zonesVisible} onSelectZone={onSelectZone} inset={mapInset} focusPts={focusPts} focusKey={focusKey} />}
                 </div>
 
                 {/* Ligne d'état unique : « 7 en ligne près de vous ». Au toucher : détail par métier et accès au filtre. */}

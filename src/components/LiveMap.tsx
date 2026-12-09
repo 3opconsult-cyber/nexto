@@ -91,6 +91,16 @@ function AttributionPrefix() {
 // les pins deviennent invisibles.
 // echo : anneaux d'écho radar autour du point (le signe PING, comme dans l'animation /animation),
 // pour un prestataire « Disponible » : il voit qu'il est visible.
+// Point GPS (bleu), distinct du point vert de l'adresse de référence.
+function gpsIcon() {
+  return L.divIcon({
+    className: '',
+    html: '<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><div style="width:18px;height:18px;border-radius:50%;background:#2F7DE1;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,125,225,.22),0 1px 4px rgba(0,0,0,.3)"></div></div>',
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+  })
+}
+
 function userIcon(echo = false) {
   const rings = echo
     ? '<span class="ping-echo"></span><span class="ping-echo" style="animation-delay:1.1s"></span>'
@@ -359,7 +369,7 @@ function DeclutterTags({ sig }: { sig: string }) {
 
 type ReqPin = { id: string; lat: number; lng: number; label?: string | null; color?: string; icon?: string }
 export default function LiveMap({
-  userPos, pros, onSelect, recenterTick, requests = [], onSelectRequest, youLabel = 'Vous êtes ici', echo = false,
+  userPos, pros, onSelect, recenterTick, requests = [], onSelectRequest, youLabel = 'Vous êtes ici', echo = false, herePos = null,
   onMapClick, fit = false, fitKey, fitPad, selectedId = null, newIds, zones = [], onSelectZone, inset = 0,
   focusPts, focusKey,
 }: {
@@ -370,6 +380,8 @@ export default function LiveMap({
   requests?: ReqPin[]
   onSelectRequest?: (id: string) => void
   youLabel?: string
+  /** Position GPS lue une fois, affichée en plus du point de référence (null : rien). */
+  herePos?: { lat: number; lng: number } | null
   echo?: boolean
   onMapClick?: () => void
   fit?: boolean
@@ -431,6 +443,11 @@ export default function LiveMap({
         <Marker position={[userPos.lat, userPos.lng]} icon={userIcon(echo)} zIndexOffset={2000} interactive={false} keyboard={false}>
           <Tooltip permanent direction="bottom" offset={[0, 8]} className="you-tip">{youLabel}</Tooltip>
         </Marker>
+        {herePos && (Math.abs(herePos.lat - userPos.lat) > 2e-4 || Math.abs(herePos.lng - userPos.lng) > 2e-4) && (
+          <Marker position={[herePos.lat, herePos.lng]} icon={gpsIcon()} zIndexOffset={1900} interactive={false} keyboard={false}>
+            <Tooltip permanent direction="bottom" offset={[0, 6]} className="you-tip">Vous êtes ici</Tooltip>
+          </Marker>
+        )}
         {pros.filter(p => p.lat != null && p.lng != null).map((p, i) => (
           <Marker
             key={p.id}

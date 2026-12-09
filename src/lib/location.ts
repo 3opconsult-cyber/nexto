@@ -109,7 +109,7 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const addr = (pr?.address || '').trim()
     const city = ((pr as { city?: string | null } | null)?.city || '').trim()
     // Clé du cache : adresse et ville du profil (le centre suit un changement d'adresse).
-    const key = `${addr}|${city}`
+    const key = `v2|${addr}|${city}`
     if (addr.length < 3 && city.length < 2) return proPoint()
     try {
       const c = JSON.parse(localStorage.getItem(KEY + '_profile') || 'null')
@@ -118,10 +118,15 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     // Comme pour une demande (client/demandes/new) : adresse complète, puis code postal et ville de cette
     // adresse, puis ville du profil. Sans aucun des trois, l'encart « Où êtes-vous ? » reste le repli
     // (audit 19/11, correction 9 : il s'affichait alors que l'adresse du profil était exploitable).
+    // 9/12 (Romain) : « 40 rue des Arcs » cherché seul tombait sur une autre « rue des Arcs » de France, au milieu
+    // de nulle part. On cherche l'adresse AVEC sa ville, et on refuse un résultat à plus de 15 km de la ville.
     const loc = addr ? addressLocality(addr) : ''
-    const g = (addr.length >= 3 ? await geocodeAddress(addr) : null)
-      || (loc && loc !== addr ? await geocodeAddress(loc) : null)
-      || (city.length >= 2 ? await geocodeAddress(city) : null)
+    const hasPlace = !!addr && (/\b\d{5}\b/.test(addr) || (!!city && addr.toLowerCase().includes(city.toLowerCase())))
+    const full = addr && !hasPlace && city ? `${addr}, ${city}` : addr
+    const place = (loc && loc !== addr ? await geocodeAddress(loc) : null) || (city.length >= 2 ? await geocodeAddress(city) : null)
+    let street = full.length >= 3 ? await geocodeAddress(full) : null
+    if (street && place && distM(street, place) > 15000) street = null
+    const g = street || place
     if (!g) return proPoint()
     try { localStorage.setItem(KEY + '_profile', JSON.stringify({ key, addr, ...g })) } catch { }
     return { point: g, label: 'votre adresse' }
@@ -134,6 +139,11 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
  * `ask` passe à true : la page affiche <LocationAsk> (encart non bloquant) au lieu d'ouvrir la
  * fenêtre du navigateur.
  */
+function distM(a: Point, b: Point) {
+  const dLat = (a.lat - b.lat) * 111000, dLng = (a.lng - b.lng) * 111000 * Math.cos(a.lat * Math.PI / 180)
+  return Math.hypot(dLat, dLng)
+}
+
 export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') {
   const profileRef = useRef(profile)
   const [pos, setPos] = useState<Point>(fallback)
@@ -142,6 +152,14 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
   // D'où vient le point : GPS, ville choisie, adresse du profil. Sert à ne plus écrire « Vous êtes ici » quand c'est faux.
   const [source, setSource] = useState<'fallback' | 'gps' | 'city' | 'profile'>('fallback')
   const [accuracyM, setAccuracyM] = useState<number | null>(null)
+  // Point GPS (9/12, Romain) : affiché EN PLUS de l'adresse de référence, si le téléphone a déjà autorisé la
+  // localisation (aucune fenêtre ouverte pour ça). Lu une fois à l'ouverture, jamais enregistré ni envoyé.
+  const [gps, setGps] = useState<Point | null>(null)
+  useEffect(() => {
+    let off = false
+    geoPermission().then(st => { if (!off && st === 'granted') readPositionOnce(8000).then(p => { if (!off) setGps(p) }).catch(() => { }) })
+    return () => { off = true }
+  }, [])
   useEffect(() => {
     let off = false
     // Prestataire : le point vert est le point fixe de référence, lié à l'adresse du profil. Il passe AVANT la ville
@@ -197,7 +215,7 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
     try {
       const q = await readPositionPrecise(15000)
       saveLocationChoice({ kind: 'gps' })
-      setPos({ lat: q.lat, lng: q.lng }); setAsk(false); setSource('gps'); setAccuracyM(q.accuracyM)
+      setPos({ lat: q.lat, lng: q.lng }); setAsk(false); setSource('gps'); setAccuracyM(q.accuracyM); setGps({ lat: q.lat, lng: q.lng })
       return { ok: true, accuracyM: q.accuracyM }
     } catch (e: any) {
       return { ok: false, reason: e?.reason || 'unavailable' }
@@ -208,5 +226,5 @@ export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') 
     setAsk(false)
     try { sessionStorage.setItem(KEY + '_later', '1') } catch { }
   }, [])
-  return { pos, ask, setAsk, choose, city, dismiss, source, accuracyM, locate }
+  return { pos, ask, setAsk, choose, city, dismiss, source, accuracyM, locate, gps }
 }
