@@ -123,10 +123,11 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const loc = addr ? addressLocality(addr) : ''
     const hasPlace = !!addr && (/\b\d{5}\b/.test(addr) || (!!city && addr.toLowerCase().includes(city.toLowerCase())))
     const full = addr && !hasPlace && city ? `${addr}, ${city}` : addr
-    const place = (loc && loc !== addr ? await geocodeAddress(loc) : null) || (city.length >= 2 ? await geocodeAddress(city) : null)
-    let street = full.length >= 3 ? await geocodeAddress(full) : null
-    if (street && place && distM(street, place) > 15000) street = null
-    const g = street || place
+    // Un seul appel : on ne garde l'adresse que si le résultat est bien dans la ville (ou le code postal) du profil.
+    const want = (city || loc).trim()
+    const g = (full.length >= 3 ? await geocodeInPlace(full, want) : null)
+      || (loc && loc !== addr ? await geocodeAddress(loc) : null)
+      || (city.length >= 2 ? await geocodeAddress(city) : null)
     if (!g) return proPoint()
     try { localStorage.setItem(KEY + '_profile', JSON.stringify({ key, addr, ...g })) } catch { }
     return { point: g, label: 'votre adresse' }
@@ -139,9 +140,23 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
  * `ask` passe à true : la page affiche <LocationAsk> (encart non bloquant) au lieu d'ouvrir la
  * fenêtre du navigateur.
  */
-function distM(a: Point, b: Point) {
-  const dLat = (a.lat - b.lat) * 111000, dLng = (a.lng - b.lng) * 111000 * Math.cos(a.lat * Math.PI / 180)
-  return Math.hypot(dLat, dLng)
+const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/** Adresse cherchée dans sa ville : résultat retenu seulement si sa commune ou son code postal correspond. */
+async function geocodeInPlace(q: string, place: string): Promise<Point | null> {
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=fr&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'fr' } })
+    if (!res.ok) return null
+    const data = await res.json()
+    const want = norm(place)
+    for (const r of Array.isArray(data) ? data : []) {
+      const a = r.address || {}
+      const names = [a.city, a.town, a.village, a.municipality, a.hamlet, a.postcode].filter(Boolean).map((x: string) => norm(String(x)))
+      const ok = !want || names.some(n => n && (want.includes(n) || n.includes(want)))
+      const lat = Number(r.lat), lng = Number(r.lon)
+      if (ok && Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng }
+    }
+    return null
+  } catch { return null }
 }
 
 export function useInitialPosition(fallback: Point, profile?: 'client' | 'pro') {
