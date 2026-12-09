@@ -94,6 +94,8 @@ export default function AddressReferenceSheet({ open, onClose, kind, uid, curren
         if (e1) throw e1
         const { error: e2 } = await sb.from('profiles').update({ address: pick.label }).eq('id', uid)
         if (e2) throw e2
+        // Même point pour la carte client et la carte prestataire : celui choisi ici (9/12).
+        try { const { data: c2 } = await sb.from('profiles').select('city').eq('id', uid).maybeSingle(); localStorage.setItem(PROFILE_CACHE, JSON.stringify({ key: `v3|${pick.label}|${(c2?.city || '').trim()}`, addr: pick.label, lat: pick.lat, lng: pick.lng })) } catch { }
       } else {
         const { data: cur } = await sb.from('profiles').select('city').eq('id', uid).maybeSingle()
         const city = pick.city || (cur?.city || '').trim()
@@ -102,7 +104,7 @@ export default function AddressReferenceSheet({ open, onClose, kind, uid, curren
         const { error } = await sb.from('profiles').update(patch).eq('id', uid)
         if (error) throw error
         // La carte se centre sur CE point (et non sur un nouveau géocodage du texte, qui pouvait retomber ailleurs).
-        try { localStorage.setItem(PROFILE_CACHE, JSON.stringify({ key: `${pick.label}|${city}`, addr: pick.label, lat: pick.lat, lng: pick.lng })) } catch { }
+        try { localStorage.setItem(PROFILE_CACHE, JSON.stringify({ key: `v3|${pick.label}|${city}`, addr: pick.label, lat: pick.lat, lng: pick.lng })) } catch { }
       }
     } catch {
       setSaving(false); setErr('L’enregistrement a échoué. Réessayez dans un instant.'); return
