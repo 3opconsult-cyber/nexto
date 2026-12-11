@@ -28,7 +28,7 @@ ok('ancien « sur devis » : prix à fixer', S.priceToSet({ pricing_type: 'devis
 ok('prix absent : prix à fixer', S.priceToSet({ pricing_type: 'forfait', base_price_cents: 0, hourly_rate_cents: null, price_cents: 0 }) === true)
 ok('forfait saisi : pas « à fixer »', S.priceToSet({ pricing_type: 'forfait', base_price_cents: 9000 }) === false)
 ok('plus aucun mode « devis » à la saisie', !S.MAIN_MODES.some(x => x.key === 'devis'))
-eq('saisie : modes proposés', S.MAIN_MODES.map(x => x.key).join(','), 'forfait,horaire,forfait_heures,vetement,m2')
+eq('saisie : modes proposés', S.MAIN_MODES.map(x => x.key).join(','), 'forfait,horaire,forfait_heures,vetement,m2,fenetre')
 ok('le texte « Sur devis » n\'apparaît dans aucun libellé', !/devis/i.test(JSON.stringify(S.MAIN_MODES)) && !/devis/i.test(S.pricingSummary({ pricing_type: 'devis' })))
 
 // Saisie côté pro

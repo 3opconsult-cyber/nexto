@@ -149,6 +149,8 @@ try {
       await page.goto(BASE + '/map', { waitUntil: 'networkidle' }).catch(() => { }); await page.waitForTimeout(4500)
       // la fenêtre « Où êtes-vous ? » peut recouvrir : on la ferme si elle est là
       await page.getByRole('button', { name: 'Plus tard' }).tap({ timeout: 1500 }).catch(() => { })
+      // depuis le 8/12 le volet ne se rouvre plus tout seul : on l'ouvre d'un appui, comme l'utilisateur
+      await page.locator('button[aria-label="Afficher la liste"]:visible').first().tap().catch(() => { }); await page.waitForTimeout(800)
       await page.locator('[data-use-position]:visible').tap(); await page.waitForTimeout(4000)
       const t = await page.locator('[data-my-position]').innerText().catch(() => '')
       await shot(page, `position-${name}`)
@@ -195,7 +197,9 @@ try {
       check('pastille prestataire : explication', (await page.locator('[role=dialog][aria-label^="Vous êtes dans"]').innerText()).slice(0, 120), /Prestataire/.test(await page.locator('[role=dialog][aria-label^="Vous êtes dans"]').innerText()))
       await page.locator('[role=dialog][aria-label^="Vous êtes dans"]').getByRole('button', { name: 'Fermer' }).tap()
       // position (feuille mi-hauteur)
-      await page.evaluate(() => localStorage.setItem('ping_sheet_pro-carte', 'half')); await page.reload({ waitUntil: 'networkidle' }).catch(() => { }); await page.waitForTimeout(4500)
+      await page.reload({ waitUntil: 'networkidle' }).catch(() => { }); await page.waitForTimeout(4500)
+      // depuis le 8/12 le volet ne se rouvre plus tout seul : on l'ouvre d'un appui, comme l'utilisateur
+      await page.locator('button[aria-label="Afficher la liste"]:visible').first().tap().catch(() => { }); await page.waitForTimeout(800)
       await page.locator('[data-use-position]:visible').tap(); await page.waitForTimeout(3500)
       await shot(page, 'carte-pro-feuille-position')
       check('carte prestataire : précision de la position affichée', await page.locator('[data-position-precision]:visible').innerText().catch(() => ''), /±30 m/.test(await page.locator('[data-position-precision]:visible').innerText().catch(() => '')))

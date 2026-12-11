@@ -88,7 +88,7 @@ try {
     await page.getByRole('heading', { name: /De quoi avez-vous besoin/ }).waitFor({ timeout: 8000 })
     await sleep(400); await shot(page, '02-a-de-quoi-avez-vous-besoin')
     const tiles = await page.locator('[data-find-sheet] [role=group] button').allInnerTexts()
-    check('3 tuiles de service', tiles.map(t => t.trim()), tiles.length === 3 && ['Ménage', 'Repassage', 'Nettoyage'].every(t => tiles.some(x => x.includes(t))))
+    check('tuiles de service (catalogue du 11/12 : 6 services)', tiles.map(t => t.trim()), tiles.length >= 3 && ['Ménage', 'Repassage', 'Nettoyage'].every(t => tiles.some(x => x.includes(t))))
     check('cibles du dialogue >= 44 px (étape 1)', await smallTargets(page), (await smallTargets(page)).length === 0)
     // b. appui sur une tuile
     await tap(page.locator('[data-find-sheet]').getByRole('button', { name: /^Ménage$/ }), 'tuile Ménage')
