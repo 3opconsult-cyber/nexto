@@ -150,6 +150,7 @@ export default function ClientProfil() {
               <div className="a-block">
                 <div className="a-list">
                   <AereRow icon={HUB_ICONS.alert} label="Mes réclamations" sub="Litiges ouverts sur vos missions" onClick={() => router.push('/litiges')} />
+                  <AereRow icon={HUB_ICONS.heart} label="Mes matchs" sub="PING Matching : les prestataires de votre zone" onClick={() => router.push('/client/matchs')} />
                   <AereRow icon={HUB_ICONS.heart} label="Mes favoris" sub="Prestataires gardés" onClick={() => router.push('/client/favoris')} />
                 </div>
               </div>
