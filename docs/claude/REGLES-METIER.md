@@ -51,3 +51,11 @@ Format : règle -> fichier de code qui l'applique. Détail : HISTORIQUE.md. Cont
 - GPS seulement : (0) calcul de la durée à « Je pars », sur demande du prestataire, position lue une fois et non conservée (27/11/2026) -> `DepartureBar.tsx` ; (1) validation « client absent » (photo horodatée + GPS, consentement) ; (2) option « Je suis en intervention ici » : floutée, 12 h, arrêt à tout moment, jamais l'adresse du client -> `src/lib/liveZone.ts`, 058.
 - Messages système : toujours `systemSender()`, jamais `sender_id: null` -> `src/lib/systemMessage.ts`.
 - E-mails : jamais le texte du message ni l'adresse ; 1 e-mail par mission et destinataire / 10 min -> `src/lib/notifyServer.ts`.
+
+## PING Matching (Romain, 11/12/2026)
+- Vision : après le ménage, PING s'ouvre à d'autres métiers et prestations ; le matching est aussi une option de RENCONTRE et de RECRUTEMENT. Le critère reste donc large (le service d'abord), jamais affiné au point de bloquer la rencontre.
+- Le client garde des critères : services (ou tous), rayon, prix maximum FACULTATIF (jamais de prix minimum). Un seul jeu de critères, activable ou en pause.
+- Le matching se fait CÔTÉ SERVEUR (`ping_match`, migration 073), quand le client active son PING (ouverture de la carte, bouton PING, « Lancer un PING »). Le point du client est celui de sa carte (adresse du profil d'abord, règle 9) ; celui du prestataire est sa position déclarée. NI le client NI le prestataire ne voit la position ou la distance de l'autre : la fiche dit « dans votre zone ».
+- 3 fiches « à voir » au plus à la fois. Sur une fiche : Garder (pour plus tard) ou Passer. Une fiche passée ne revient pas avant `match_repass_hours` (24 h par défaut, réglable dans `app_settings`), puis peut être présentée de nouveau. Une fiche gardée n'est pas représentée.
+- Garde-fous : seuls les prestataires actifs et visibles sont proposés ; jamais soi-même ; aucune adresse ; le prestataire n'est pas prévenu qu'il a été proposé, gardé ou passé. -> `src/lib/matching.ts`, `src/app/client/matchs/page.tsx`, `DemoShell.tsx` (pastille « N nouvelles fiches »).
+- GPS (complète la règle 6, décision Romain 9/12) : côté client, la position est lue une fois à l'ouverture de la carte et au bouton PING, jamais suivie ni conservée.
