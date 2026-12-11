@@ -87,8 +87,8 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   // PING Matching (11/12) : à l'ouverture de la carte et à chaque PING, le serveur cherche les fiches qui
   // correspondent aux critères du client ; s'il y en a de nouvelles, une pastille mène à « Mes matchs ».
   const [matchNew, setMatchNew] = useState(0)
-  const matchPing = useCallback((p: { lat: number; lng: number }) => { runPingMatch(p).then(n => { if (n > 0) setMatchNew(n) }) }, [])
-  useEffect(() => { if (posSource !== 'fallback') matchPing(userPos) }, [posSource]) // eslint-disable-line react-hooks/exhaustive-deps
+  const matchPing = useCallback((p: { lat: number; lng: number }, home?: boolean) => { runPingMatch(p, home).then(n => { if (n > 0) setMatchNew(n) }) }, [])
+  useEffect(() => { if (posSource !== 'fallback') matchPing(userPos, posSource === 'profile') }, [posSource]) // eslint-disable-line react-hooks/exhaustive-deps
   // Le libellé du point dit d'où il vient : plus de « Vous êtes ici » quand la position est une adresse, une ville ou un relevé approximatif.
   const youLabel = posSource === 'city' ? `Autour de ${posCity || 'la ville choisie'}`
     : posSource === 'profile' ? 'Adresse de référence'
@@ -558,7 +558,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                 {serviceChips({ top: isDesk ? 182 : 120 })}
 
                 {!ctrlHidden && (<>
-                  <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => { if (!gpsPos) refreshGps().then(r => { setGpsMsg(r === 'denied' ? 'Localisation coupée : autorisez-la dans les réglages du téléphone.' : r === 'unavailable' ? 'Position introuvable pour le moment.' : ''); if (r !== 'ok') setTimeout(() => setGpsMsg(''), 6000) }); matchPing(userPos); ping.run(async () => { setRecenterTick(t => t + 1); const p = loadPros(); if (!p) throw new Error('position'); await p }) }} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
+                  <button type="button" className={`pingbtn${ping.busy ? ' busy' : ''}`} aria-label="PING : actualiser les prestataires autour de vous" aria-busy={ping.busy} onClick={() => { if (!gpsPos) refreshGps().then(r => { setGpsMsg(r === 'denied' ? 'Localisation coupée : autorisez-la dans les réglages du téléphone.' : r === 'unavailable' ? 'Position introuvable pour le moment.' : ''); if (r !== 'ok') setTimeout(() => setGpsMsg(''), 6000) }); matchPing(gpsPos ?? userPos, !gpsPos && posSource === 'profile'); ping.run(async () => { setRecenterTick(t => t + 1); const p = loadPros(); if (!p) throw new Error('position'); await p }) }} style={{ bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 66px)`, right: ctrlRight, padding: 0 }}><span className="halo" /><span className="lbl">PING</span></button>
                   {matchNew > 0 && !pvShow && !(isDesk && findOpen) && (
                     <button type="button" data-match-new onClick={() => router.push('/client/matchs')}
                       style={{ position: 'absolute', left: 14, bottom: isDesk ? `calc(${ctrlBase} + 68px)` : `calc(${ctrlBase} + 72px)`, zIndex: 32, minHeight: 44, padding: '0 16px', borderRadius: 999, border: 'none', background: '#123644', color: '#fff', fontWeight: 700, fontSize: 15, boxShadow: '0 4px 14px rgba(18,54,68,.28)', cursor: 'pointer' }}>
