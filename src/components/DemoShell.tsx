@@ -562,7 +562,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                   {matchNew > 0 && !pvShow && !(isDesk && findOpen) && (
                     <button type="button" data-match-new onClick={() => router.push('/client/matchs')}
                       style={{ position: 'absolute', left: 14, bottom: isDesk ? `calc(${ctrlBase} + 68px)` : `calc(${ctrlBase} + 72px)`, zIndex: 32, minHeight: 44, padding: '0 16px', borderRadius: 999, border: 'none', background: '#123644', color: '#fff', fontWeight: 700, fontSize: 15, boxShadow: '0 4px 14px rgba(18,54,68,.28)', cursor: 'pointer' }}>
-                      {matchNew} nouvelle{matchNew > 1 ? 's' : ''} fiche{matchNew > 1 ? 's' : ''} · Mes matchs
+                      {matchNew} fiche{matchNew > 1 ? 's' : ''} · Mes matchs
                     </button>
                   )}
                   {/* Action principale : une seule, grosse, en bas de la carte (« Déposer une demande » est passée dans la feuille). */}
