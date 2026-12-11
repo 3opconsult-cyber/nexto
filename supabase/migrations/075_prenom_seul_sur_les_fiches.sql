@@ -1,0 +1,6 @@
+-- 075 — Prénom seul sur la carte, les fiches, les matchs et les conversations (Romain, 11/12/2026).
+-- APPLIQUÉE par Claude le 11/12 (connecteur Supabase, migration « 075_prenom_seul_sur_les_fiches »).
+-- Fonction `_prenom(first_name, full_name)` utilisée par provider_public_name, transaction_counterparts,
+-- providers_nearby, providers_nearby_public, providers_live_zones, my_matches, my_match_history : elles renvoient
+-- le prénom (ou pseudo), plus jamais le nom complet. Signatures inchangées. Les factures gardent les mentions légales.
+-- Le texte exact appliqué est dans l'historique des migrations Supabase (supabase_migrations.schema_migrations).

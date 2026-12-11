@@ -170,7 +170,7 @@ export default function ProDetailPage() {
         {uid === proId && <div style={{ background: 'rgba(18,179,156,.1)', color: '#097A6C', font: '600 11.5px var(--fb)', textAlign: 'center', padding: '8px 16px' }}>Aperçu : ce que voient les clients</div>}
         {/* En-tête de la fiche (maquette, .hero) : avatar, nom, note et distance, disponibilité. */}
         <div className="mq-hero" style={pro.photo_url ? { backgroundImage: `linear-gradient(160deg, rgba(11,131,116,.82), rgba(8,105,93,.9)), url(${pro.photo_url})` } : undefined}>
-          <span className="mq-av" style={pro.logo_url ? { backgroundImage: `url(${pro.logo_url})` } : undefined}>{!pro.logo_url && initial}</span>
+          <span className="mq-av" style={pro.photo_url ? { backgroundImage: `url(${pro.photo_url})` } : undefined}>{!pro.photo_url && initial}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b className="nm">{name}</b>
             <div style={{ fontSize: 12 }}>{pro.rating > 0 ? `★ ${r1(pro.rating)} (${pro.reviews_count} avis)` : 'Nouveau sur PING'}{dist ? ` · à ${dist}` : ''}</div>

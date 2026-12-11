@@ -112,7 +112,7 @@ export default function FacturesList({ mode, uid, rows, names = {}, services = {
 
   const get = (r: Row): Row => ((r as any).issuer_snapshot ? r : (full[r.id] || r))
   const serviceOf = (r: Row) => services[r.transaction_id] || null
-  const providerName = (r: Row) => { const g = get(r); return g.issuer_snapshot?.enseigne || g.issuer_snapshot?.nom || names[r.transaction_id] || 'Prestataire' }
+  const providerName = (r: Row) => { const g = get(r); return names[r.transaction_id] || 'Prestataire' } // liste : prénom seul (11/12) ; l'enseigne reste sur le document
   const otherName = (r: Row) => mode === 'pro' ? (names[r.transaction_id] || get(r).client_snapshot?.nom || 'Client') : providerName(r)
 
   // Le document tel que « Voir » l'affiche (preuves de présence, forme juridique et TVA : loadFactureSnap).

@@ -577,11 +577,11 @@ function MissionForm() {
                   ))}
                 </div>
                 <p style={{ color: '#4E6470', fontSize: 15, lineHeight: 1.55, margin: '12px 0 0' }}>
-                  {payCesu ? `Vous remettez vos titres CESU (ou e-CESU) à ${pro?.company_name || 'votre prestataire'} ; vos frais de service PING se règlent par virement. ` : ''}
+                  {payCesu ? `Vous remettez vos titres CESU (ou e-CESU) à votre prestataire ; vos frais de service PING se règlent par virement. ` : ''}
                   Service éligible au crédit d&apos;impôt de 50 % : vous le déclarez vous-même.
                 </p>
               </>) : (
-                <p style={{ color: '#4E6470', fontSize: 15, lineHeight: 1.55, margin: 0 }}>Virement sur facture : {pro?.company_name || 'ce prestataire'} n&apos;accepte pas le CESU préfinancé.</p>
+                <p style={{ color: '#4E6470', fontSize: 15, lineHeight: 1.55, margin: 0 }}>Virement sur facture : ce prestataire n&apos;accepte pas le CESU préfinancé.</p>
               )}
             </div>
           </>
