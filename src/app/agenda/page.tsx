@@ -387,18 +387,27 @@ export default function AgendaPage() {
           )
         })()}
 
-        <div className="ping-tabs ag-tabs" role="tablist" aria-label="Agenda">
-          {TABS.map(([k, label]) => (
-            <button key={k} style={{ fontSize: 15, minHeight: 48 }} role="tab" id={`ag-tab-${k}`} aria-selected={tab === k} aria-controls={`ag-panel-${k}`} onClick={() => pickTab(k)}>
-              {label}
-              {k === 'cours' && mode === 'particulier' && offersWaiting > 0 && (
-                <span aria-label={`${offersWaiting} proposition${offersWaiting > 1 ? 's' : ''} reçue${offersWaiting > 1 ? 's' : ''}`}
-                  style={{ display: 'inline-block', minWidth: 18, height: 18, lineHeight: '18px', padding: '0 5px', marginLeft: 6, borderRadius: 999, background: '#E8743B', color: '#fff', fontSize: 13, fontWeight: 700, textAlign: 'center', verticalAlign: 1 }}>
-                  {offersWaiting > 9 ? '9+' : offersWaiting}
-                </span>
-              )}
-            </button>
-          ))}
+        {/* Onglets de l'Agenda (11/12, Romain : plus visuels) : une grande tuile par vue, pictogramme, libellé et nombre ;
+            la vue choisie est pleine en vert. Même rôle « tablist » qu'avant. */}
+        <div className="ag-tiles" role="tablist" aria-label="Agenda">
+          {TABS.map(([k, label]) => {
+            const n = k === 'cours' ? upcoming.length : k === 'terminees' ? done.length : k === 'factures' ? shownInvoices.length : null
+            return (
+              <button key={k} type="button" role="tab" id={`ag-tab-${k}`} aria-selected={tab === k} aria-controls={`ag-panel-${k}`} onClick={() => pickTab(k)}>
+                <span className="ag-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  {k === 'cours' ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>
+                    : k === 'calendrier' ? <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>
+                      : k === 'terminees' ? <><circle cx="12" cy="12" r="9" /><path d="M8 12l3 3 5-6" /></>
+                        : <><path d="M6 2h9l3 3v17l-3-2-3 2-3-2-3 2V2z" /><path d="M9 9h6M9 13h6" /></>}
+                </svg></span>
+                <span className="ag-lb">{label}</span>
+                {n != null && n > 0 && <span className="ag-n">{n > 99 ? '99+' : n}</span>}
+                {k === 'cours' && mode === 'particulier' && offersWaiting > 0 && (
+                  <span className="ag-dot" aria-label={`${offersWaiting} proposition${offersWaiting > 1 ? 's' : ''} reçue${offersWaiting > 1 ? 's' : ''}`}>{offersWaiting > 9 ? '9+' : offersWaiting}</span>
+                )}
+              </button>
+            )
+          })}
         </div>
 
         <div role="tabpanel" id={`ag-panel-${tab}`} aria-labelledby={`ag-tab-${tab}`}>

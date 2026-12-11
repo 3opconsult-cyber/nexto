@@ -519,3 +519,17 @@ svg{display:block}
 .air-row .t{display:block;font:700 17px/1.35 var(--fh);color:var(--ink)}
 .air-row .bud{display:block;margin-top:2px;font:700 16px/1.4 var(--fb);color:#097A6C}
 .air-row .s{display:block;margin-top:2px;color:var(--slate);font-size:15px;line-height:1.5}
+
+/* Onglets de l'Agenda en tuiles (11/12/2026) : 4 tuiles égales, pictogramme + libellé + nombre ; tuile choisie pleine. */
+.ag-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.ag-tiles button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:8px 2px;border-radius:16px;border:1.5px solid #DCE5E3;background:#fff;color:#4E6470;font-family:var(--fb,Inter,sans-serif);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.ag-tiles .ag-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:rgba(18,179,156,.12);color:#0B8374}
+.ag-tiles .ag-lb{font-weight:700;font-size:13.5px;line-height:1.1;white-space:nowrap;color:#123644}
+.ag-tiles .ag-n{position:absolute;top:6px;right:6px;min-width:20px;height:20px;line-height:20px;padding:0 5px;border-radius:999px;background:#EEF3F2;color:#123644;font-size:13px;font-weight:700;text-align:center}
+.ag-tiles .ag-dot{position:absolute;top:6px;left:6px;min-width:20px;height:20px;line-height:20px;padding:0 5px;border-radius:999px;background:#E8743B;color:#fff;font-size:13px;font-weight:700;text-align:center}
+.ag-tiles button[aria-selected="true"]{background:#0B8374;border-color:#0B8374;box-shadow:0 6px 16px rgba(11,131,116,.28)}
+.ag-tiles button[aria-selected="true"] .ag-lb{color:#fff}
+.ag-tiles button[aria-selected="true"] .ag-ic{background:rgba(255,255,255,.2);color:#fff}
+.ag-tiles button[aria-selected="true"] .ag-n{background:#fff;color:#0B8374}
+.ag-tiles button:focus-visible{outline:3px solid rgba(11,131,116,.45);outline-offset:2px}
+@media(max-width:359px){.ag-tiles .ag-lb{font-size:13px}}
