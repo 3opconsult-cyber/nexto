@@ -8,6 +8,7 @@ import { Sign } from '@/components/Brand'
 import DateWheelPicker from '@/components/DateWheelPicker'
 import WelcomeCarousel, { welcomeSeen } from '@/components/WelcomeCarousel'
 import { rememberReferral, flushReferral } from '@/lib/referral'
+import { homeFor } from '@/lib/authRedirect'
 import '../../aere.css'
 
 const inputStyle: React.CSSProperties = {
@@ -60,6 +61,33 @@ function SignupForm() {
   const [cguOk, setCguOk] = useState(false)
 
   useEffect(() => { captureAttribution(); rememberReferral(params.get('ref')) }, [params])
+
+  // 13/12/2026 : le lien d'invitation mène ici. Une personne DÉJÀ connectée ne doit pas retomber sur
+  // l'inscription (une cliente s'est reconnectée douze fois de suite) : elle va droit dans son espace,
+  // ou à l'inscription prestataire si elle a choisi « Prestataire » (le même compte sert aux deux).
+  useEffect(() => {
+    let off = false
+    const supabase = createClient()
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (off || !session?.user) return
+      if (params.get('role') === 'pro') { router.replace('/pro/onboarding'); return }
+      router.replace(await homeFor(supabase, session.user.id))
+    }).catch(() => { })
+    return () => { off = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // E-mail déjà inscrit : la base ne renvoie aucune erreur et n'envoie aucun e-mail. On le dit clairement.
+  const [exists, setExists] = useState(false)
+  // Renvoi de l'e-mail de confirmation : '' | 'envoi' | 'ok' | 'erreur'.
+  const [resent, setResent] = useState<'' | 'envoi' | 'ok' | 'erreur'>('')
+  async function resendMail() {
+    if (resent === 'envoi') return
+    setResent('envoi')
+    try {
+      const { error: e } = await createClient().auth.resend({ type: 'signup', email: form.email.trim() })
+      setResent(e ? 'erreur' : 'ok')
+    } catch { setResent('erreur') }
+  }
 
   // Saisie gardée le temps de l'onglet (sessionStorage, jamais le mot de passe) : un aller-retour vers une
   // autre page, un rechargement ou la bascule Particulier / Professionnel ne vident plus le formulaire.
@@ -147,6 +175,7 @@ function SignupForm() {
     if (!step2Ok()) return
     setLoading(true)
     setError('')
+    setExists(false)
     try {
       const supabase = createClient()
       const attr = readAttribution()
@@ -168,6 +197,15 @@ function SignupForm() {
         }
       })
       if (signupError) { setError(frenchError(signupError.message)); setLoading(false); return }
+      // Compte déjà existant : la base répond « réussi » sans rien créer ni envoyer (identités vides).
+      if (data.user && !data.session && (data.user.identities?.length ?? 0) === 0) {
+        setExists(true)
+        setError(role === 'pro'
+          ? 'Un compte existe déjà avec cet e-mail. Connectez-vous : le même compte sert aux deux espaces, vous arriverez sur l’inscription prestataire.'
+          : 'Un compte existe déjà avec cet e-mail. Connectez-vous, ou réinitialisez votre mot de passe depuis la connexion.')
+        setLoading(false)
+        return
+      }
 
       // Parrainage : le code est déjà gardé dans le navigateur (rememberReferral). Avec une session
       // (e-mail non confirmé exigé = pas de session), on l'enregistre tout de suite ; sinon il reste
@@ -216,6 +254,12 @@ function SignupForm() {
           style={{ display: 'block', marginTop: 20, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, padding: 14, borderRadius: 999, textDecoration: 'none' }}>
           Aller à la connexion
         </Link>
+        <button type="button" onClick={resendMail} disabled={resent === 'envoi'}
+          style={{ display: 'block', width: '100%', marginTop: 10, minHeight: 48, background: 'none', border: '1.5px solid #DCE5E3', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, borderRadius: 999, cursor: 'pointer' }}>
+          {resent === 'envoi' ? 'Envoi…' : 'Je n’ai rien reçu : renvoyer l’e-mail'}
+        </button>
+        {resent === 'ok' && <p role="status" style={{ fontSize: 15, color: '#0B8374', fontWeight: 600, margin: '10px 0 0', lineHeight: 1.5 }}>E-mail renvoyé. Il vient de « Supabase Auth » : regardez aussi dans les indésirables.</p>}
+        {resent === 'erreur' && <p role="alert" style={{ fontSize: 15, color: '#B3402F', fontWeight: 600, margin: '10px 0 0', lineHeight: 1.5 }}>L’e-mail n’a pas pu être renvoyé. Attendez une minute puis réessayez.</p>}
       </div>
     </div>
   )
@@ -320,6 +364,8 @@ function SignupForm() {
               </>
             )}
             {error && <p role="alert" style={{ color: '#B3402F', fontSize: 16, lineHeight: 1.55, fontWeight: 600, margin: 0 }}>{error}</p>}
+            {exists && <Link href={`/auth/login?next=${encodeURIComponent(role === 'pro' ? '/pro/onboarding' : (nextPath() || '/map'))}`}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, borderRadius: 999, textDecoration: 'none' }}>Me connecter avec ce compte</Link>}
             <button type="submit" disabled={loading}
               style={{ width: '100%', border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, minHeight: 56, padding: 15, borderRadius: 16, cursor: 'pointer', opacity: loading ? .6 : 1 }}>
               {loading ? 'Création…' : step < 3 ? 'Continuer →' : 'Créer mon compte'}

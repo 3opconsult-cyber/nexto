@@ -141,6 +141,12 @@ export default function ClientProfil() {
                 <AereRow icon={HUB_ICONS.doc} label="Mes factures" sub="Factures et reçus" onClick={() => router.push('/documents')} />
                 <AereRow icon={HUB_ICONS.card} label="Paiements" sub={toPay > 0 ? `${toPay} à régler` : undefined} onClick={() => router.push('/client/paiements')} />
                 {!hasId && <AereRow icon={HUB_ICONS.id} label="Pièce d'identité" badge={{ text: 'à fournir', tone: 'todo' }} onClick={() => router.push('/client/documents')} />}
+                {/* 13/12/2026 : visible sans « Voir plus » (une cliente n'a jamais trouvé l'entrée et s'est réinscrite).
+                    Libellés décidés par Romain : « Espace prestataire » si le compte a déjà une activité, « Devenir prestataire » sinon.
+                    Le même compte sert aux deux espaces. */}
+                {profile?.is_pro
+                  ? <AereRow icon={HUB_ICONS.swap} label="Espace prestataire" sub="Mes demandes, mes missions, mon entreprise" onClick={() => { writeMode('pro'); router.push('/pro/carte') }} />
+                  : <AereRow icon={HUB_ICONS.swap} label="Devenir prestataire" sub="Avec ce même compte : inscription gratuite" onClick={() => router.push('/pro/onboarding')} />}
               </div>
               {!more && <button type="button" onClick={() => setMore(true)} aria-expanded={false} className="a-btn sec" style={{ marginTop: 28 }}>Voir plus : compte, aide</button>}
               {!more && <div className="a-center" style={{ marginTop: 20 }}><button type="button" onClick={logout} className="a-link" style={{ color: 'var(--slate)' }}>Se déconnecter</button></div>}
@@ -161,11 +167,6 @@ export default function ClientProfil() {
                     badge={{ text: 'fournie', tone: 'ok' }}
                     onClick={() => router.push('/client/documents')} />}
                   <AereRow icon={HUB_ICONS.lock} label="Coordonnées et confidentialité" sub="Masquées jusqu'à la mission confirmée" onClick={() => router.push('/client/confidentialite')} />
-                  {/* Libellés de bascule décidés par Romain : « Espace prestataire » pour un compte qui a déjà une
-                      activité prestataire, « Devenir prestataire » sinon. */}
-                  {profile?.is_pro
-                    ? <AereRow icon={HUB_ICONS.swap} label="Espace prestataire" sub="Mes demandes, mes missions, mon entreprise" onClick={() => { writeMode('pro'); router.push('/pro/carte') }} />
-                    : <AereRow icon={HUB_ICONS.swap} label="Devenir prestataire" sub="Proposer mes services : inscription gratuite" onClick={() => router.push('/pro/onboarding')} />}
                 </div>
               </div>
               <div className="a-block">

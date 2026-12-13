@@ -9,6 +9,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 ## Particulier
 | Point | Statut |
 |---|---|
+| 13/12/2026 (envoyé par la session Prestataire, voir `AUDIT-ENREGISTREMENT-2026-12-13.md`) : côté client, « Mes factures » (`/documents`) est pris pour l'écran des pièces ; la pièce d'identité est sur `/client/documents` : nom et entrée à clarifier. Vérifier que la fiche gardée (favori, enregistré en base) se retrouve à l'écran. Support : ne marchait pour personne avant la migration 078 | à faire |
 | Pastille de session dans l'Agenda | à faire |
 | Alerte « autre espace » (ModeHint) en petit texte dans la ligne d'état de l'agenda | à faire |
 | D-17 : « Modifier » sur l'annonce | à faire |
@@ -25,6 +26,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 ## Prestataire
 | Point | Statut |
 |---|---|
+| 13/12/2026 AUDIT ENREGISTREMENT (`AUDIT-ENREGISTREMENT-2026-12-13.md`) : la base enregistre bien (testé en transaction annulée). Corrigé sur la branche `audit-enregistrement-2026-12-13` : inscription (déjà connecté -> son espace ; e-mail déjà inscrit dit clairement ; renvoi de l'e-mail), « Devenir prestataire » visible sans « Voir plus », support (erreur affichée). Migration 078 (support : chacun crée sa conversation) écrite, PAS appliquée. Reste : e-mails PING (Resend non branché), confirmations visibles, vrais messages d'erreur | tsc + build verts, vu en local en partie, non vérifié en production |
 | 4/12 (fait par la session Particulier, à la demande de Romain) : carte prestataire simplifiée : ligne d'état sans « Masqué », demandes avant « Utiliser ma position », rayon de 5 m à 5 km. Détail : `AUDIT-CARTE-PARTICULIER-2026-12-03.md` section 6 | codé le 4/12 |
 | Adresse de référence dans Disponibilités | à faire |
 | D-10 : absence réelle et clôture sur preuve non rejouées | non vérifié |
