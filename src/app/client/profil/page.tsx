@@ -138,6 +138,8 @@ export default function ClientProfil() {
               <div className="a-list">
                 <AereRow icon={HUB_ICONS.list} label="Déposer une demande" sub="Une annonce à votre adresse, les prestataires proches répondent" onClick={() => router.push('/client/demandes/new')} />
                 <AereRow icon={HUB_ICONS.list} label="Mes demandes" onClick={() => router.push('/client/demandes')} />
+                {/* 13/12/2026 : sorti de « Voir plus » (une cliente a gardé un prestataire et ne l'a pas retrouvé). */}
+                <AereRow icon={HUB_ICONS.heart} label="Mes favoris" sub="Prestataires gardés" onClick={() => router.push('/client/favoris')} />
                 <AereRow icon={HUB_ICONS.doc} label="Mes factures" sub="Factures et reçus" onClick={() => router.push('/documents')} />
                 <AereRow icon={HUB_ICONS.card} label="Paiements" sub={toPay > 0 ? `${toPay} à régler` : undefined} onClick={() => router.push('/client/paiements')} />
                 {!hasId && <AereRow icon={HUB_ICONS.id} label="Pièce d'identité" badge={{ text: 'à fournir', tone: 'todo' }} onClick={() => router.push('/client/documents')} />}
@@ -157,7 +159,6 @@ export default function ClientProfil() {
                 <div className="a-list">
                   <AereRow icon={HUB_ICONS.alert} label="Mes réclamations" sub="Litiges ouverts sur vos missions" onClick={() => router.push('/litiges')} />
                   <AereRow icon={HUB_ICONS.heart} label="Mes matchs" sub="PING Matching : les prestataires de votre zone" onClick={() => router.push('/client/matchs')} />
-                  <AereRow icon={HUB_ICONS.heart} label="Mes favoris" sub="Prestataires gardés" onClick={() => router.push('/client/favoris')} />
                 </div>
               </div>
               <div className="a-block">
