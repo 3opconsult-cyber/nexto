@@ -13,6 +13,17 @@ const ROLES: { key: Role; label: string; dest: string }[] = [
   { key: 'client', label: 'Client', dest: '/map' },
   { key: 'pro', label: 'Prestataire', dest: '/pro/carte' },
 ]
+// Parrainer (13/12) : ouvre le compte client du hub directement sur sa page de parrainage (lien et QR personnels).
+const PARRAIN = { key: 'client' as Role, label: 'Parrainer', dest: '/client/parrainage' }
+// Communication (13/12) : supports à montrer ou à envoyer.
+const COMM: { label: string; sub: string; href: string }[] = [
+  { label: 'La vidéo', sub: '« Et si ce que vous cherchiez se trouvait juste à côté ? »', href: '/animation-courte' },
+  { label: 'Les plaquettes', sub: 'Client et prestataire, à montrer ou à imprimer', href: '/plaquettes' },
+  { label: 'Vidéo client', sub: 'Version longue, côté client', href: '/animation-courte-client' },
+  { label: 'Vidéo prestataire', sub: 'Version longue, côté prestataire', href: '/animation-courte-prestataire' },
+]
+const PLAY = <><circle cx="12" cy="12" r="9" /><path d="M10 8.5l5.5 3.5-5.5 3.5z" /></>
+const GIFT = <><rect x="3" y="8" width="18" height="13" rx="2" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" /></>
 const CLE = 'ping_hub_cle'
 const getCle = () => { try { return localStorage.getItem(CLE) } catch { return null } }
 
@@ -32,9 +43,10 @@ const tile: React.CSSProperties = {
   display: 'block', textAlign: 'left', minHeight: 168, padding: 18, borderRadius: 26, border: 'none', color: '#fff', width: '100%', boxSizing: 'border-box',
   boxShadow: '0 5px 0 rgba(18,54,68,.22)', fontFamily: 'Inter, sans-serif', cursor: 'pointer',
 }
-const GRAD: Record<Role | 'invite', string> = {
+const GRAD: Record<Role | 'invite' | 'comm' | 'parrain', string> = {
   client: 'linear-gradient(135deg,#F0883A,#EA6234)', pro: 'linear-gradient(135deg,#4A78E8,#2E4FD0)',
   admin: 'linear-gradient(135deg,#6B7280,#3A4050)', invite: 'linear-gradient(135deg,#4FB083,#35805E)',
+  comm: 'linear-gradient(135deg,#8E6BD8,#6A48B8)', parrain: 'linear-gradient(135deg,#E0A93B,#C2861E)',
 }
 const SUB: Record<Role, string> = { admin: 'Gérer l’application', client: 'L’app, comme un client', pro: 'L’espace prestataire' }
 const badge: React.CSSProperties = { width: 50, height: 50, borderRadius: 16, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }
@@ -71,7 +83,7 @@ export default function Hub() {
     return () => { window.removeEventListener('pageshow', reset); document.removeEventListener('visibilitychange', vis) }
   }, [])
 
-  async function open(r: (typeof ROLES)[number]) {
+  async function open(r: { key: Role; label: string; dest: string }) {
     const cle = getCle()
     if (!cle) { setNote('Appareil non enregistré : ouvrez une fois votre lien privé du hub.'); return }
     setBusy(r.key); setNote('')
@@ -124,6 +136,16 @@ export default function Hub() {
               <span style={tileSub}>{SUB[r.key]}</span>
             </button>
           ))}
+          <button type="button" onClick={() => open(PARRAIN)} disabled={busy === 'client'} style={{ ...tile, background: GRAD.parrain }}>
+            <span style={badge}><Svg d={GIFT} s={26} /></span>
+            <b style={tileTitle}>{busy === 'client' ? 'Ouverture…' : 'Parrainer'}</b>
+            <span style={tileSub}>Mon lien et mon QR de parrainage</span>
+          </button>
+          <a href="#communication" style={{ ...tile, background: GRAD.comm, textDecoration: 'none' }}>
+            <span style={badge}><Svg d={PLAY} s={26} /></span>
+            <b style={tileTitle}>Communication</b>
+            <span style={tileSub}>Vidéo et plaquettes</span>
+          </a>
           <a href="#inviter" style={{ ...tile, background: GRAD.invite, textDecoration: 'none' }}>
             <span style={badge}><Svg d={SHARE} s={26} /></span>
             <b style={tileTitle}>Inviter</b>
@@ -131,6 +153,24 @@ export default function Hub() {
           </a>
         </div>
         <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B6B5F', margin: note ? '14px 0 0' : 0, minHeight: note ? undefined : 0 }}>{note}</p>
+
+ <section id="communication" style={{ marginTop: 20, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB' }}>
+          <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Communication</h2>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {COMM.map(c => (
+              <div key={c.href} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 14, border: '1px solid #E7EDEB' }}>
+                <a href={c.href} target="_blank" rel="noopener" style={{ flex: 1, minWidth: 0, minHeight: 44, color: '#123644', textDecoration: 'none', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <b style={{ fontSize: 16 }}>{c.label}</b>
+                  <span style={{ fontSize: 14, color: '#4E6470' }}>{c.sub}</span>
+                </a>
+                <button type="button" style={{ ...pill, minHeight: 44, padding: '8px 14px', fontSize: 15 }} onClick={async () => {
+                  const url = window.location.origin + c.href
+                  try { if (navigator.share) await navigator.share({ title: 'PING', text: c.label + ' — PING', url }); else { await navigator.clipboard.writeText(url); setNote('Lien copié : ' + c.label) } } catch { /* partage annulé */ }
+                }}><Svg d={SHARE} s={16} />Envoyer</button>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <section id="inviter" style={{ marginTop: 20, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB', textAlign: 'center' }}>
           <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Inviter à tester PING</h2>

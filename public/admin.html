@@ -672,14 +672,14 @@ window.addEventListener('load',function(){var o=window.nav;if(typeof o!=='functi
         <div class="seg2"><div class="on" onclick="segUsers(this,'pros')">Propose des services</div><div onclick="segUsers(this,'clients')">Réserve des services</div></div>
         <div class="card" id="userPros"><h3>Utilisateurs — propose des services <span class="muted" id="proCountLabel">chargement…</span></h3>
           <table class="tbl" data-nosearch="1">
-            <tr><th>Utilisateur</th><th>Métier</th><th>Statut</th><th>Ville</th><th>Note</th><th>Inscrit le</th><th></th></tr>
+            <tr><th>Utilisateur</th><th>Métier</th><th>Statut</th><th>Ville</th><th>Note</th><th>Inscrit le</th><th>Dernière connexion</th><th>Parrainage</th><th></th></tr>
             <tbody id="liveProsBody"></tbody>
           </table>
           <div id="liveProsEmpty" class="muted" style="padding:16px 0;display:none">Aucun prestataire pour l'instant.</div>
         </div>
         <div class="card" id="userClients" style="display:none"><h3>Utilisateurs — réserve des services <span class="muted" id="clientCountLabel">chargement…</span></h3>
           <table class="tbl" data-nosearch="1">
-            <tr><th>Particulier</th><th>Ville</th><th>Inscrit le</th><th></th></tr>
+            <tr><th>Client</th><th>Ville</th><th>Inscrit le</th><th>Dernière connexion</th><th>Parrainage</th><th></th></tr>
             <tbody id="liveClientsBody"></tbody>
           </table>
           <div id="liveClientsEmpty" class="muted" style="padding:16px 0;display:none">Aucun client pour l'instant.</div>
@@ -3940,6 +3940,8 @@ window.loadLiveUsers = async function () {
   const { data: { user } } = await supabaseLive.auth.getUser()
   if (!user) return
 
+  // Suivi des comptes (13/12, migration 076) : inscription à l'heure près, dernière connexion, parrainage.
+  try { const { data: act } = await supabaseLive.rpc('admin_users_activity'); window.__uact = {}; (act || []).forEach(a => { window.__uact[a.user_id] = a }) } catch (e) { window.__uact = {} }
   const [{ data: pros }, { data: clients }, core] = await Promise.all([
     supabaseLive.from('provider_profiles').select('id, trade, legal_status, rating, created_at, profiles!provider_profiles_id_fkey(full_name, city)').order('created_at', { ascending: false }),
     supabaseLive.from('profiles').select('id, full_name, city, created_at').eq('is_pro', false).order('created_at', { ascending: false }),
@@ -4006,6 +4008,20 @@ window.renderActPeople = function () {
   ).join('') || '<tr><td colspan="7" class="muted" style="padding:14px 0">Personne dans cette sélection.</td></tr>'
 }
 
+// Cellules « Inscrit le » (date et heure), « Dernière connexion » et « Parrainage » (code, lien copiable, parrain, filleuls).
+function actCells(id, fallbackCreated) {
+  const a = (window.__uact || {})[id] || {}
+  const inscrit = a.signed_up_at || fallbackCreated
+  const lien = a.referral_code ? location.origin + '/auth/signup?ref=' + a.referral_code : ''
+  const parr = a.referral_code
+    ? '<span class="mono">' + esc(a.referral_code) + '</span><br><button type="button" class="link" style="background:none;border:none;padding:0;min-height:32px" data-lien="' + esc(lien) + '" onclick="event.stopPropagation();navigator.clipboard&&navigator.clipboard.writeText(this.dataset.lien);this.textContent=\'Lien copié\'">Copier le lien</button>'
+    : '<span class="muted">—</span>'
+  const extra = (a.referrer_name ? '<br><small class="muted">Parrainé par ' + esc(a.referrer_name) + '</small>' : '') +
+    (a.referred_count ? '<br><small>' + esc(String(a.referred_count)) + ' filleul' + (a.referred_count > 1 ? 's' : '') + '</small>' : '')
+  return '<td data-sort="' + esc(inscrit || '') + '">' + (inscrit ? esc(dateTimeFr(inscrit)) : '—') + '</td>' +
+    '<td data-sort="' + esc(a.last_login_at || '') + '">' + (a.last_login_at ? esc(dateTimeFr(a.last_login_at)) + '<br><small class="muted">' + esc(String(a.login_count || 0)) + ' connexion' + ((a.login_count || 0) > 1 ? 's' : '') + '</small>' : '<span class="muted">jamais</span>') + '</td>' +
+    '<td onclick="event.stopPropagation()">' + parr + extra + '</td>'
+}
 window.renderLiveUsers = function (pros, clients) {
   const proBody = document.getElementById('liveProsBody')
   const clientBody = document.getElementById('liveClientsBody')
@@ -4029,7 +4045,7 @@ window.renderLiveUsers = function (pros, clients) {
       '<td>' + esc(LEGAL_LIVE[p.legal_status] || p.legal_status || '—') + '</td>' +
       '<td>' + esc((p.profiles && p.profiles.city) || '—') + '</td>' +
       '<td>' + (p.rating ? esc(String(p.rating).replace('.', ',')) + ' ★' : '—') + '</td>' +
-      '<td data-sort="' + esc(p.created_at || '') + '">' + (p.created_at ? esc(dateFr(p.created_at)) : '—') + '</td>' +
+      actCells(p.id, p.created_at) +
       '<td><span class="link">Ouvrir</span></td></tr>'
   }).join('')
   proEmpty.style.display = pros.length ? 'none' : 'block'
@@ -4039,7 +4055,7 @@ window.renderLiveUsers = function (pros, clients) {
     return '<tr class="rowlink" style="cursor:pointer" onclick="window.openPersonDetail(\'' + esc(c.id) + '\')">' +
       '<td><div class="who"><div class="av coral">' + esc(initial) + '</div>' + esc(c.full_name || '—') + fxTag(ufx(c.id)) + '</div></td>' +
       '<td>' + esc(c.city || '—') + '</td>' +
-      '<td data-sort="' + esc(c.created_at || '') + '">' + esc(dateFr(c.created_at)) + '</td>' +
+      actCells(c.id, c.created_at) +
       '<td><span class="link">Ouvrir</span></td></tr>'
   }).join('')
   clientEmpty.style.display = clients.length ? 'none' : 'block'
