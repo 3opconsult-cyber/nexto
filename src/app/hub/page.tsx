@@ -62,6 +62,18 @@ export default function Hub() {
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState<Role | null>(null)
   const [note, setNote] = useState('')
+  // 13/12/2026 : l'icône du hub sur l'écran d'accueil d'un iPhone a sa propre mémoire, séparée de Safari :
+  // le lien privé ouvert dans Safari ne l'enregistre pas. On peut donc coller le lien (ou la clé) ici.
+  const [askKey, setAskKey] = useState(false)
+  const [keyInput, setKeyInput] = useState('')
+  function saveKey() {
+    const raw = keyInput.trim()
+    let k = raw
+    try { const u = new URL(raw); k = u.searchParams.get('cle') || '' } catch { /* pas un lien : la clé elle-même */ }
+    if (!k) { setNote('Lien non reconnu : collez le lien privé complet du hub.'); return }
+    try { localStorage.setItem(CLE, k) } catch { setNote('Cet appareil refuse l’enregistrement.'); return }
+    setKeyInput(''); setAskKey(false); setNote('Appareil enregistré. Touchez une vignette.')
+  }
 
   useEffect(() => {
     setLink(window.location.origin + '/auth/signup') // le QR code et le lien mènent à l'inscription (« Déjà un compte ? » y est proposé)
@@ -85,7 +97,7 @@ export default function Hub() {
 
   async function open(r: { key: Role; label: string; dest: string }) {
     const cle = getCle()
-    if (!cle) { setNote('Appareil non enregistré : ouvrez une fois votre lien privé du hub.'); return }
+    if (!cle) { setAskKey(true); setNote('Appareil non enregistré : collez ci-dessous votre lien privé du hub.'); return }
     setBusy(r.key); setNote('')
     setTimeout(() => setBusy(b => (b === r.key ? null : b)), 10000) // jamais de vignette bloquée plus de 10 s
     try {
@@ -103,7 +115,9 @@ export default function Hub() {
       window.location.href = r.dest
     } catch (e) {
       setBusy(null)
-      setNote((e as Error)?.message === '401' ? 'Clé refusée : rouvrez votre lien privé du hub.' : `Ouverture impossible (${(e as Error)?.message || 'erreur'}), réessayez.`)
+      const refused = (e as Error)?.message === '401'
+      if (refused) setAskKey(true)  // clé changée (13/12) : on redemande le nouveau lien
+      setNote(refused ? 'Clé refusée (elle a peut-être changé) : collez ci-dessous votre nouveau lien privé du hub.' : `Ouverture impossible (${(e as Error)?.message || 'erreur'}), réessayez.`)
     }
   }
 
@@ -153,6 +167,15 @@ export default function Hub() {
           </a>
         </div>
         <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B6B5F', margin: note ? '14px 0 0' : 0, minHeight: note ? undefined : 0 }}>{note}</p>
+        {askKey && (
+          <form onSubmit={e => { e.preventDefault(); saveKey() }} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+            <label htmlFor="hub-cle" style={{ fontSize: 15, fontWeight: 600 }}>Lien privé du hub</label>
+            <input id="hub-cle" value={keyInput} onChange={e => setKeyInput(e.target.value)} placeholder="Collez le lien reçu (https://…/hub?cle=…)"
+              autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+              style={{ minHeight: 48, padding: '10px 14px', borderRadius: 12, border: '1px solid #CFDAD7', fontSize: 16, background: '#fff', color: '#123644' }} />
+            <button type="submit" style={{ ...pill, background: '#0B8374', color: '#fff', border: 'none' }}>Enregistrer cet appareil</button>
+          </form>
+        )}
 
  <section id="communication" style={{ marginTop: 20, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB' }}>
           <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Communication</h2>
