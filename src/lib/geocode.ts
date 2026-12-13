@@ -7,18 +7,23 @@
 // Le service public d'OpenStreetMap refuse plus d'un appel par seconde : appels mis en file, espacés de 1,1 s (9/12).
 let nomQueue: Promise<unknown> = Promise.resolve()
 let nomLast = 0
-export function nominatimFetch(url: string, signal?: AbortSignal): Promise<Response> {
+export function nominatimFetch(url: string, signal?: AbortSignal, urgent = false): Promise<Response> {
+  // Le navigateur est le plus souvent refusé par Nominatim (CORS, cadence) : la requête passe d'abord par le relais du
+  // serveur (/api/geocode), le direct n'est qu'un secours. Une demande urgente (bouton « Continuer ») ne fait pas la
+  // queue derrière les propositions de l'autocomplétion.
   const run = async () => {
-    const wait = nomLast + 1100 - Date.now()
-    if (wait > 0) await new Promise(r => setTimeout(r, wait))
-    nomLast = Date.now()
-    // Direct d'abord ; refusé ou bloqué (cadence, CORS) : même requête par le relais du serveur (/api/geocode).
+    if (!urgent) {
+      const wait = nomLast + 1100 - Date.now()
+      if (wait > 0) await new Promise(r => setTimeout(r, wait))
+      nomLast = Date.now()
+    }
     try {
-      const r = await fetch(url, { headers: { 'Accept-Language': 'fr' }, signal })
+      const r = await fetch('/api/geocode?u=' + encodeURIComponent(url), { signal })
       if (r.ok) return r
     } catch (e) { if ((e as any)?.name === 'AbortError') throw e }
-    return fetch('/api/geocode?u=' + encodeURIComponent(url), { signal })
+    return fetch(url, { headers: { 'Accept-Language': 'fr' }, signal })
   }
+  if (urgent) return run()
   const p = nomQueue.then(run, run)
   nomQueue = p.catch(() => { })
   return p
@@ -28,7 +33,7 @@ export async function geocodeAddress(query: string): Promise<{ lat: number; lng:
   const q = query.trim()
   if (q.length < 3) return null
   try {
-    const res = await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q=${encodeURIComponent(q)}`)
+    const res = await nominatimFetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q=${encodeURIComponent(q)}`, undefined, true)
     if (!res.ok) return null
     const data = await res.json()
     const first = Array.isArray(data) ? data[0] : null
