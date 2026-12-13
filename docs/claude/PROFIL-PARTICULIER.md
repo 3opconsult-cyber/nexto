@@ -36,5 +36,10 @@ Renvoi : `REGLES-METIER.md` (Prix et facturation) ; factures reçues : `RUBRIQUE
 - Maquette du parcours client (validée par Romain le 6/12 sauf points ci-dessous) : https://claude.ai/artifact/8RpzGiCkbmA2rVht169Fxo
 - Reste à faire, dans l'ordre : pastilles de rayon à la place du curseur ; « Créer une alerte » (table, écran, e-mail par Resend) ; vue semaine de l'agenda pour plusieurs prestataires ; commande en 3 choix courts ; code et QR dans le chat (écrans `/jour` et `/commande`) ; fiche : retirer « Statut et paiement » et « jusqu'à 15 km » ; geste commercial à brancher dans `/admin` ; séquestre et empreinte bancaire (en attente du choix de l'établissement de paiement) ; carte du prestataire : même règle « jamais de ville par défaut » (`src/app/pro/carte`, session Prestataire).
 
+## État au 13/12/2026 : « Devenir prestataire »
+- Cause du blocage de Sarah Miller (compte client, `is_pro` faux, aucune fiche prestataire en base) : à l'étape 2 sur 3 de `/pro/onboarding`, « Continuer » restait grisé tant qu'une case « Je confirme que mon adresse et mon téléphone sont exacts » (placée en bas d'écran) n'était pas cochée. La base enregistre bien (écriture rejouée avec les droits d'un compte client, annulée).
+- Corrigé et en ligne : case retirée, « Continuer » retrouve l'adresse du compte et passe à la suite. Vu en production avec le compte de test `qa.martine.test@qa.ping-test.invalid` (client puis prestataire visible, retour à l'espace client, mode client à la carte). Sarah Miller : non rejoué avec son compte, non vérifié.
+- Non traité : « Mes factures » pris pour l'écran des pièces ; confirmations après dépôt de pièce ; message « Vérifiez votre connexion » (voir `AUDIT-ENREGISTREMENT-2026-12-13.md`).
+
 ## À faire et notes
 Voir `A-FAIRE.md`, section Particulier.
