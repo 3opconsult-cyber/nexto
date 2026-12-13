@@ -50,7 +50,7 @@ const GRAD: Record<Role | 'invite' | 'comm' | 'parrain', string> = {
 }
 const SUB: Record<Role, string> = { admin: 'Gérer l’application', client: 'L’app, comme un client', pro: 'L’espace prestataire' }
 const badge: React.CSSProperties = { width: 50, height: 50, borderRadius: 16, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }
-const tileTitle: React.CSSProperties = { display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 'clamp(17px, 5vw, 21px)', marginTop: 14, overflowWrap: 'anywhere' }
+const tileTitle: React.CSSProperties = { display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 'clamp(15px, 4.4vw, 21px)', marginTop: 14, whiteSpace: 'nowrap' }
 const tileSub: React.CSSProperties = { display: 'block', fontSize: 15, fontWeight: 600, marginTop: 6, lineHeight: 1.35 }
 const pill: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, padding: '10px 18px', borderRadius: 999,
