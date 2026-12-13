@@ -11,6 +11,7 @@ import ListingExtras from '@/components/ListingExtras'
 import { prestationName, prestationPhotoUrl, type Prestation } from '@/lib/prestations'
 import { Ic, Stars, r1 } from '@/components/PingIcons'
 import { legalFormLabel, VAT_FRANCHISE_MENTION } from '@/lib/proStatus'
+import { useAvatars } from '@/lib/avatars'
 
 // Unité d'une prestation, comme la maquette (« Ménage · Forfait », « Par heure », « Par vêtement »).
 function unitTxt(a: { pricing_type?: string | null; included_hours?: number | null; hourly_rate_cents?: number | null; base_price_cents?: number | null; price_unit?: string | null }) {
@@ -26,6 +27,7 @@ export default function ProDetailPage() {
   const params = useParams()
   const router = useRouter()
   const proId = params.id as string
+  const face = useAvatars([proId])[proId] // photo de profil de la personne (13/12, Romain), à la place du logo
   const [pro, setPro] = useState<any>(null)
   const [reviews, setReviews] = useState<any[]>([])
   const [extraServices, setExtraServices] = useState<Prestation[]>([])
@@ -170,7 +172,7 @@ export default function ProDetailPage() {
         {uid === proId && <div style={{ background: 'rgba(18,179,156,.1)', color: '#097A6C', font: '600 11.5px var(--fb)', textAlign: 'center', padding: '8px 16px' }}>Aperçu : ce que voient les clients</div>}
         {/* En-tête de la fiche (maquette, .hero) : avatar, nom, note et distance, disponibilité. */}
         <div className="mq-hero" style={pro.photo_url ? { backgroundImage: `linear-gradient(160deg, rgba(11,131,116,.82), rgba(8,105,93,.9)), url(${pro.photo_url})` } : undefined}>
-          <span className="mq-av" style={pro.photo_url ? { backgroundImage: `url(${pro.photo_url})` } : undefined}>{!pro.photo_url && initial}</span>
+          <span className="mq-av" style={face ? { backgroundImage: `url(${face})`, backgroundSize: 'cover', backgroundPosition: 'center' } : pro.photo_url ? { backgroundImage: `url(${pro.photo_url})` } : undefined}>{!face && !pro.photo_url && initial}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b className="nm">{name}</b>
             <div style={{ fontSize: 12 }}>{pro.rating > 0 ? `★ ${r1(pro.rating)} (${pro.reviews_count} avis)` : 'Nouveau sur PING'}{dist ? ` · à ${dist}` : ''}</div>

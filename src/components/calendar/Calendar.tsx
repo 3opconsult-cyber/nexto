@@ -441,13 +441,18 @@ function MonthGrid({ cursor, events, now, selectable, selection, onSelect, onOpe
                 display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, fontFamily: 'Inter, sans-serif',
               }}>
               <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: aere ? 16 : 14, color: today ? C.tealD : past ? '#4E6470' : C.ink }}>{d.getDate()}</span>
-              {busy > 0 && <span style={{ fontSize: aere ? 12 : 10.5, fontWeight: 700, color: '#fff', background: past ? '#8A9BA3' : C.ink, borderRadius: 999, padding: aere ? '1px 2px' : '1px 3px', alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap' }}>{busy} RDV</span>}
-              {pend > 0 && <span style={{ fontSize: aere ? 12 : 10.5, fontWeight: 700, color: '#7A5717', background: '#FFF7ED', border: `1.5px dashed ${C.gold}`, borderRadius: 999, padding: aere ? '0 2px' : '0 3px', alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap' }}>{pend} RDV</span>}
+              {/* 13/12 : « 10 RDV » était coupé dans une case de 44 px ; le nombre seul (légende sous la grille ; la lecture vocale dit « rendez-vous »). */}
+              {busy > 0 && <span style={{ fontSize: aere ? 12 : 10.5, fontWeight: 700, color: '#fff', background: past ? '#8A9BA3' : C.ink, borderRadius: 999, padding: aere ? '1px 2px' : '1px 3px', alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap', minWidth: 20, textAlign: 'center' }}>{busy}</span>}
+              {pend > 0 && <span style={{ fontSize: aere ? 12 : 10.5, fontWeight: 700, color: '#7A5717', background: '#FFF7ED', border: `1.5px dashed ${C.gold}`, borderRadius: 999, padding: aere ? '0 2px' : '0 3px', alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap', minWidth: 20, textAlign: 'center' }}>{pend}</span>}
               {free > 0 && <span style={{ fontSize: aere ? 12 : 11, fontWeight: 700, color: C.tealD, background: 'rgba(18,179,156,.14)', borderRadius: 999, padding: aere ? '1px 2px' : '1px 5px', alignSelf: 'flex-start', maxWidth: '100%', overflow: 'hidden', whiteSpace: 'nowrap' }}>{free} libre{free > 1 ? 's' : ''}</span>}
             </button>
           )
         })}
       </div>
+      {!selectable && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', marginTop: 10, fontSize: 13, color: '#4E6470', fontFamily: 'Inter, sans-serif' }}>
+        <span><span aria-hidden style={{ display: 'inline-block', minWidth: 18, textAlign: 'center', borderRadius: 999, background: C.ink, color: '#fff', fontSize: 11, fontWeight: 700, marginRight: 6 }}>2</span>rendez-vous</span>
+        <span><span aria-hidden style={{ display: 'inline-block', minWidth: 18, textAlign: 'center', borderRadius: 999, background: '#FFF7ED', border: `1.5px dashed ${C.gold}`, color: '#7A5717', fontSize: 11, fontWeight: 700, marginRight: 6 }}>1</span>en attente de réponse</span>
+      </div>}
     </div>
   )
 }

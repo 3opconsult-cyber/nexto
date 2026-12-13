@@ -1,5 +1,6 @@
 "use client"
 import LiveZoneCard from '@/components/LiveZoneCard'
+import ProfilePhotoRow from '@/components/ProfilePhotoRow'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -181,6 +182,8 @@ export default function ProDashboard() {
 
             {/* Adresse de référence : celle qui place le prestataire sur la carte des clients ; modifiable avec aperçu du point. */}
             <ReferenceAddressLine kind="pro" address={refAddr.address} uid={refAddr.uid} loaded={refAddr.loaded} onSaved={l => refAddr.setAddress(l)} />
+
+            <ProfilePhotoRow name={firstName} />
 
             {/* Fiche de l'entreprise : une ligne (nom + note, ou « Nouveau »), le reste derrière un appui. */}
             <div>

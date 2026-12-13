@@ -49,6 +49,8 @@ import ChatSpecialCard from '@/components/ChatSpecialCard'
 import { specialChatKind } from '@/lib/chatPing'
 import ClosingReport, { CLOSING_PHOTO_BUCKET, CLOSING_PHOTO_PREFIX } from '@/components/ClosingReport'
 import { bookingAccepted, bookingPending, bookingEnded, expireBookings } from '@/lib/booking'
+import Avatar from '@/components/Avatar'
+import { useAvatars } from '@/lib/avatars'
 
 // Repères de date dans le fil (façon WhatsApp) : se repérer dans une longue
 // conversation sans tout dérouler depuis le haut (demande de Romain, 26/10).
@@ -106,6 +108,9 @@ export default function ChatPage() {
   const [reqAddr, setReqAddr] = useState<string | null>(null)
   const [myReview, setMyReview] = useState<{ stars: number; comment: string | null } | null>(null)
   const [counterpart, setCounterpart] = useState<string>('Conversation')
+  // Photo de l'autre personne en petit dans l'en-tête (13/12, Romain).
+  const otherId: string | undefined = tx ? (userId === tx.buyer_id ? tx.seller_id : tx.buyer_id) : undefined
+  const otherPhoto = useAvatars([otherId])[otherId || '']
   const [editingPrice, setEditingPrice] = useState(false)
   const [newAmount, setNewAmount] = useState('')
   const [newHourly, setNewHourly] = useState('')
@@ -715,6 +720,7 @@ export default function ChatPage() {
         <button type="button" className="ic" aria-label="Retour" style={{ width: 44, height: 44, minWidth: 44, borderRadius: 12, display: 'grid', placeItems: 'center', cursor: 'pointer', border: 'none', background: 'transparent', padding: 0, marginLeft: -6 }} onClick={() => router.back()}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#123644" strokeWidth="2"><path d="M15 6l-6 6 6 6" /></svg>
         </button>
+        {otherId && <Avatar url={otherPhoto} name={counterpart} size={36} style={{ marginRight: 10 }} />}
         <b role={A && tx?.seller_id ? 'link' : undefined} tabIndex={A && tx?.seller_id ? 0 : undefined}
           onClick={A && tx?.seller_id ? () => router.push(`/pro/${tx.seller_id}`) : undefined}
           onKeyDown={A && tx?.seller_id ? e => { if (e.key === 'Enter') router.push(`/pro/${tx.seller_id}`) } : undefined}

@@ -21,6 +21,7 @@ import { fetchProTrades, proRadiusKm, proRequestMatches } from '@/lib/proNearby'
 import MapScopeBar from '@/components/MapScopeBar'
 import { DEFAULT_RADIUS_M, radiusLabel, readRadiusM, saveRadiusM } from '@/lib/proximity'
 import { createClient } from '@/lib/supabase/client'
+import Avatar from '@/components/Avatar'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
 import { FALLBACK_POS, isFallbackPos, PRO_CARTE_CACHE, fetchCarteMissions, fetchCarteSent, fetchCarteDone, type CarteCache } from '@/lib/carteLoaders'
 import MapSheet, { SHEET_H, SHEET_LIFT, SheetFeedbackRow, sheetPx, useSheetSnap } from '@/components/MapSheet'
@@ -80,11 +81,13 @@ export default function ProCartePage() {
   // Fiche de la demande (9/12, Romain) : présentée comme une fiche de prestataire ; détail replié par défaut.
   const [reqMore, setReqMore] = useState(false)
   const [clientStats, setClientStats] = useState<{ rating: number | null; reviews: number; done: number; contacts?: number; max?: number } | null>(null)
+  const [clientPhoto, setClientPhoto] = useState<string | null>(null) // photo du client (13/12, Romain), jamais son nom complet
   useEffect(() => {
-    setReqMore(false); setClientStats(null)
+    setReqMore(false); setClientStats(null); setClientPhoto(null)
     if (!selectedId) return
     let off = false
     fetchRequestClientStats(selectedId).then(s => { if (!off) setClientStats(s) })
+    createClient().rpc('request_client_avatar', { p_request: selectedId }).then(({ data }) => { if (!off && typeof data === 'string') setClientPhoto(data) })
     return () => { off = true }
   }, [selectedId])
   const [sending, setSending] = useState(false)
@@ -294,6 +297,7 @@ export default function ProCartePage() {
         </div>
         <b style={{ fontFamily: 'var(--fh)', fontSize: 18, lineHeight: 1.25, color: 'var(--ink)', display: 'block', margin: '10px 0 6px' }}>{selected.title || TRADES[selected.category] || selected.category}</b>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10 }}>
+          {clientPhoto && <Avatar url={clientPhoto} size={44} style={{ alignSelf: 'center' }} />}
           <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: 'var(--ink)' }}>
             {clientStats && clientStats.reviews > 0
               ? <><span style={{ color: '#F2A93B' }}>{'★'.repeat(Math.round(clientStats.rating || 0))}{'☆'.repeat(5 - Math.round(clientStats.rating || 0))}</span> <b>{String(clientStats.rating).replace('.', ',')}</b> ({clientStats.reviews} avis)</>

@@ -389,8 +389,9 @@ function MissionForm() {
       const pay = await startCheckout(txId)
       if (pay.redirectUrl) { window.location.href = pay.redirectUrl; return }
     }
-    // « Commande validée » : récapitulatif du paiement, puis « Serez-vous sur place ? » (maquette 18/11).
-    router.push(`/mission/${txId}/commande`)
+    // 13/12 (Romain) : après la commande, on arrive DIRECTEMENT dans le chat avec le prestataire (moins d'écrans).
+    // Le chat montre la réservation et pose « Serez-vous sur place ? » ; le récapitulatif /commande reste joignable.
+    router.push(`/mission/${txId}/chat`)
   }
 
   async function submit() {
@@ -683,7 +684,7 @@ function MissionForm() {
                 {r.status !== 'ok' && <button type="button" disabled={creating} onClick={() => retryOne(r.idx)} style={{ minHeight: 48, padding: '0 16px', borderRadius: 999, border: '1px solid #12B39C', background: '#fff', color: '#097A6C', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Réessayer</button>}
               </div>
             ))}
-            {nOk > 0 && <button type="button" onClick={() => goAfter(results.find(r => r.txId)!.txId!)} style={{ width: '100%', minHeight: 48, marginTop: 8, border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>Continuer vers la commande</button>}
+            {nOk > 0 && <button type="button" onClick={() => goAfter(results.find(r => r.txId)!.txId!)} style={{ width: '100%', minHeight: 48, marginTop: 8, border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>Ouvrir le chat avec le prestataire</button>}
           </div>
         )}
 

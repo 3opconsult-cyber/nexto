@@ -25,6 +25,7 @@ import { usePingFeedback } from '@/lib/pingFeedback'
 import FindSheet from './FindSheet'
 import { useInitialPosition } from '@/lib/location'
 import { runPingMatch } from '@/lib/matching'
+import { useAvatars } from '@/lib/avatars'
 
 // LiveMap = react-leaflet + tuiles OSM (comme la carte du Super Admin).
 // Chargé côté client uniquement : Leaflet touche window au chargement.
@@ -205,6 +206,11 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
     }
   }), [rawPros, actsOf, hitsOf, flags])
 
+  // Photo de profil (13/12, Romain) : la petite photo à gauche de la fiche ; sans photo, l'initiale habituelle.
+  const avatars = useAvatars(pros.map(p => p.id))
+  const face = (p: Pro) => avatars[p.id]
+    ? <img src={avatars[p.id]!} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} />
+    : p.av
   function closePreview() { setPvId(null) }
   // Réserver depuis l'aperçu (audit 19/11, correction 11) : directement l'écran de réservation
   // (mission/new, prix figé), sans passer par la fiche. Prestataire sans prix (ancien « sur devis », « prix à fixer ») : la conversation.
@@ -411,7 +417,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
   // Toucher la fiche ouvre l'aperçu (réserver, voir la fiche complète).
   const row = (p: Pro, onOpen: (p: Pro) => void = q => router.push(`/pro/${q.id}`)) => (
     <button type="button" key={p.id} className={`mq-pcard${p.active ? '' : ' off'}`} onClick={() => onOpen(p)} aria-label={`${p.n}, ${p.active ? p.p || 'disponible' : 'hors ligne pour le moment'}`}>
-      <span className="mq-av" style={{ background: p.active ? `linear-gradient(160deg,${p.g})` : '#4E6470' }}>{p.av}</span>
+      <span className="mq-av" style={{ background: p.active ? `linear-gradient(160deg,${p.g})` : '#4E6470', overflow: 'hidden' }}>{face(p)}</span>
       <span className="grow">
         <b>{p.n}</b>
         <small>{[p.svc, `à ${p.distTxt}`].filter(Boolean).join(' · ')}</small>
@@ -607,7 +613,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                     <>
                       {/* Carte de présentation (maquette, .preview) */}
                       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                        <div className="pvav" style={{ background: pv.active ? `linear-gradient(160deg,${pv.g})` : '#4E6470' }}>{pv.av}</div>
+                        <div className="pvav" style={{ background: pv.active ? `linear-gradient(160deg,${pv.g})` : '#4E6470', overflow: 'hidden' }}>{face(pv)}</div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <b className="pvname" style={{ display: 'block' }}>{pv.n}</b>
                           <div className="pvmeta" style={{ fontWeight: 500 }}>{[pv.svc, pv.reviews > 0 ? `★ ${r1(pv.rate)} (${pv.reviews} avis)` : 'Nouveau', pv.done ? `${pv.done} transaction${pv.done > 1 ? 's' : ''} réalisée${pv.done > 1 ? 's' : ''}` : null, `à ${pv.distTxt}`].filter(Boolean).join(' · ')}</div>
@@ -656,7 +662,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                     </div>
                     <div style={{ overflowY: 'auto', flex: 1 }}>
                       <div className="mq-hero">
-                        <span className="mq-av">{pv.av}</span>
+                        <span className="mq-av" style={{ overflow: 'hidden' }}>{face(pv)}</span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <b className="nm">{pv.n}</b>
                           <div style={{ fontSize: 12 }}>{pv.reviews > 0 ? `★ ${r1(pv.rate)} (${pv.reviews} avis)` : 'Nouveau sur PING'} · à {pv.distTxt}</div>

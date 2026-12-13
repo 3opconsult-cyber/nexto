@@ -1,5 +1,7 @@
 "use client"
 // Mes matchs (PING Matching, 11/12/2026) : critères simples, 3 fiches à voir au plus, garder ou passer.
+import Avatar from '@/components/Avatar'
+import { useAvatars } from '@/lib/avatars'
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import NavDrawer from '@/components/NavDrawer'
@@ -65,6 +67,7 @@ export default function MatchsPage() {
   const lab = (k: string) => catalog.visible.find(s => s.key === k)?.label || TRADES[k] || k
   const idx = Math.max(0, RADII_M.indexOf(crit.radius_m))
   const shown = rows.filter(r => r.status === tab)
+  const photos = useAvatars(rows.map(r => r.provider_id)) // photo de profil (13/12, Romain)
   const nVoir = rows.filter(r => r.status === 'voir').length, nGarde = rows.filter(r => r.status === 'garde').length
 
   return (
@@ -162,7 +165,7 @@ export default function MatchsPage() {
               return (
                 <div key={m.match_id} style={card} data-match-card={m.status}>
                   <button type="button" onClick={() => router.push(`/pro/${m.provider_id}`)} aria-label={`Voir la fiche de ${name}`} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 64, border: 'none', background: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', color: INK }}>
-                    <span style={{ width: 48, height: 48, borderRadius: 14, flex: 'none', background: bg, color: '#fff', display: 'grid', placeItems: 'center', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20 }}>{name.charAt(0).toUpperCase()}</span>
+                    <Avatar url={photos[m.provider_id]} name={name} size={48} bg={bg} style={{ fontFamily: 'Quicksand, sans-serif' }} />
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <b style={{ display: 'block', fontFamily: 'Quicksand, sans-serif', fontSize: 17 }}>{name}</b>
                       <span style={{ display: 'block', fontSize: 14, color: SLATE }}>{lab(m.trade)} · dans votre zone</span>

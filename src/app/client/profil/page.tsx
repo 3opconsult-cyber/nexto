@@ -1,4 +1,6 @@
 "use client"
+import Avatar from '@/components/Avatar'
+import { uploadAvatar, removeAvatar } from '@/lib/avatars'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -48,6 +50,20 @@ export default function ClientProfil() {
     }
     load()
   }, [router])
+
+  // Photo de profil (13/12, Romain) : visible en petit à gauche de la fiche résumé, côté client comme côté prestataire.
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoMsg, setPhotoMsg] = useState('')
+  async function pickPhoto(file: File) {
+    setPhotoBusy(true); setPhotoMsg('')
+    const r = await uploadAvatar(file)
+    setPhotoBusy(false)
+    if (r.error) { setPhotoMsg(r.error); return }
+    setProfile((p: any) => ({ ...p, avatar_url: r.url }))
+  }
+  async function dropPhoto() {
+    if (await removeAvatar()) setProfile((p: any) => ({ ...p, avatar_url: null }))
+  }
 
   function openEdit() {
     setF({
@@ -103,13 +119,21 @@ export default function ClientProfil() {
             {/* Bloc 1 : qui je suis, sur une ligne (nom, ville) ; adresse, téléphone, e-mail et « Modifier » derrière un appui. */}
             <div className="a-block">
               <button type="button" onClick={() => setCoord(o => !o)} aria-expanded={coord} aria-label={`${displayName} : mes coordonnées`} className="a-row" style={{ padding: '4px 0', minHeight: 72 }}>
-                <span aria-hidden style={{ width: 56, height: 56, borderRadius: 18, background: 'var(--coral)', display: 'grid', placeItems: 'center', color: '#fff', fontFamily: 'Quicksand,sans-serif', fontWeight: 700, fontSize: 22, flex: '0 0 auto' }}>{initial}</span>
+                <Avatar url={profile?.avatar_url} name={initial} size={56} bg="var(--coral)" style={{ fontFamily: 'Quicksand,sans-serif' }} />
                 <span className="a-tx">
                   <span className="a-t" style={{ fontSize: 20 }}>{displayName}</span>
                   <span className="a-s">{profile?.city || 'Ville non renseignée'}</span>
                 </span>
                 <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" strokeWidth={2.2} style={{ flexShrink: 0, transform: coord ? 'rotate(90deg)' : 'none' }}><path d="M9 6l6 6-6 6" /></svg>
               </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '2px 0 6px' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 16px', borderRadius: 999, border: '1px solid #CFDAD7', background: '#fff', color: '#0B6B5F', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
+                  {photoBusy ? 'Envoi…' : profile?.avatar_url ? 'Changer ma photo' : 'Ajouter ma photo'}
+                  <input type="file" accept="image/*" style={{ display: 'none' }} disabled={photoBusy} onChange={e => { const f = e.target.files?.[0]; if (f) pickPhoto(f); e.target.value = '' }} />
+                </label>
+                {profile?.avatar_url && !photoBusy && <button type="button" onClick={dropPhoto} style={{ minHeight: 44, border: 'none', background: 'none', color: '#4E6470', fontWeight: 600, fontSize: 15, cursor: 'pointer' }}>Retirer</button>}
+                <span style={{ flex: '1 1 100%', fontSize: 13, color: '#4E6470' }}>{photoMsg || 'Votre photo apparaît en petit sur votre fiche : c’est rassurant pour l’autre personne.'}</span>
+              </div>
               {coord && (
                 <div className="a-list" style={{ marginTop: 8 }}>
                   <div style={{ padding: '12px 0' }}><span className="a-info" style={{ display: 'block' }}>Adresse</span><span className="a-strong" style={{ display: 'block' }}>{profile?.address || 'Non renseignée'}</span></div>
