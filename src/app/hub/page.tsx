@@ -62,6 +62,11 @@ export default function Hub() {
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState<Role | null>(null)
   const [note, setNote] = useState('')
+  // 13/12 (Romain) : l'icône PING de l'écran d'accueil (iPhone) a sa propre mémoire, séparée de Safari ; la clé
+  // gardée par Safari n'y est pas, et le message d'erreur s'affichait SOUS les vignettes, hors de l'écran.
+  // La clé (ou le lien privé entier) peut donc être collée ici, et l'encadré est en haut.
+  const [needKey, setNeedKey] = useState(false)
+  const [keyInput, setKeyInput] = useState('')
 
   useEffect(() => {
     setLink(window.location.origin + '/auth/signup') // le QR code et le lien mènent à l'inscription (« Déjà un compte ? » y est proposé)
@@ -71,8 +76,16 @@ export default function Hub() {
       try { localStorage.setItem(CLE, k) } catch { /* stockage indisponible */ }
       window.history.replaceState(null, '', '/hub')
       setNote('Appareil enregistré. Touchez une vignette.')
-    }
+    } else if (!getCle()) setNeedKey(true)
   }, [])
+
+  function saveKey() {
+    const v = keyInput.trim()
+    const k = (v.match(/[?&]cle=([^&#\s]+)/)?.[1] || v).trim()
+    if (k.length < 8) { setNote('Collez le lien privé du hub, ou la clé seule.'); return }
+    try { localStorage.setItem(CLE, decodeURIComponent(k)) } catch { setNote('Mémoire du téléphone indisponible.'); return }
+    setNeedKey(false); setKeyInput(''); setNote('Appareil enregistré. Touchez une vignette.')
+  }
 
   // Retour par la flèche du navigateur : la page revient de la mémoire avec l'état « ouverture en cours » : on le remet à zéro.
   useEffect(() => {
@@ -85,7 +98,7 @@ export default function Hub() {
 
   async function open(r: { key: Role; label: string; dest: string }) {
     const cle = getCle()
-    if (!cle) { setNote('Appareil non enregistré : ouvrez une fois votre lien privé du hub.'); return }
+    if (!cle) { setNeedKey(true); setNote('Appareil non enregistré : collez votre lien privé ci-dessus.'); return }
     setBusy(r.key); setNote('')
     setTimeout(() => setBusy(b => (b === r.key ? null : b)), 10000) // jamais de vignette bloquée plus de 10 s
     try {
@@ -103,7 +116,9 @@ export default function Hub() {
       window.location.href = r.dest
     } catch (e) {
       setBusy(null)
-      setNote((e as Error)?.message === '401' ? 'Clé refusée : rouvrez votre lien privé du hub.' : `Ouverture impossible (${(e as Error)?.message || 'erreur'}), réessayez.`)
+      const refused = (e as Error)?.message === '401'
+      if (refused) setNeedKey(true)
+      setNote(refused ? 'Clé refusée : collez votre lien privé ci-dessus.' : `Ouverture impossible (${(e as Error)?.message || 'erreur'}), réessayez.`)
     }
   }
 
@@ -128,6 +143,16 @@ export default function Hub() {
           <span style={{ padding: '9px 16px', borderRadius: 999, background: '#FBE3DC', color: '#B5482E', fontWeight: 700, fontSize: 15 }}>Hub</span>
         </div>
 
+        {needKey && (
+          <div style={{ background: '#fff', border: '2px solid #B5482E', borderRadius: 18, padding: 16, margin: '0 0 16px' }}>
+            <b style={{ display: 'block', fontSize: 16, marginBottom: 8 }}>Cet appareil n’est pas encore enregistré</b>
+            <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginBottom: 10 }}>Collez votre lien privé du hub (ou la clé seule), une seule fois.</span>
+            <input value={keyInput} onChange={e => setKeyInput(e.target.value)} placeholder="Lien privé ou clé" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+              style={{ width: '100%', boxSizing: 'border-box', minHeight: 48, borderRadius: 12, border: '1px solid #CFDAD7', padding: '0 12px', fontSize: 16 }} />
+            <button type="button" onClick={saveKey} style={{ ...pill, width: '100%', marginTop: 10, minHeight: 48, background: '#0B8374', color: '#fff', border: 'none' }}>Enregistrer cet appareil</button>
+          </div>
+        )}
+        {note && <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B6B5F', margin: '0 0 14px' }}>{note}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
           {ROLES.map(r => (
             <button key={r.key} type="button" onClick={() => open(r)} disabled={busy === r.key} style={{ ...tile, background: GRAD[r.key] }}>
@@ -152,7 +177,6 @@ export default function Hub() {
             <span style={tileSub}>QR code et lien d’inscription</span>
           </a>
         </div>
-        <p role="status" style={{ fontSize: 15, fontWeight: 600, color: '#0B6B5F', margin: note ? '14px 0 0' : 0, minHeight: note ? undefined : 0 }}>{note}</p>
 
  <section id="communication" style={{ marginTop: 20, padding: '16px 16px 18px', borderRadius: 20, background: '#fff', border: '1px solid #E7EDEB' }}>
           <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, margin: '0 0 12px' }}>Communication</h2>
