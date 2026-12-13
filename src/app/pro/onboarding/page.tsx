@@ -110,7 +110,7 @@ export default function ProOnboarding() {
     const supabase = createClient()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
-      const { data: pp } = await supabase.from('provider_profiles').select('*').eq('id', user.id).single()
+      const { data: pp } = await supabase.from('provider_profiles').select('*').eq('id', user.id).maybeSingle()
       if (pp) {
         const { data: extra } = await supabase.from('services')
           .select('id, name, pricing_type, base_price_cents, included_hours, hourly_rate_cents, price_cents')
@@ -138,7 +138,7 @@ export default function ProOnboarding() {
         setBio(pp.bio || '')
         if (pp.cgv_version === CGV_VERSION) { setCgvOk(true); setCgvAlready(true) }
       }
-      const { data: prof } = await supabase.from('profiles').select('address, phone_enc').eq('id', user.id).single()
+      const { data: prof } = await supabase.from('profiles').select('address, phone_enc').eq('id', user.id).maybeSingle()
       if (prof) {
         if (prof.address) setAddress(prof.address)
         if (prof.phone_enc) setPhone(prof.phone_enc)

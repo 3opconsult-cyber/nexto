@@ -12,7 +12,12 @@ export function nominatimFetch(url: string): Promise<Response> {
     const wait = nomLast + 1100 - Date.now()
     if (wait > 0) await new Promise(r => setTimeout(r, wait))
     nomLast = Date.now()
-    return fetch(url, { headers: { 'Accept-Language': 'fr' } })
+    // Direct d'abord ; refusé ou bloqué (cadence, CORS) : même requête par le relais du serveur (/api/geocode).
+    try {
+      const r = await fetch(url, { headers: { 'Accept-Language': 'fr' } })
+      if (r.ok) return r
+    } catch { /* relais ci-dessous */ }
+    return fetch('/api/geocode?u=' + encodeURIComponent(url))
   }
   const p = nomQueue.then(run, run)
   nomQueue = p.catch(() => { })
