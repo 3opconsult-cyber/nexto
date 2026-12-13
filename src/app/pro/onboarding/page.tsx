@@ -312,12 +312,23 @@ export default function ProOnboarding() {
         subtitle="Votre adresse est le point vert de la carte : c’est là que vos clients vous voient."
         onBack={back} onCta={async () => {
           setPhoneTouched(true)
-          if (!phoneValid(phone) || (prefilled && !confirmedInfo)) return
+          if (!phoneValid(phone)) return
           // Adresse validée AVEC position obligatoire : c'est le point de référence de la carte (jamais Grasse par défaut).
-          if (!coords) { await searchAddress(); return }
+          // 13/12/2026 : un seul appui. L'adresse (celle du compte pour un client qui devient prestataire) est retrouvée
+          // puis on passe à la suite ; la case à cocher qui laissait « Continuer » grisé sans explication est retirée
+          // (Sarah Miller, bloquée à cette étape) : toucher « Continuer » vaut confirmation.
+          if (!coords) {
+            if (!address.trim()) return
+            setGeocoding(true); setGeocodeError('')
+            const found = await geocodeAddress(address)
+            setGeocoding(false)
+            if (!found) { setGeocodeError("Adresse introuvable : précisez-la (numéro, rue, ville) ou réessayez. Une adresse reconnue est nécessaire pour apparaître au bon endroit sur la carte."); return }
+            setCoords(found)
+          }
+          setConfirmedInfo(true)
           next()
         }}
-        ctaDisabled={(!coords && !address.trim()) || (phoneTouched && !phoneValid(phone)) || (prefilled && !confirmedInfo)}>
+        ctaDisabled={geocoding || (!coords && !address.trim()) || (phoneTouched && !phoneValid(phone))}>
         {/* Position expliquée avant la fenêtre du navigateur (qc-production B2). */}
         {coords ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '14px 14px', borderRadius: 14, background: 'rgba(18,179,156,.1)', color: TEAL, fontWeight: 700, fontSize: 16, marginBottom: 14 }}>
@@ -346,7 +357,7 @@ export default function ProOnboarding() {
         {geocodeError && <p role="alert" style={{ fontSize: 15, color: '#B3402F', marginTop: 10, lineHeight: 1.5 }}>{geocodeError}</p>}
         {prefilled && (
           <p style={{ fontSize: 15, color: '#8A5A00', background: '#FFF4DD', borderRadius: 12, padding: 12, marginTop: 14, lineHeight: 1.5 }}>
-            Ces informations viennent de votre compte. Relisez-les, corrigez-les si besoin, puis confirmez-les pour votre profil prestataire.
+            Ces informations viennent de votre compte. Relisez-les, corrigez-les si besoin, puis touchez « Continuer ».
           </p>
         )}
         <label style={{ display: 'block', marginTop: 16 }}>
@@ -358,12 +369,6 @@ export default function ProOnboarding() {
             ? <span style={{ ...noteStyle, color: '#B3402F', fontWeight: 600 }}>Numéro invalide : saisissez 10 chiffres commençant par 0, ou un numéro en +33.</span>
             : <span style={noteStyle}>Obligatoire. Visible uniquement par PING, jamais publié.</span>}
         </label>
-        {prefilled && (
-          <label style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 16, padding: '10px 0', minHeight: 44, fontSize: 15, color: NAVY, fontWeight: 600, cursor: 'pointer' }}>
-            <input type="checkbox" checked={confirmedInfo} onChange={e => setConfirmedInfo(e.target.checked)} style={{ width: 24, height: 24, margin: 0, flexShrink: 0, accentColor: GREEN }} />
-            <span>Je confirme que mon adresse et mon téléphone sont exacts.</span>
-          </label>
-        )}
       </OnboardingStep>
     )
   }
