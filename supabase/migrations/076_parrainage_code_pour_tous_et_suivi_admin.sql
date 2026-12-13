@@ -4,6 +4,7 @@
 -- 2. admin_users_activity() : e-mail, date et heure d'inscription, dernière connexion, nombre de connexions,
 --    code de parrainage, parrain, filleuls. Réservé aux admins (is_admin()).
 -- Ne supprime aucune donnée ; remplit seulement les codes vides.
+-- Appliquée le 13/12/2026 : 51 comptes sur 51 ont un code, tous différents.
 create or replace function public._make_referral_code(p_first text)
 returns text language plpgsql volatile set search_path = public as $$
 declare base text; c text; i int := 0;
