@@ -1,4 +1,5 @@
 "use client"
+import { queueScan, looksOffline } from '@/lib/scanQueue'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -63,6 +64,11 @@ export default function ScanQR() {
 
       if (v2) {
         const r = await validatePresence(supabase, tx.id, isArrival ? 'arrivee' : 'fin', token)
+        if (!r.ok && looksOffline(r.message)) {
+          const at = queueScan(tx.id, isArrival ? 'arrivee' : 'fin', token)
+          setStatus('ok'); setMessage(`Pas de réseau : scan gardé à ${at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}, envoyé dès le retour du réseau.`)
+          return
+        }
         if (!r.ok) { setStatus('error'); setMessage(r.message || 'Code invalide ou expiré.'); return }
         if (r.already) { setStatus('ok'); setMessage(isArrival ? 'Arrivée déjà enregistrée.' : 'Fin déjà enregistrée.'); return }
         setStatus('ok')

@@ -5,6 +5,7 @@ import { NET_EVENT } from '@/lib/netError'
 import { PROOF_EVENT, listProofs, purgeExpiredProofs } from '@/lib/proofStore'
 import { KEPT_TEXT, PROOF_FAILED_EVENT, PROOF_SENT_EVENT, flushQueuedProofs } from '@/lib/proofSend'
 import { ZONE_STOP_EVENT, flushZoneStop, pendingZoneStop } from '@/lib/liveZone'
+import { SCAN_QUEUE_EVENT, flushScans, pendingScans } from '@/lib/scanQueue'
 
 /**
  * Bannière « Pas de connexion, nouvelle tentative » (toutes les pages) et reprise des envois gardés sur le téléphone :
@@ -17,6 +18,7 @@ export default function OfflineSync() {
   const [down, setDown] = useState(false)
   const [proofs, setProofs] = useState(0)
   const [zone, setZone] = useState(false)
+  const [scans, setScans] = useState(0) // scans QR / codes faits sans réseau (13/12)
   const [toast, setToast] = useState<{ err: boolean; text: string } | null>(null)
   const running = useRef(false)
   const downRef = useRef(false)
@@ -26,12 +28,13 @@ export default function OfflineSync() {
     const list = await purgeExpiredProofs().catch(() => [])
     setProofs(list.filter(p => p.queued).length)
     setZone(pendingZoneStop())
+    setScans(pendingScans().length)
   }, [])
 
   const flush = useCallback(async () => {
     if (running.current) return
     const list = await listProofs().catch(() => [])
-    if (!list.some(p => p.queued) && !pendingZoneStop()) return
+    if (!list.some(p => p.queued) && !pendingZoneStop() && !pendingScans().length) return
     running.current = true
     try {
       const supabase = createClient()
@@ -39,6 +42,11 @@ export default function OfflineSync() {
       if (!user) return
       const sent = await flushQueuedProofs(supabase, user.id)
       if (sent > 0) setToast({ err: false, text: 'Connexion rétablie : votre preuve a été envoyée.' })
+      if (pendingScans().length) {
+        const r = await flushScans(supabase)
+        if (r.sent > 0) setToast({ err: false, text: `Connexion rétablie : ${r.sent > 1 ? 'vos scans ont été envoyés' : 'votre scan a été envoyé'} avec l’heure du scan.` })
+        if (r.refused.length) setToast({ err: true, text: r.refused[0] })
+      }
       if (await flushZoneStop(supabase, user.id)) setToast({ err: false, text: 'Connexion rétablie : votre zone « en intervention ici » est arrêtée.' })
     } catch { /* la prochaine tentative reprendra */ } finally {
       running.current = false
@@ -70,13 +78,13 @@ export default function OfflineSync() {
     const onFailed = (e: Event) => { setToast({ err: true, text: (e as CustomEvent).detail?.message || 'Preuve non envoyée.' }); refreshQueue() }
     window.addEventListener('offline', onOffline); window.addEventListener('online', onOnline)
     window.addEventListener(NET_EVENT, onNet)
-    window.addEventListener(PROOF_EVENT, refreshQueue); window.addEventListener(ZONE_STOP_EVENT, refreshQueue)
+    window.addEventListener(PROOF_EVENT, refreshQueue); window.addEventListener(ZONE_STOP_EVENT, refreshQueue); window.addEventListener(SCAN_QUEUE_EVENT, refreshQueue)
     window.addEventListener(PROOF_SENT_EVENT, onSent); window.addEventListener(PROOF_FAILED_EVENT, onFailed)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.removeEventListener('offline', onOffline); window.removeEventListener('online', onOnline)
       window.removeEventListener(NET_EVENT, onNet)
-      window.removeEventListener(PROOF_EVENT, refreshQueue); window.removeEventListener(ZONE_STOP_EVENT, refreshQueue)
+      window.removeEventListener(PROOF_EVENT, refreshQueue); window.removeEventListener(ZONE_STOP_EVENT, refreshQueue); window.removeEventListener(SCAN_QUEUE_EVENT, refreshQueue)
       window.removeEventListener(PROOF_SENT_EVENT, onSent); window.removeEventListener(PROOF_FAILED_EVENT, onFailed)
       document.removeEventListener('visibilitychange', onVisible)
     }
@@ -89,10 +97,10 @@ export default function OfflineSync() {
     return () => clearInterval(t)
   }, [down, probe])
   useEffect(() => {
-    if (!proofs && !zone) return
+    if (!proofs && !zone && !scans) return
     const t = setInterval(flush, 15000)
     return () => clearInterval(t)
-  }, [proofs, zone, flush])
+  }, [proofs, zone, scans, flush])
 
   useEffect(() => {
     if (!toast) return
@@ -113,6 +121,7 @@ export default function OfflineSync() {
         <span style={{ flex: 1, minWidth: 0 }}>
           Pas de connexion, nouvelle tentative…
           {proofs > 0 && <span style={{ display: 'block', fontWeight: 500 }}>{KEPT_TEXT}</span>}
+          {scans > 0 && <span style={{ display: 'block', fontWeight: 500 }}>Votre scan est gardé avec son heure : il sera envoyé dès le retour du réseau.</span>}
           {zone && <span style={{ display: 'block', fontWeight: 500 }}>L’arrêt de votre zone « en intervention ici » sera appliqué dès le retour du réseau.</span>}
         </span>
         <button type="button" onClick={probe} style={{ flex: '0 0 auto', minHeight: 44, padding: '0 14px', borderRadius: 999, border: '1.5px solid #fff', background: 'transparent', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>

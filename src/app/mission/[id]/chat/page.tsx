@@ -50,6 +50,9 @@ import { specialChatKind } from '@/lib/chatPing'
 import ClosingReport, { CLOSING_PHOTO_BUCKET, CLOSING_PHOTO_PREFIX } from '@/components/ClosingReport'
 import { bookingAccepted, bookingPending, bookingEnded, expireBookings } from '@/lib/booking'
 import Avatar from '@/components/Avatar'
+import { chatStep } from '@/lib/chatSteps'
+import AddToCalendar from '@/components/AddToCalendar'
+import AccessCodeCard, { accessCodeDue } from '@/components/AccessCodeCard'
 import { useAvatars } from '@/lib/avatars'
 
 // Repères de date dans le fil (façon WhatsApp) : se repérer dans une longue
@@ -111,6 +114,7 @@ export default function ChatPage() {
   // Photo de l'autre personne en petit dans l'en-tête (13/12, Romain).
   const otherId: string | undefined = tx ? (userId === tx.buyer_id ? tx.seller_id : tx.buyer_id) : undefined
   const otherPhoto = useAvatars([otherId])[otherId || '']
+  const [openSteps, setOpenSteps] = useState<Record<string, boolean>>({}) // étapes dont le détail est déplié
   const [editingPrice, setEditingPrice] = useState(false)
   const [newAmount, setNewAmount] = useState('')
   const [newHourly, setNewHourly] = useState('')
@@ -899,6 +903,14 @@ export default function ChatPage() {
             </div>
             {/* Frise de suivi (lot 30) : Confirmée → En route → Sur place → Terminée → Facturée. */}
             <div style={{ marginTop: 8 }}><MissionSuivi tx={tx} compact airy={A} /></div>
+            {/* Jour J (13/12, Romain) : le code d'accès et le QR arrivent dans le chat 1 h avant le rendez-vous. */}
+            {userId === tx.buyer_id && accessCodeDue(tx) && <AccessCodeCard txId={tx.id} proName={counterpart || undefined} />}
+            {/* Rendez-vous confirmé : l'ajouter à Google Agenda ou au calendrier du téléphone (adresse : client seulement, règle 4). */}
+            {!tx.arrived_at && !tx.completed_at && !accessCodeDue(tx) && new Date(tx.scheduled_at).getTime() > Date.now() && (
+              <AddToCalendar txId={tx.id} start={tx.scheduled_at} minutes={Math.round(Number(tx.included_hours || 2) * 60)}
+                title={`PING · ${userId === tx.buyer_id ? 'avec' : 'chez'} ${counterpart || 'rendez-vous'}`}
+                place={userId === tx.buyer_id ? reqAddr || null : null} />
+            )}
             {/* Commande validée (maquette 18/11) : ce que chacun paie ou perçoit, puis la présence du client (048). */}
             {!tx.arrived_at && tx.status === 'pending' && (
               <div style={{ marginTop: 10, borderTop: '1px solid #EEF2F1', paddingTop: 10 }}>
@@ -1273,9 +1285,31 @@ export default function ChatPage() {
             return (
               <Fragment key={m.id}>
                 {datePill}
-                <div style={{ alignSelf: 'center', maxWidth: '85%', background: 'rgba(18,179,156,.1)', color: '#0B8374', fontSize: 11.5, fontWeight: 700, padding: '7px 14px', borderRadius: 999, textAlign: 'center' }}>
-                  {m.body}
-                </div>
+                {(() => {
+                  // Étape (13/12, Romain) : une ligne claire (pictogramme, titre, heure), une précision courte, le reste derrière « Détails ».
+                  const st = chatStep(m.body || '')
+                  const open = !!openSteps[m.id]
+                  const col = st.tone === 'warn' ? '#B85A2B' : st.tone === 'ok' ? '#0B8374' : '#4E6470'
+                  const bgc = st.tone === 'warn' ? 'rgba(232,116,59,.12)' : st.tone === 'ok' ? 'rgba(18,179,156,.12)' : 'rgba(18,54,68,.07)'
+                  const time = st.time || new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                  return (
+                    <button type="button" data-step={st.tone} onClick={st.details ? () => setOpenSteps(o => ({ ...o, [m.id]: !o[m.id] })) : undefined} aria-expanded={st.details ? open : undefined}
+                      style={{ alignSelf: 'stretch', display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', margin: '2px 4px', padding: '10px 12px', borderRadius: 14, border: '1px solid #E3EAE8', background: '#fff', cursor: st.details ? 'pointer' : 'default', fontFamily: 'Inter, sans-serif', minWidth: 0 }}>
+                      <span aria-hidden style={{ width: 26, height: 26, flex: 'none', borderRadius: '50%', background: bgc, color: col, display: 'grid', placeItems: 'center' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{st.tone === 'ok' ? <path d="M5 12l5 5L20 7" /> : st.tone === 'warn' ? <><path d="M12 8v5" /><path d="M12 16.5v.5" /></> : <circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none" />}</svg>
+                      </span>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                          <b style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: 1.35, color: '#123644', overflowWrap: 'break-word' }}>{st.title}</b>
+                          <span style={{ flex: 'none', fontSize: 12, color: '#4E6470' }}>{time}</span>
+                        </span>
+                        {st.sub && <span style={{ display: 'block', fontSize: 13, lineHeight: 1.4, color: '#4E6470', marginTop: 2, overflowWrap: 'break-word' }}>{st.sub}</span>}
+                        {st.details && open && <span style={{ display: 'block', fontSize: 13, lineHeight: 1.45, color: '#123644', marginTop: 6, overflowWrap: 'break-word' }}>{st.details}</span>}
+                        {st.details && <span style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: '#0B6B5F', marginTop: 4 }}>{open ? 'Masquer' : 'Détails'}</span>}
+                      </span>
+                    </button>
+                  )
+                })()}
                 {/* Fin annoncée, client absent (048) : « Envoyer mon code de fin » sous le message. */}
                 {endAsk && pst?.remote?.fin && (
                   <div style={{ alignSelf: 'center', width: '92%', maxWidth: 380 }}>

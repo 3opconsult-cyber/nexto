@@ -1,4 +1,5 @@
 "use client"
+import { queueScan, looksOffline } from '@/lib/scanQueue'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -148,6 +149,13 @@ export default function MissionDuJour() {
     if (v2) {
       const r = await validatePresence(supabase, tx.id, phase, parsed.token)
       setBusy(false)
+      // Pas de réseau (13/12, Romain) : le scan et son heure sont gardés sur le téléphone, envoyés au retour du réseau.
+      if (!r.ok && looksOffline(r.message)) {
+        const at = queueScan(tx.id, phase, parsed.token)
+        setScan(null)
+        setMsg({ kind: 'ok', text: `Pas de réseau : scan gardé à ${at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}. Il sera envoyé dès le retour du réseau${phase === 'arrivee' ? ' ; vous pouvez commencer' : ''}.` })
+        return
+      }
       if (!r.ok) { setMsg({ kind: 'err', text: scanErr(r.message, 'Preuve refusée.') }); setScanKey(k => k + 1); return }
       setScan(null)
       setMsg({ kind: 'ok', text: (phase === 'arrivee' ? 'Arrivée validée.' : 'Fin validée.') + (r.warning && PRESENCE_WARNING[r.warning] ? ' ' + PRESENCE_WARNING[r.warning] : '') })

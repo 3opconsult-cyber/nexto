@@ -154,34 +154,34 @@ export default function BottomTabBar() {
           // Client : bouton rond « Mission » seulement quand il y a une mission du jour (inchangé).
           const missionBtn = !isPro && i === 2 && today ? (
             <button key="mission" onClick={() => router.push(`/mission/${today.id}/jour`)} aria-label={today.urgent ? 'Mission du jour, action attendue' : 'Mission du jour'}
-              style={{ flex: 1, border: 'none', background: 'none', padding: '0 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: '#123644', cursor: 'pointer' }}>
+              style={{ flex: 1, minWidth: 0, border: 'none', background: 'none', padding: '0 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: '#123644', cursor: 'pointer' }}>
               <span style={{ position: 'relative', width: 46, height: 46, marginTop: -16, borderRadius: '50%', background: missionBg, color: '#fff', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px rgba(18,179,156,.4)', border: '2.5px solid #fff' }}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></svg>
                 {today.urgent && <span aria-label="Action attendue" style={{ position: 'absolute', top: -2, right: -2, width: 13, height: 13, borderRadius: '50%', background: '#B3402F', border: '2px solid #fff' }} />}
               </span>
-              <span style={{ fontSize: 15, fontWeight: 700 }}>Mission</span>
+              <span style={{ fontSize: 'clamp(12px, 3.7vw, 15px)', whiteSpace: 'nowrap', fontWeight: 700 }}>Mission</span>
             </button>
           ) : null
           // Pro : bouton vert central toujours présent, vert PING (pas l'or du mode), 52 px.
           const proBtn = isPro && i === 1 && proCentre ? (
             <button key="centre" type="button" onClick={() => router.push(proCentre.href)} aria-label={proCentre.aria}
-              style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', padding: '0 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: '#123644', cursor: 'pointer' }}>
+              style={{ flex: 1, minWidth: 0, minHeight: 44, border: 'none', background: 'none', padding: '0 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: '#123644', cursor: 'pointer' }}>
               <span style={{ position: 'relative', width: 52, height: 52, marginTop: -18, borderRadius: '50%', background: 'linear-gradient(160deg,#0B8374,#08695D)', color: '#fff', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px rgba(11,131,116,.4)', border: '3px solid #fff' }}>
                 <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><rect x="8" y="8" width="3.2" height="3.2" rx=".6" /><rect x="12.8" y="8" width="3.2" height="3.2" rx=".6" /><rect x="8" y="12.8" width="3.2" height="3.2" rx=".6" /><path d="M13 13h3v3" /></svg>
                 {today?.urgent && <span aria-label="Action attendue" style={{ position: 'absolute', top: -2, right: -2, width: 14, height: 14, borderRadius: '50%', background: '#B3402F', border: '2px solid #fff' }} />}
               </span>
-              <span style={{ fontSize: 15, fontWeight: 700, color: '#0B8374' }}>{proCentre.label}</span>
+              <span style={{ fontSize: 'clamp(12px, 3.7vw, 15px)', whiteSpace: 'nowrap', fontWeight: 700, color: '#0B8374' }}>{proCentre.label}</span>
             </button>
           ) : null
           const on = pathname === t.path || pathname.startsWith(t.path + '/')
           return [missionBtn, proBtn, (
             <button key={t.path} onClick={() => router.push(t.path)} aria-current={on ? 'page' : undefined}
-              style={{ flex: 1, minHeight: 44, border: 'none', background: 'none', padding: '10px 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: on ? accent : '#4E6470', cursor: 'pointer' }}>
+              style={{ flex: 1, minWidth: 0, minHeight: 44, border: 'none', background: 'none', padding: '10px 0 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: on ? accent : '#4E6470', cursor: 'pointer' }}>
               <span style={{ position: 'relative', display: 'inline-flex' }}>
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">{ICONS[t.icon]}</svg>
                 {(t.icon === 'msg' || (isPro && t.icon === 'ag')) && <UnreadBadge n={unread} absolute />}
               </span>
-              <span style={{ fontSize: 15, fontWeight: 700 }}>{t.label}</span>
+              <span style={{ fontSize: 'clamp(12px, 3.7vw, 15px)', whiteSpace: 'nowrap', fontWeight: 700 }}>{t.label}</span>
             </button>
           )]
         })}
