@@ -109,7 +109,7 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     const addr = (pr?.address || '').trim()
     const city = ((pr as { city?: string | null } | null)?.city || '').trim()
     // Clé du cache : adresse et ville du profil (le centre suit un changement d'adresse).
-    const key = `v3|${addr}|${city}`
+    const key = `v4|${addr}|${city}`
     if (addr.length < 3 && city.length < 2) return proPoint()
     try {
       const c = JSON.parse(localStorage.getItem(KEY + '_profile') || 'null')
@@ -128,6 +128,9 @@ export async function fetchProfileCenter(kind: 'client' | 'pro'): Promise<{ poin
     // cherché par son NOM : le code postal seul tombait au milieu de la campagne (9/12, Romain, Vence).
     const town = (city || loc.replace(/\b\d{5}\b/g, '')).replace(/,/g, ' ').trim()
     const street = addr.split(',')[0].replace(/\b\d{5}\b.*$/, '').trim()
+    // 13/12 (Romain, compte du hub) : « 40 rue des arcs » SANS ville ni code postal tombait sur une rue des Arcs
+    // près de Saint-Étienne. Une rue seule n'est jamais placée : sans ville connue, on demande « Où cherchez-vous ? ».
+    if (!town && !/\b\d{5}\b/.test(addr)) return proPoint()
     const tries = [full, street && town ? `${street}, ${town}` : ''].filter((q, i, a) => q.length >= 3 && a.indexOf(q) === i)
     let g: Point | null = null
     for (const q of tries) { g = await geocodeInPlace(q, town || loc); if (g) break }

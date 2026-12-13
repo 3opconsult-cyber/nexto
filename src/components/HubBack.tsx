@@ -14,7 +14,8 @@ export default function HubBack() {
       href="/hub"
       aria-label="Retour au hub"
       style={{
-        position: 'fixed', left: 12, bottom: 'calc(var(--ping-fb-bottom, 132px) + env(safe-area-inset-bottom, 0px))', zIndex: 1400,
+        // 13/12 (Romain) : en bas à gauche, il cachait « Liste des prestataires » ; il passe à mi-hauteur, bord gauche.
+        position: 'fixed', left: 8, top: '50%', transform: 'translateY(-50%)', zIndex: 1400,
         width: 44, height: 44, borderRadius: 999, background: '#123644', color: '#fff', textDecoration: 'none',
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: 'Inter, sans-serif', fontWeight: 700, fontSize: 16,
         boxShadow: '0 6px 16px rgba(18,54,68,.3)', opacity: .92,
