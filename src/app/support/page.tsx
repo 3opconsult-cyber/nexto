@@ -18,6 +18,8 @@ export default function SupportPage() {
   const [conversationId, setConversationId] = useState<string | null>(null)
   const [userId, setUserId] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
 
   useEffect(() => {
     const supabase = createClient()
@@ -48,21 +50,27 @@ export default function SupportPage() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs])
 
+  // 13/12/2026 : un message qui ne part pas est DIT (avant, rien ne s'affichait et le texte était perdu :
+  // la base refusait la création de la conversation par l'utilisateur, migration 078).
   async function send() {
-    if (!input.trim() || !userId) return
+    if (!input.trim() || !userId || sending) return
+    setSending(true); setSendError('')
     const supabase = createClient()
+    const body = input.trim()
     let convId = conversationId
     if (!convId) {
       const { data } = await supabase.from('admin_conversations').insert({ user_id: userId }).select().single()
-      if (!data) return
+      if (!data) { setSending(false); setSendError("Votre message n'est pas parti. Réessayez dans un instant."); return }
       convId = data.id
       setConversationId(convId)
     }
-    const body = input.trim()
-    setInput('')
     const { data: inserted } = await supabase.from('admin_messages')
       .insert({ conversation_id: convId, sender_is_admin: false, body }).select().single()
-    if (inserted) setMsgs(m => [...m, inserted as Msg])
+    if (!inserted) { setSending(false); setSendError("Votre message n'est pas parti. Réessayez dans un instant."); return }
+    setInput('')
+    setMsgs(m => m.some(x => x.id === (inserted as Msg).id) ? m : [...m, inserted as Msg])
+    setSending(false)
+    // La date du dernier message est posée par la base (078) ; cet appel reste pour une base sans 078.
     await supabase.from('admin_conversations').update({ last_message_at: new Date().toISOString() }).eq('id', convId)
   }
 
@@ -96,6 +104,7 @@ export default function SupportPage() {
             </div>
           </div>
         ))}
+        {sendError && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, textAlign: 'center', margin: '4px 0' }}>{sendError}</p>}
         <div ref={bottomRef} />
       </div>
 
