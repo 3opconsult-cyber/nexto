@@ -7,17 +7,17 @@
 // Le service public d'OpenStreetMap refuse plus d'un appel par seconde : appels mis en file, espacés de 1,1 s (9/12).
 let nomQueue: Promise<unknown> = Promise.resolve()
 let nomLast = 0
-export function nominatimFetch(url: string): Promise<Response> {
+export function nominatimFetch(url: string, signal?: AbortSignal): Promise<Response> {
   const run = async () => {
     const wait = nomLast + 1100 - Date.now()
     if (wait > 0) await new Promise(r => setTimeout(r, wait))
     nomLast = Date.now()
     // Direct d'abord ; refusé ou bloqué (cadence, CORS) : même requête par le relais du serveur (/api/geocode).
     try {
-      const r = await fetch(url, { headers: { 'Accept-Language': 'fr' } })
+      const r = await fetch(url, { headers: { 'Accept-Language': 'fr' }, signal })
       if (r.ok) return r
-    } catch { /* relais ci-dessous */ }
-    return fetch('/api/geocode?u=' + encodeURIComponent(url))
+    } catch (e) { if ((e as any)?.name === 'AbortError') throw e }
+    return fetch('/api/geocode?u=' + encodeURIComponent(url), { signal })
   }
   const p = nomQueue.then(run, run)
   nomQueue = p.catch(() => { })
@@ -70,9 +70,9 @@ export async function searchAddresses(query: string, signal?: AbortSignal): Prom
   const q = query.trim()
   if (q.length < 3) return []
   try {
-    const res = await fetch(
+    const res = await nominatimFetch(
       `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=fr&viewbox=5.6,44.3,8.0,43.0&bounded=0&q=${encodeURIComponent(q)}`,
-      { headers: { 'Accept-Language': 'fr' }, signal },
+      signal,
     )
     if (!res.ok) return []
     const data = await res.json()

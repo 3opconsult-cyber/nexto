@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { trackEvent } from '@/lib/tracking'
-import { geocodeAddress } from '@/lib/geocode'
+import { geocodeAddress, addressLocality } from '@/lib/geocode'
 import OnboardingStep from '@/components/OnboardingStep'
 import LocationAsk from '@/components/LocationAsk'
 import { TRADES } from '@/lib/trades'
@@ -320,7 +320,9 @@ export default function ProOnboarding() {
           if (!coords) {
             if (!address.trim()) return
             setGeocoding(true); setGeocodeError('')
-            const found = await geocodeAddress(address)
+            // Adresse exacte inconnue d'OpenStreetMap (rue récente, numéro) : repli sur le code postal et la ville de SA propre adresse.
+            const loc = addressLocality(address)
+            const found = (await geocodeAddress(address)) || (loc ? await geocodeAddress(loc) : null)
             setGeocoding(false)
             if (!found) { setGeocodeError("Adresse introuvable : précisez-la (numéro, rue, ville) ou réessayez. Une adresse reconnue est nécessaire pour apparaître au bon endroit sur la carte."); return }
             setCoords(found)
