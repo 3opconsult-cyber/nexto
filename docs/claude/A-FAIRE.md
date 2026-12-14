@@ -22,6 +22,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 4/12 : cran « 5 m » presque toujours vide (positions floutées à 50 m) ; annonce du prestataire encore de 5 à 50 km (`listing.ts:35`) | attend Romain |
 | Alerte du client au PING : être prévenu des prestataires qui peuvent répondre, liste de prestataires potentiels | à concevoir (maquette d'abord) |
 | 28/11/2026 : parrainage : voir combien de personnes j'ai parrainées, sur le compte client (page `/client/parrainage` existe, compteur non vérifié) | non vérifié |
+| 14/12/2026 (Romain) : rayon de la carte : maximum 10 km (aujourd'hui 5 km au plus, `src/lib/proximity.ts`, `MapScopeBar`, `DemoShell`). Voir aussi Prestataire | à faire |
 
 ## Prestataire
 | Point | Statut |
@@ -81,6 +82,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 3/12/2026 : carte de proximité (demande de Romain, « less is more ») : rayon commun aux deux cartes, 2 km au départ, 5 km au plus, gardé sur l'appareil (`src/lib/proximity.ts`) ; plus d'élargissement automatique à 30 ou 60 km ; barre `MapScopeBar` en haut des deux cartes : « Ici » (un relevé de position) ou « Mon adresse » (adresse de référence) et curseur de rayon ; services affichés sur la carte, sur mobile aussi ; panneau « Zone » du pro retiré (le rayon de la carte ne modifie plus `service_radius_km` de l'annonce). Branche `carte-proximite-2026-12-03`, PR en brouillon ; `tsc` et `build` verts. Touche `DemoShell` (voir aussi Particulier, Design). Reste : limiter en base la visibilité du pro à son rayon (migration, Données SQL) ; cadrage des épingles sous la barre à mesurer | fait dans le code, non vérifié à l'écran |
 | Compte de Romain « ROM » (pro + client, auto-entrepreneur, 40 rue des Arcs, Vence) : repassage 3 € la chemise sur cintre (prix unitaire « vêtement ») ; ménage 30 €/h ; nettoyage de fin de chantier forfait 3 h 150 € puis 45 €/h ; vitres 2 € par fenêtre (maison), 4 € vitrine extérieure (unité « fenêtre » à créer : seules « vêtement » et « m² » existent ; « vitres » inactif au catalogue) (Romain, 7/12) | attend l'adresse e-mail et le SIRET de Romain |
 | Compte ROM : entreprise BAITA, SIREN 512026907 (il manque les 5 chiffres du SIRET de l'établissement, sur le Kbis), adresse d'inscription pingaroundme+rom@gmail.com ; manquent téléphone et date de naissance (exigés à l'inscription) | attend Romain |
+| 14/12/2026 (Romain) : IBAN du pro = simple rappel, pas d'obligation avant la mise en ligne. Prévoir l'encart IBAN et l'empreinte de carte bancaire, tout branché comme si cela fonctionnait, en version TEST, encart présent mais sans obligation de le remplir. Voir aussi Facturation et paiement | à faire |
 
 ## Admin
 | Point | Statut |
@@ -129,6 +131,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11 Nouvelle page `/missions` (pro) : En cours (missions du jour + passées sans clôture repliées) · À venir · Terminées, mêmes données et tris que l'Agenda (`agendaLoader`, rien recalculé) ; carte = fiche (`/mission/[id]/commande`, bouton « Chat » ajouté en haut de la fiche) ou `/mission/[id]/terminee` si finie ; boutons Chat, QR et code, Noter le client sur la carte ; Accepter/Refuser d'une réservation en attente sur la carte. Aucun écran vide (pictogramme, phrase, bouton). `/missions` ajouté à AuthGate, TabPrefetch | codé le 29/11, non vérifié au rendu (aucun compte de test connecté dans cette session) |
 | 29/11 Écran « Mission terminée » `/mission/[id]/terminee` : récapitulatif (prestation, rendez-vous, durée sur place ou prévue, prix de la prestation), facture (numéro, bouton vers `/facture`, non modifiée), avis (le sien, celui de l'autre s'il est lisible, sinon « pas encore d'avis » + bouton Noter), Chat. Lecture seule, pas de commission affichée | codé le 29/11, non vérifié au rendu |
 | 29/11 Objectif « 10 sur 10 en fluidité et en usage » pour les écrans pro : images et pictogrammes simples et explicites, comme la régulation des prix (`AUDIT-ERGONOMIE-2026-11-28.md`) | à faire |
+| 14/12/2026 (Romain) : hub : le QR est GÉNÉRAL, jamais personnel (inscription : envoi par WhatsApp ou SMS, ou à faire flasher) ; la vidéo de présentation doit y être ; à regarder dans un second temps : ce qu'on sait faire de mieux côté design. Carte : photo du prestataire dans l'épingle et rendu plus interactif (type Snap Map), proposition demandée | à faire, proposition lancée le 14/12 |
 
 ## Règles métier
 | Point | Statut |
@@ -147,6 +150,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11/2026 : IBAN du pro : simple rappel (attente, jauge annonce) ou exigé avant mise en ligne ? | à trancher |
 | 29/11/2026 : adresse du client visible quand les paiements en ligne sont éteints (`!payOn`, `jour:192`) sans prix validé : règle 4 appliquée à la lettre ? `paymentsActive()` en production non vérifié | à trancher |
 | 29/11 Visibilité réglable de 50 m à 3 ou 5 km, pour encourager le pro à se géolocaliser (aujourd'hui : interrupteur Visible/Masqué, position fixe floutée à 50 m) : à trancher d'abord (exception GPS ? portée par intervention ?) puis maquette puis colonne en base. Le pro ne voit pas les autres offres, seulement en mode client | à trancher (nouveau point A-TRANCHER x) |
+| 14/12/2026 (Romain, tranché) : l'adresse du client reste TOUJOURS masquée avant la transaction, comme l'adresse et les coordonnées du professionnel ; la question posée le 29/11 est donc close. Reste à vérifier qu'aucune fuite n'existe (`jour:192`, chat, e-mails) | tranché ; vérification lancée le 14/12 |
 
 ## Facturation et paiement
 | Point | Statut |
@@ -170,6 +174,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11 Facture et récapitulatif allégés comme la maquette v14 écran 7 (une ligne par information, mentions légales repliées, 2 boutons) : `MissionRecap.tsx` (7 sections, 22 lignes), `facture/page.tsx`, `FacturesList.tsx` (`AUDIT-ERGONOMIE-2026-11-28.md` 4) ; voir aussi Prestataire et Particulier | à faire, maquette d'abord |
 | 29/11 Dire clairement dans l'app « paiement en ligne bientôt » tant que le séquestre est éteint (aucune saisie de carte nulle part) | FAIT 29/11 (code, non vérifié en production) : ligne « Paiement en ligne bientôt » (`PaymentSoon.tsx`) sur l'écran de commande du client, à la place de la saisie de carte, tant que `paymentsActive()` est faux ; aucune saisie de carte |
 | Factures : finir le lien avec « Jeffrey CRM » puis brancher l'envoi (Romain, 7/12) | à faire |
+| 14/12/2026 (Romain) : encart d'empreinte de carte bancaire et d'IBAN, branché « comme si cela allait fonctionner », version test, rien d'obligatoire ; l'encaissement réel et le séquestre restent ÉTEINTS (règle 6, D-19) | à faire |
 
 ## Données SQL
 | Point | Statut |
@@ -233,8 +238,8 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 - 28/11/2026 : rayon de visibilité : maximum 3 km ou 5 km ? Départ à 50 m ? Réglé par le pro ou fixe ? (question à Romain)
 - 28/11/2026 : hub sans retaper de code : comment rester connecté en Admin, Client et Pro sur le téléphone de Romain sans stocker de mot de passe dans un fichier (règle 1) ? Session sécurité à ouvrir avant de construire. Romain : il n'y a rien d'illogique, le hub ne crée aucun accès admin, il ouvre le sien (question technique, session Données SQL / sécurité)
 - 28/11/2026 : parrainage : récompense = remises sur commissions (Romain) ; même QR code pour clients et pros, à confirmer
-- 29/11/2026 : hub, 3 décisions à Romain : (1) le QR porte-t-il un code PING général (public) ou ton code personnel (connecté) ? (2) quelle vidéo des 4 ? (3) hub public (la vignette Admin n'ouvre alors que la connexion, protégée par le middleware) ou protégé ?
+- (RÉPONDU 14/12 : QR général, vidéo dans le hub, hub accès direct déjà en place, voir Design) 29/11/2026 : hub, 3 décisions à Romain : (1) le QR porte-t-il un code PING général (public) ou ton code personnel (connecté) ? (2) quelle vidéo des 4 ? (3) hub public (la vignette Admin n'ouvre alors que la connexion, protégée par le middleware) ou protégé ?
 - 29/11/2026 : tarifs : modes vêtement/m², fin de « Sur devis », deux services : RÉPONDU par Romain le 29/11 (oui, en un seul lot, lever la consigne de `trades.ts`), traité, voir ligne TARIFS (Prestataire). Les deux services sont ajoutés actifs et non éligibles CESU : à désactiver dans l'admin (Catalogue des services) si Romain préfère les ouvrir plus tard.
 - (tranché par Romain le 29/11 : oui aux deux) tarifs : créer les modes « par vêtement » et « au m² (vitres seulement) » et supprimer « Sur devis » en un seul lot ? Créer aussi « Nettoyage fin de chantier » et « Remise en blanc » au catalogue malgré `trades.ts:43-46` ? (question à Romain)
-- 29/11/2026 : rayon : le client règle déjà un curseur (100 m à 15 km). Veux-tu en plus un rayon réglé par le pro pour sa visibilité (dépend de A-TRANCHER u et de la règle GPS 6) ? Bornes 50 m à 3 ou 5 km ? (question à Romain)
-- 29/11/2026 : IBAN : rappel seulement, ou exigé avant mise en ligne ? Adresse du client : masquée tant que le prix n'est pas validé, même sans paiement en ligne ? (questions à Romain, voir Règles métier)
+- (RÉPONDU 14/12 : maximum 10 km) 29/11/2026 : rayon : le client règle déjà un curseur (100 m à 15 km). Veux-tu en plus un rayon réglé par le pro pour sa visibilité (dépend de A-TRANCHER u et de la règle GPS 6) ? Bornes 50 m à 3 ou 5 km ? (question à Romain)
+- (RÉPONDU 14/12 : IBAN en simple rappel ; adresse toujours masquée avant la transaction) 29/11/2026 : IBAN : rappel seulement, ou exigé avant mise en ligne ? Adresse du client : masquée tant que le prix n'est pas validé, même sans paiement en ligne ? (questions à Romain, voir Règles métier)
