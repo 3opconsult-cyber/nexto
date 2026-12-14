@@ -22,3 +22,4 @@ PING = place de marché de services de proximité (ménage, repassage, nettoyage
 - Détail métier : `REGLES-METIER.md`. Technique : `REGLES-TECH.md`. Qui fait quoi : `ROUTAGE.md`. Un point sans réponse claire : `A-FAIRE.md`, section « À classer ».
 - Une information vit dans UN fichier ; les autres y renvoient.
 Ancien CLAUDE.md complet (rien n'est supprimé) : `CLAUDE-ancien-2026-11-25.md`, `HISTORIQUE.md`. Contradictions : `A-TRANCHER.md`.
+- Organisation en 3 profils (Client, Prestataire, Admin) et règles du 6/12/2026 : `CADRE-3-PROFILS.md`, à lire en début de session.
