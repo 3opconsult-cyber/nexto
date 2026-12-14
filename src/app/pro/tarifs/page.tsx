@@ -77,6 +77,10 @@ export default function ProTarifsPage() {
   const [showErr, setShowErr] = useState(false)
   const [saving, setSaving] = useState(false)
   const [sheetError, setSheetError] = useState('')
+  // 14/12 (Romain) : minimum par prestation (ex. 10 chemises, 2 h) et frais de déplacement (une fois par commande).
+  const [minQty, setMinQty] = useState('')
+  const [travel, setTravel] = useState('')
+  const [travelMsg, setTravelMsg] = useState('')
   const [askRemove, setAskRemove] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -97,6 +101,9 @@ export default function ProTarifsPage() {
     if (res.error) setError('Vos tarifs n’ont pas pu être chargés. Rechargez la page.')
     setRows(res.rows); setExt(res.ext); setUnitCol(res.unitCol); setPrimaryUnitCol(unitKnown)
     setPrimary((pp as Primary) ?? null)
+    const { data: tf } = await supabase.from('provider_profiles').select('travel_fee').eq('id', user.id).maybeSingle()
+    const fee = Number((tf as { travel_fee?: number | null } | null)?.travel_fee || 0)
+    setTravel(fee > 0 ? String(fee).replace('.', ',') : '')
     setLoading(false)
   }
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,7 +126,12 @@ export default function ProTarifsPage() {
   }
 
   function openSheet(e: Editing, presetTrade?: string) {
-    setEditing(e); setShowErr(false); setSheetError(''); setPhoto(null); setPhotoRemoved(false)
+    setEditing(e); setShowErr(false); setSheetError(''); setPhoto(null); setPhotoRemoved(false); setMinQty('')
+    if (e.kind !== 'new') {
+      const sb = createClient()
+      const q = e.kind === 'primary' ? sb.from('provider_profiles').select('min_quantity').eq('id', uid || '') : sb.from('services').select('min_quantity').eq('id', e.id)
+      q.maybeSingle().then(({ data }: any) => { const m = Number(data?.min_quantity || 0); if (m > 0) setMinQty(String(m).replace('.', ',')) })
+    }
     if (e.kind === 'primary' && primary) {
       setTrade(primary.trade); setName(TRADES[primary.trade] || primary.trade); setDescription(''); setHidden(false); setPhotoPath(null)
       setDraft(draftFromColumns(primary))
@@ -148,6 +160,22 @@ export default function ProTarifsPage() {
     return `${TRADES[t]} · ${n}`
   }
 
+  // Minimum : enregistré à part (colonne de la migration 081) ; vide = pas de minimum.
+  async function saveMin(table: 'services' | 'provider_profiles', id: string): Promise<any> {
+    const v = minQty.trim() ? Number(minQty.replace(',', '.')) : null
+    if (v !== null && !(v > 0 && v <= 500)) return { message: 'Minimum : un nombre entre 1 et 500.' }
+    const { error } = await createClient().from(table).update({ min_quantity: v }).eq('id', id)
+    if (error && /min_quantity/.test(error.message || '')) return v === null ? null : { message: 'Prix enregistré. Le minimum sera disponible après la prochaine mise à jour de PING.' }
+    return error
+  }
+  async function saveTravel() {
+    setTravelMsg('')
+    const v = travel.trim() ? Number(travel.replace(',', '.')) : 0
+    if (!(v >= 0 && v <= 200)) { setTravelMsg('Un montant entre 0 et 200 €.'); return }
+    const { error } = await createClient().from('provider_profiles').update({ travel_fee: v }).eq('id', uid || '')
+    setTravelMsg(error ? 'Non enregistré, réessayez.' : v > 0 ? `Enregistré : ${String(v).replace('.', ',')} € ajoutés une fois par commande.` : 'Enregistré : pas de frais de déplacement.')
+  }
+
   async function save() {
     setSheetError('')
     if (editing?.kind === 'new' && !trade) { setSheetError('Choisissez le métier de la prestation.'); return }
@@ -171,6 +199,7 @@ export default function ProTarifsPage() {
         included_hours: cols.included_hours, hourly_rate_cents: cols.hourly_rate_cents,
         ...(primaryUnitCol || cols.price_unit ? { price_unit: cols.price_unit } : {}),
       }).eq('id', uid))
+      if (!err) err = await saveMin('provider_profiles', uid)
     } else {
       const t = trade && trade !== OTHER ? trade : null
       const base: Record<string, any> = {
@@ -184,6 +213,7 @@ export default function ProTarifsPage() {
         const { data, error } = await supabase.from('services').insert({ provider_id: uid, ...base }).select('id').single()
         err = error; id = data?.id ?? null
       }
+      if (!err && id) err = await saveMin('services', id)
       // Photo : après l'enregistrement de la ligne (le chemin contient son id).
       if (!err && id && ext) {
         const previous = photoPath
@@ -301,6 +331,17 @@ export default function ProTarifsPage() {
               style={{ display: 'block', width: '100%', marginTop: 28, padding: 14, minHeight: 54, borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>
               + Ajouter une prestation
             </button>
+            <div style={{ marginTop: 28, padding: '16px 0', borderTop: '1px solid #E3EAE8' }}>
+              <span style={{ display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, color: '#123644' }}>Frais de déplacement</span>
+              <span style={{ display: 'block', fontSize: 13, color: '#4E6470', margin: '2px 0 10px' }}>Ajoutés une fois par commande, affichés au client avant qu’il confirme. Vide ou 0 : aucun.</span>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <input value={travel} onChange={e => setTravel(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Frais de déplacement en euros"
+                  style={{ width: 110, minWidth: 0, minHeight: 48, border: '1.5px solid #CFDAD7', borderRadius: 12, padding: '0 12px', fontSize: 16, boxSizing: 'border-box' }} />
+                <span style={{ fontSize: 16, color: '#123644' }}>€</span>
+                <button type="button" onClick={saveTravel} style={{ marginLeft: 'auto', minHeight: 48, padding: '0 18px', borderRadius: 999, border: '1.5px solid #12B39C', background: '#fff', color: '#0B6B5F', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Enregistrer</button>
+              </div>
+              {travelMsg && <p role="status" style={{ fontSize: 13, color: '#0B6B5F', margin: '8px 0 0' }}>{travelMsg}</p>}
+            </div>
           </>
         )}
       </div>
@@ -374,6 +415,11 @@ export default function ProTarifsPage() {
                 <span style={label}>Manière de tarifer</span>
                 <PricingEditor value={draft} onChange={setDraft} showError={showErr} allowUnits
                   allowedModes={trade && trade !== OTHER ? catalog.get(trade)?.pricing_modes : undefined} />
+                <label style={{ display: 'block', marginTop: 16 }}>
+                  <span style={label}>Minimum par commande (facultatif)</span>
+                  <input value={minQty} onChange={e => setMinQty(e.target.value)} inputMode="decimal" placeholder="Ex. : 10 (chemises) ou 2 (heures)"
+                    style={{ display: 'block', width: '100%', minHeight: 48, marginTop: 6, border: '1.5px solid #CFDAD7', borderRadius: 12, padding: '0 14px', fontSize: 16, boxSizing: 'border-box' }} />
+                </label>
               </>
             )}
 

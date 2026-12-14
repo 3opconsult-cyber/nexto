@@ -57,7 +57,9 @@ export async function fetchPrestations(
 ): Promise<{ rows: Prestation[]; ext: boolean; unitCol: boolean; error: boolean }> {
   let ext = true
   let unitCol = true
-  let { data, error } = await supabase.from('services').select(UNIT_COLS).eq('provider_id', providerId).order('created_at')
+  // Minimum par prestation (migration 081, 14/12) : lu s'il existe, sinon on relit comme avant.
+  let { data, error } = await supabase.from('services').select(`${UNIT_COLS}, min_quantity`).eq('provider_id', providerId).order('created_at')
+  if (missingColumn(error)) ({ data, error } = await supabase.from('services').select(UNIT_COLS).eq('provider_id', providerId).order('created_at'))
   if (missingColumn(error)) {
     unitCol = false
     ;({ data, error } = await supabase.from('services').select(EXT_COLS).eq('provider_id', providerId).order('created_at'))

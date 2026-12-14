@@ -54,6 +54,43 @@ function missingRpc(e: { code?: string; message?: string } | null) {
 }
 const WEEKS = 4
 
+// Commande (14/12, Romain) : montant, durée et erreur d'UNE ligne, mêmes règles que la base (_order_line, 081).
+type LineMode = 'unit' | 'horaire' | 'forfait'
+function lineInfo(cols: any, qtyStr: string, mode: 'forfait' | 'horaire' | null): { cents: number; minutes: number; err: string | null; m: LineMode; q: number } {
+  const u = unitOf(cols)
+  const q = Number(String(qtyStr).replace(',', '.'))
+  const flat = (cols?.base_price_cents || 0) > 0, hourly = (cols?.hourly_rate_cents || 0) > 0
+  const over = flat && hourly && cols?.included_hours != null
+  const mn = cols?.min_quantity != null && Number(cols.min_quantity) > 0 ? Number(cols.min_quantity) : null
+  if (!cols || priceToSet(cols)) return { cents: 0, minutes: 0, err: 'Prix à fixer : écrivez au prestataire.', m: 'forfait', q }
+  if (u) {
+    const e = quantityError(u, q) || (mn && q < mn ? `Minimum ${mn} ${UNIT_META[u].plural} demandé par le prestataire.` : null)
+    return { cents: e ? 0 : unitSubtotalCents(cols.base_price_cents, q), minutes: 0, err: e, m: 'unit', q }
+  }
+  const m: LineMode = over ? 'forfait' : (mode ?? (flat ? 'forfait' : 'horaire'))
+  if (m === 'horaire') {
+    const e = !(q > 0) ? 'Indiquez le nombre d’heures.' : q > 12 ? '12 h au plus.' : mn && q < mn ? `Minimum ${mn} h demandé par le prestataire.` : null
+    return { cents: e ? 0 : Math.round(cols.hourly_rate_cents * q), minutes: e ? 0 : Math.round(q * 60), err: e, m, q }
+  }
+  return { cents: cols.base_price_cents, minutes: Math.round(Number(cols.included_hours ?? 2) * 60), err: null, m, q: 1 }
+}
+
+// − valeur + : heures ou quantité, sans clavier (le champ reste modifiable).
+function Stepper({ value, onChange, step, min, max, suffix, id }: { value: string; onChange: (v: string) => void; step: number; min: number; max: number; suffix: string; id?: string }) {
+  const n = Number(String(value).replace(',', '.')) || 0
+  const set = (v: number) => onChange(String(Math.round(Math.min(max, Math.max(min, v)) * 100) / 100))
+  const b: React.CSSProperties = { width: 48, height: 48, borderRadius: '50%', border: '1.5px solid #CFDAD7', background: '#fff', color: '#123644', fontSize: 22, fontWeight: 700, cursor: 'pointer', flex: 'none', display: 'grid', placeItems: 'center' }
+  return (
+    <span id={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+      <button type="button" aria-label="Moins" onClick={() => set(n - step)} style={b}>−</button>
+      <input type="number" inputMode="decimal" value={value} onChange={e => onChange(e.target.value)} min={min} max={max} step={step} aria-label={suffix}
+        style={{ width: 72, minHeight: 48, textAlign: 'center', border: '1.5px solid #CFDAD7', borderRadius: 12, fontSize: 18, fontWeight: 700, color: '#123644', boxSizing: 'border-box' }} />
+      <button type="button" aria-label="Plus" onClick={() => set(n + step)} style={b}>+</button>
+      <span style={{ fontSize: 16, color: '#4E6470' }}>{suffix}</span>
+    </span>
+  )
+}
+
 function MissionForm() {
   const router = useRouter()
   const params = useSearchParams()
@@ -73,6 +110,15 @@ function MissionForm() {
   const [contactBusy, setContactBusy] = useState(false)
   // Quantité saisie par le client pour un prix unitaire : nombre de vêtements (repassage) ou m² (vitres).
   const [quantity, setQuantity] = useState('')
+  // Commande (14/12, Romain) : autres prestations du même prestataire ajoutées à la commande, chacune avec sa quantité.
+  const [extras, setExtras] = useState<{ id: string | null; qty: string; mode: 'forfait' | 'horaire' | null }[]>([])
+  const [addOpen, setAddOpen] = useState(false)
+  // La commande à plusieurs lignes (book_order, migration 081) est-elle en base ? Sinon : réservation simple, comme avant.
+  const [orderOk, setOrderOk] = useState(false)
+  useEffect(() => {
+    createClient().rpc('book_order', { p_provider: null, p_lines: [], p_address: '' })
+      .then(({ error }) => setOrderOk(!!error && !missingRpc(error)), () => setOrderOk(false))
+  }, [])
   // Étapes déjà connues (carte, profil) : repliées sur une ligne, « Modifier » les rouvre.
   const [openSvc, setOpenSvc] = useState(false)
   const [openWhen, setOpenWhen] = useState(false)
@@ -140,13 +186,6 @@ function MissionForm() {
     })
   }, [proId])
 
-  // Même calendrier que l'agenda et les disponibilités du pro : le client ne voit que les créneaux libres.
-  const slotEvents: CalEvent[] = (slots ?? []).filter(x => new Date(x.starts_at) > new Date()).map(x => ({
-    id: x.id, start: new Date(x.starts_at), end: slotEnd(x), kind: 'free', title: 'Disponible',
-    selected: x.id === slotId, onClick: () => setSlotId(x.id),
-  }))
-  const chosen = slots?.find(x => x.id === slotId) || null
-  const needsSlot = !!slots && slots.length > 0
 
   useEffect(() => {
     if (!proId) return
@@ -194,6 +233,15 @@ function MissionForm() {
     setError('La conversation n’a pas pu s’ouvrir. Réessayez dans un instant.')
   }
 
+  // Quantité de départ = le minimum du prestataire (ou 1) : le client ajuste avec − / +.
+  useEffect(() => {
+    if (!pricing) return
+    const u = unitOf(pricing)
+    const mn = Number(pricing.min_quantity) || 0
+    if (u && quantity === '') setQuantity(String(Math.max(mn, UNIT_META[u].min)))
+    if (!u && mn > Number(estimatedHours || 0)) setEstimatedHours(String(mn))
+  }, [pricing]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!pricing) return
     const hasFlat = pricing.base_price_cents > 0
@@ -215,8 +263,32 @@ function MissionForm() {
         : mode === 'horaire' ? Math.round((pricing.hourly_rate_cents || 0) * Number(estimatedHours || 0))
         : pricing.base_price_cents)
     : 0
-  const buyerFee = Math.round(subtotalCents * rates.buyer)
-  const totalTtc = subtotalCents + buyerFee
+  // Ligne principale : minimum du prestataire (081) et durée prévue.
+  const mainMin = pricing?.min_quantity != null && Number(pricing.min_quantity) > 0 ? Number(pricing.min_quantity) : null
+  const mainHours = Number(String(estimatedHours || 0).replace(',', '.'))
+  const mainMinErr = !mainMin ? null
+    : unit ? (qtyNum < mainMin ? `Minimum ${mainMin} ${UNIT_META[unit].plural} demandé par le prestataire.` : null)
+      : mode === 'horaire' && !hasOvertime && mainHours < mainMin ? `Minimum ${mainMin} h demandé par le prestataire.` : null
+  const mainMinutes = unit ? 0 : (mode === 'horaire' && !hasOvertime) ? Math.round(mainHours * 60) : Math.round(Number(pricing?.included_hours ?? 2) * 60)
+  const optCols = (id: string | null) => id === null ? pro : (catalog ?? []).find(c => c.id === id)
+  const extraInfos = extras.map((e, i) => { const cols = optCols(e.id); return { i, e, cols, name: e.id === null ? (pro ? (TRADES[pro.trade] || pro.trade) : '') : (cols ? prestationName(cols as any) : ''), ...lineInfo(cols, e.qty, e.mode) } })
+  const travelCents = orderOk ? Math.round(Number(pro?.travel_fee || 0) * 100) : 0
+  const orderMode = extras.length > 0 || travelCents > 0
+  const grandSub = subtotalCents + extraInfos.reduce((a, x) => a + x.cents, 0) + (subtotalCents > 0 ? travelCents : 0)
+  const totalMinutes = Math.max(60, mainMinutes + extraInfos.reduce((a, x) => a + x.minutes, 0))
+  const buyerFee = Math.round(grandSub * rates.buyer)
+  const totalTtc = grandSub + buyerFee
+
+  // Même calendrier que l'agenda et les disponibilités du pro : le client ne voit que les créneaux libres
+  // ASSEZ LONGS pour la durée commandée (14/12, Romain : « les 4 heures doivent coïncider avec le planning »).
+  const fitting = (slots ?? []).filter(x => x.duration_minutes >= totalMinutes)
+  const slotEvents: CalEvent[] = fitting.filter(x => new Date(x.starts_at) > new Date()).map(x => ({
+    id: x.id, start: new Date(x.starts_at), end: slotEnd(x), kind: 'free', title: 'Disponible',
+    selected: x.id === slotId, onClick: () => setSlotId(x.id),
+  }))
+  const chosen = fitting.find(x => x.id === slotId) || null
+  const needsSlot = fitting.length > 0
+  const tooShort = !!slots && slots.length > 0 && fitting.length === 0
 
   const [creating, setCreating] = useState(false)
   const cesuOk = cesuEligible(serviceTrade) && pro?.accepts_cesu_prefinance === true
@@ -232,7 +304,9 @@ function MissionForm() {
           : !needsSlot && !wantedAt ? { field: 'date', msg: 'Indiquez la date et l\u2019heure souhaitées.' }
             : !needsSlot && new Date(wantedAt).getTime() < Date.now() ? { field: 'date', msg: 'Choisissez une date à venir.' }
               : unit && qtyErr ? { field: 'qty', msg: qtyErr }
+                : mainMinErr ? { field: unit ? 'qty' : 'hours', msg: mainMinErr }
                 : !(subtotalCents > 0) ? { field: 'hours', msg: 'Indiquez une durée estimée.' }
+                : extraInfos.find(x => x.err) ? { field: 'qty', msg: `${extraInfos.find(x => x.err)!.name} : ${extraInfos.find(x => x.err)!.err}` }
                 : null
     setFieldErr(fe)
     if (fe) {
@@ -292,7 +366,20 @@ function MissionForm() {
     const desc = description.trim() || (article ? prestationName(article) : '')
     let tx: { id: string } | null = null
     let awaiting = false
-    const { data: booked, error: bookErr } = await supabase.rpc('book_service', {
+    if (orderMode) {
+      // Commande (081) : toutes les prestations dans UNE mission, prix recalculés par la base.
+      const main = lineInfo(pricing, unit ? quantity : estimatedHours, mode)
+      const lines = [{ service: serviceId, mode: mode, hours: main.m === 'horaire' ? main.q : null, quantity: main.m === 'unit' ? main.q : null },
+        ...extraInfos.map(x => ({ service: x.e.id, mode: x.e.mode, hours: x.m === 'horaire' ? x.q : null, quantity: x.m === 'unit' ? x.q : null }))]
+      const { data: ord, error: ordErr } = await supabase.rpc('book_order', {
+        p_provider: pro.id, p_lines: lines, p_address: c.address.trim(), p_address_status: c.addrStatus, p_scheduled_at: item.whenIso,
+        p_description: description.trim() || null, p_lat: c.pos?.lat ?? null, p_lng: c.pos?.lng ?? null, p_payment_pref: payCesu && cesuOk ? 'cesu' : null,
+      })
+      if (ordErr) return { error: missingRpc(ordErr) ? 'La commande de plusieurs prestations arrive très bientôt : pour l’instant, réservez une prestation à la fois.' : (ordErr.message || 'Impossible de créer la commande.') }
+      tx = { id: (ord as any).transaction_id as string }
+      awaiting = (ord as any).booking_status === 'en_attente'
+    }
+    const { data: booked, error: bookErr } = orderMode ? { data: { transaction_id: tx!.id, booking_status: awaiting ? 'en_attente' : 'acceptee' }, error: null } : await supabase.rpc('book_service', {
       p_provider: pro.id,
       p_service: serviceId,
       p_mode: mode,
@@ -350,8 +437,10 @@ function MissionForm() {
 
     // Sans ça, le chat s'ouvrait totalement vide malgré un prix déjà validé
     // (règle suprême du tarif) — rien ne rappelait ce qui avait été réservé.
-    const label = article ? prestationName(article) : (TRADES[pro.trade] || pro.trade)
-    const priceLabel = unit ? `${pricingShort(pricing)} × ${qtyNum} ${qtyNum > 1 ? UNIT_META[unit].plural : UNIT_META[unit].singular} = ${(subtotalCents / 100).toFixed(2).replace('.', ',')} €`
+    const label = orderMode
+      ? [svcLabelOf(), ...extraInfos.map(x => x.name)].join(' + ') + (travelCents > 0 ? ' + déplacement' : '')
+      : article ? prestationName(article) : (TRADES[pro.trade] || pro.trade)
+    const priceLabel = orderMode ? `${EUR(grandSub)} (${Math.round(totalMinutes / 6) / 10} h prévues)` : unit ? `${pricingShort(pricing)} × ${qtyNum} ${qtyNum > 1 ? UNIT_META[unit].plural : UNIT_META[unit].singular} = ${(subtotalCents / 100).toFixed(2).replace('.', ',')} €`
       : hasOvertime
       ? `${(pricing.base_price_cents / 100).toFixed(0)} € (${pricing.included_hours} h incluse${pricing.included_hours > 1 ? 's' : ''}, puis ${(pricing.hourly_rate_cents / 100).toFixed(0)} €/h au-delà)`
       : mode === 'horaire' ? `${(pricing.hourly_rate_cents / 100).toFixed(0)} €/h`
@@ -374,6 +463,8 @@ function MissionForm() {
           ? `✓ Réservation confirmée — ${label} · ${priceLabel}${when} · autre adresse à valider par le prestataire : ${maskAddress(c.address)}`
           : `✓ Réservation confirmée — ${label} · ${priceLabel}${when} · ${c.address.trim()}`,
     })
+    // Commande : le message du client arrive dans le chat, comme un message de sa part.
+    if (orderMode && description.trim()) await supabase.from('messages').insert({ transaction_id: tx.id, sender_id: c.userId, body: description.trim().slice(0, 2000) })
     // La réservation à prix figé remplace les devis en attente avec ce prestataire (lot 1, constat n° 2).
     await replacePendingOffers(supabase, c.userId, pro.id, tx.id, `${label}${when}`)
     trackEvent('mission_booked', { pro_id: proId, service_id: serviceId, subtotal_cents: subtotalCents })
@@ -381,6 +472,8 @@ function MissionForm() {
     notifyOther(tx.id, awaiting ? 'booking_request' : 'booking')
     return { txId: tx.id, awaiting }
   }
+
+  function svcLabelOf() { return article ? prestationName(article) : (TRADES[pro?.trade] || pro?.trade || '') }
 
   async function goAfter(txId: string) {
     if (paymentsOn) {
@@ -528,8 +621,83 @@ function MissionForm() {
             </button>
           </div>
         ) : (<>
+        {/* Quantité de la prestation choisie, JUSTE sous elle (14/12, Romain : « on n'a pas accès au nombre d'heures »). */}
+        <div style={{ ...card, marginTop: 16 }}>
+          {hasFlat && hasHourly && !hasOvertime && (
+            <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+              {(['forfait', 'horaire'] as const).map(t => (
+                <button key={t} type="button" onClick={() => setMode(t)}
+                  style={{ flex: 1, minWidth: 0, minHeight: 56, padding: '12px 8px', borderRadius: 14, border: mode === t ? '2px solid #12B39C' : '2px solid transparent', background: mode === t ? 'rgba(18,179,156,.07)' : '#F6F9F8', fontWeight: 700, fontSize: 16, color: '#123644' }}>
+                  {t === 'forfait' ? `Forfait ${EUR(pricing.base_price_cents)}` : `À l'heure ${EUR(pricing.hourly_rate_cents)}/h`}
+                </button>
+              ))}
+            </div>
+          )}
+          {hasOvertime && (
+            <p style={{ fontSize: 15, color: '#6F4F12', lineHeight: 1.55, margin: '0 0 12px', padding: '12px 14px', borderRadius: 12, background: 'rgba(242,169,59,.12)' }}>
+              Forfait {EUR(pricing.base_price_cents)} pour {pricing.included_hours} h, puis {EUR(pricing.hourly_rate_cents)}/h au-delà (selon la durée réelle).
+            </p>
+          )}
+          {unit && (
+            <div id="mn-qty">
+              <span style={{ display: 'block', fontSize: 16, color: '#123644', fontWeight: 600, marginBottom: 10 }}>{UNIT_META[unit].qtyLabel}</span>
+              <Stepper value={quantity} onChange={v => { setQuantity(v); if (fieldErr?.field === 'qty') setFieldErr(null) }} step={UNIT_META[unit].step} min={UNIT_META[unit].min} max={UNIT_META[unit].max} suffix={UNIT_META[unit].plural} />
+              <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginTop: 8 }}>{pricingShort(pricing)}{mainMin ? ` · minimum ${mainMin}` : ''}</span>
+            </div>
+          )}
+          {mode === 'horaire' && !hasOvertime && !unit && (
+            <div id="mn-hours">
+              <span style={{ display: 'block', fontSize: 16, color: '#123644', fontWeight: 600, marginBottom: 10 }}>Nombre d’heures</span>
+              <Stepper value={estimatedHours} onChange={v => { setEstimatedHours(v); if (fieldErr?.field === 'hours') setFieldErr(null) }} step={0.5} min={0.5} max={12} suffix="h" />
+              <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginTop: 8 }}>{EUR(pricing.hourly_rate_cents)}/h{mainMin ? ` · minimum ${mainMin} h` : ''} · ajusté au temps réel à la fin</span>
+            </div>
+          )}
+          {(fieldErr?.field === 'qty' || fieldErr?.field === 'hours') && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '8px 0 0' }}>{fieldErr.msg}</p>}
+        </div>
+
+        {/* Autres prestations du même prestataire dans la même commande (une mission, une facture). */}
+        {extraInfos.map(x => (
+          <div key={x.i} style={{ ...card, padding: 14, borderRadius: 14, background: '#F6F9F8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <b style={{ flex: 1, minWidth: 0, fontSize: 16, color: '#123644', overflowWrap: 'anywhere' }}>{x.name}</b>
+              <span style={{ fontWeight: 700, color: '#123644', whiteSpace: 'nowrap' }}>{x.cents > 0 ? EUR(x.cents) : ''}</span>
+              <button type="button" aria-label={`Retirer ${x.name}`} onClick={() => setExtras(l => l.filter((_, k) => k !== x.i))} style={{ width: 44, height: 44, border: 'none', background: 'none', color: '#4E6470', fontSize: 20, cursor: 'pointer' }}>×</button>
+            </div>
+            {x.m === 'unit' && unitOf(x.cols) && <div style={{ marginTop: 8 }}><Stepper value={x.e.qty} onChange={v => setExtras(l => l.map((e, k) => k === x.i ? { ...e, qty: v } : e))} step={UNIT_META[unitOf(x.cols)!].step} min={UNIT_META[unitOf(x.cols)!].min} max={UNIT_META[unitOf(x.cols)!].max} suffix={UNIT_META[unitOf(x.cols)!].plural} /></div>}
+            {x.m === 'horaire' && <div style={{ marginTop: 8 }}><Stepper value={x.e.qty} onChange={v => setExtras(l => l.map((e, k) => k === x.i ? { ...e, qty: v } : e))} step={0.5} min={0.5} max={12} suffix="h" /></div>}
+            <span style={{ display: 'block', fontSize: 14, color: x.err ? '#B3402F' : '#4E6470', marginTop: 6 }}>{x.err || pricingShort(x.cols)}</span>
+          </div>
+        ))}
+        {orderOk && options.filter(o => !priceToSet(o.cols) && (o.id ?? null) !== (article ? article.id : null) && !extras.some(e => e.id === o.id)).length > 0 && (
+          addOpen ? (
+            <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {options.filter(o => !priceToSet(o.cols) && (o.id ?? null) !== (article ? article.id : null) && !extras.some(e => e.id === o.id)).map(o => (
+                <button key={o.id ?? 'primary'} type="button" onClick={() => {
+                  const u = unitOf(o.cols); const flat = o.cols.base_price_cents > 0
+                  const mn = Number(o.cols.min_quantity) || 0
+                  setExtras(l => [...l, { id: o.id, qty: u ? String(Math.max(mn, UNIT_META[u].min)) : flat ? '1' : String(Math.max(mn, 2)), mode: flat ? 'forfait' : 'horaire' }]); setAddOpen(false)
+                }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '10px 14px', borderRadius: 14, border: '1px solid #CFDAD7', background: '#fff', textAlign: 'left', cursor: 'pointer' }}>
+                  <span style={{ flex: 1, minWidth: 0, fontWeight: 700, color: '#123644', overflowWrap: 'anywhere' }}>{o.name}</span>
+                  <span style={{ color: '#4E6470', whiteSpace: 'nowrap' }}>{pricingShort(o.cols)}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button type="button" onClick={() => setAddOpen(true)} style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, borderRadius: 999, border: '1.5px dashed #12B39C', background: '#fff', color: '#0B6B5F', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+              + Ajouter une prestation
+            </button>
+          )
+        )}
+
+        <label style={{ display: 'block', margin: '20px 0 0' }}>
+          <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Message au prestataire (facultatif)</span>
+          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} placeholder="Ex. : code de la porte, chemises sur cintre, animaux…"
+            style={{ display: 'block', width: '100%', marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '14px 16px', fontSize: 16, lineHeight: 1.5, fontFamily: 'inherit', boxSizing: 'border-box' }} />
+        </label>
+
         <div style={sectionTitle}>2. Quand ? {proName && <span style={{ display: 'block', font: '500 15px/1.5 Inter, sans-serif', color: '#4E6470', marginTop: 4 }}>créneaux ouverts par {proName}</span>}</div>
         <div id={needsSlot ? 'mn-slot' : 'mn-date'}>
+          {tooShort && <p style={{ fontSize: 15, color: '#6F4F12', background: 'rgba(242,169,59,.12)', borderRadius: 12, padding: '10px 14px', margin: '0 0 12px', lineHeight: 1.5 }}>Aucun créneau publié assez long pour {Math.round(totalMinutes / 6) / 10} h : proposez une date, le prestataire confirmera.</p>}
           {whenFolded ? folded(whenText, () => setOpenWhen(true), 'date et heure') : needsSlot ? (
             <div style={card}>
               <Calendar events={slotEvents} views={['week', 'day']} defaultView="week" initialDate={slotEvents[0]?.start} />
@@ -588,56 +756,21 @@ function MissionForm() {
           </>
         )}
 
-        <label style={{ display: 'block', marginTop: 36, marginBottom: 24 }}>
-          <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Description (facultatif)</span>
-          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2}
-            style={{ display: 'block', width: '100%', marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '14px 16px', fontSize: 16, lineHeight: 1.5, fontFamily: 'inherit', boxSizing: 'border-box' }} />
-        </label>
-
-        {hasFlat && hasHourly && !hasOvertime && (
-          <div style={{ display: 'flex', gap: 12, marginBottom: 24 }}>
-            {(['forfait', 'horaire'] as const).map(t => (
-              <button key={t} onClick={() => setMode(t)}
-                style={{ flex: 1, minHeight: 56, padding: '12px 8px', borderRadius: 14, border: mode === t ? '2px solid #12B39C' : '2px solid transparent', background: mode === t ? 'rgba(18,179,156,.07)' : '#F6F9F8', fontWeight: 700, fontSize: 16, color: '#123644' }}>
-                {t === 'forfait' ? `Forfait — ${EUR(pricing.base_price_cents)}` : `À l'heure — ${EUR(pricing.hourly_rate_cents)}/h`}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {hasOvertime && (
-          <div style={{ padding: 16, borderRadius: 14, background: 'rgba(242,169,59,.12)', fontSize: 16, color: '#6F4F12', marginBottom: 24, lineHeight: 1.6 }}>
-            Forfait de {EUR(pricing.base_price_cents)} incluant {pricing.included_hours} h. Au-delà,
-            {' '}{EUR(pricing.hourly_rate_cents)}/h supplémentaire — ajusté automatiquement au scan de sortie selon la durée réelle.
-          </div>
-        )}
-
-        {unit && (
-          <label id="mn-qty" style={{ display: 'block', marginBottom: 24 }}>
-            <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>{UNIT_META[unit].qtyLabel}</span>
-            <input type="number" inputMode={unit === 'm2' ? 'decimal' : 'numeric'} value={quantity} min={UNIT_META[unit].min} max={UNIT_META[unit].max} step={UNIT_META[unit].step}
-              onChange={e => { setQuantity(e.target.value); if (fieldErr?.field === 'qty') setFieldErr(null) }}
-              style={{ display: 'block', width: '100%', minHeight: 52, marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '12px 16px', fontSize: 16, boxSizing: 'border-box' }} />
-            <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 6 }}>Prix du prestataire : {pricingShort(pricing)}. Le montant est calculé avec cette quantité et reste figé à la réservation.</span>
-            {fieldErr?.field === 'qty' && <span role="alert" style={{ display: 'block', color: '#B3402F', fontSize: 15, fontWeight: 600, marginTop: 6 }}>{fieldErr.msg}</span>}
-          </label>
-        )}
-
-        {mode === 'horaire' && !hasOvertime && (
-          <label id="mn-hours" style={{ display: 'block', marginBottom: 24 }}>
-            <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Durée estimée (heures) — ajustée au réel après le scan de sortie</span>
-            <input type="number" value={estimatedHours} onChange={e => { setEstimatedHours(e.target.value); if (fieldErr?.field === 'hours') setFieldErr(null) }} min="0.5" step="0.5"
-              style={{ display: 'block', width: '100%', minHeight: 52, marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '12px 16px', fontSize: 16, boxSizing: 'border-box' }} />
-            {fieldErr?.field === 'hours' && <span role="alert" style={{ display: 'block', color: '#B3402F', fontSize: 15, fontWeight: 600, marginTop: 6 }}>{fieldErr.msg}</span>}
-          </label>
-        )}
-
         {/* Prix figé : un seul montant à l'écran ; les montants envoyés en base ne changent pas. */}
         <div style={{ background: 'rgba(18,179,156,.08)', borderRadius: 16, padding: 20, marginBottom: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, color: '#123644' }}>Prix figé</span>
             <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 24, color: '#123644' }} data-testid="prix-un">{EUR(totalTtc)}</span>
           </div>
+          {orderMode && (
+            <div data-testid="lignes" style={{ marginTop: 10, fontSize: 15, color: '#123644', lineHeight: 1.6 }}>
+              <div style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1, minWidth: 0 }}>{svcLabelOf()}{unit ? ` × ${qtyNum}` : mode === 'horaire' && !hasOvertime ? ` · ${mainHours} h` : ''}</span><span>{EUR(subtotalCents)}</span></div>
+              {extraInfos.map(x => <div key={x.i} style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1, minWidth: 0 }}>{x.name}{x.m === 'unit' ? ` × ${x.q}` : x.m === 'horaire' ? ` · ${x.q} h` : ''}</span><span>{EUR(x.cents)}</span></div>)}
+              {travelCents > 0 && <div style={{ display: 'flex', gap: 8 }}><span style={{ flex: 1 }}>Déplacement</span><span>{EUR(travelCents)}</span></div>}
+              <div style={{ display: 'flex', gap: 8, color: '#4E6470' }}><span style={{ flex: 1 }}>Frais de service PING</span><span>{EUR(buyerFee)}</span></div>
+              <div style={{ color: '#4E6470', marginTop: 4 }}>Durée prévue : {Math.round(totalMinutes / 6) / 10} h</div>
+            </div>
+          )}
           <div style={{ fontSize: 15, lineHeight: 1.55, color: '#4E6470', marginTop: 8 }}>Tout compris. Plus de renégociation après la confirmation.</div>
           {weekly && totalTtc > 0 && planOk > 0 && (
             <div data-testid="rep-total" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #D5E5E1', fontSize: 16, fontWeight: 700, color: '#123644' }}>
