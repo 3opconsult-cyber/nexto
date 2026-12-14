@@ -240,6 +240,8 @@ function MissionForm() {
     const mn = Number(pricing.min_quantity) || 0
     if (u && quantity === '') setQuantity(String(Math.max(mn, UNIT_META[u].min)))
     if (!u && mn > Number(estimatedHours || 0)) setEstimatedHours(String(mn))
+    // Forfait + heures en plus : les heures prévues partent des heures incluses (le client peut en prévoir plus).
+    if (!u && pricing.base_price_cents > 0 && pricing.hourly_rate_cents > 0 && pricing.included_hours != null) setEstimatedHours(String(Math.max(mn, Number(pricing.included_hours))))
   }, [pricing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -269,7 +271,7 @@ function MissionForm() {
   const mainMinErr = !mainMin ? null
     : unit ? (qtyNum < mainMin ? `Minimum ${mainMin} ${UNIT_META[unit].plural} demandé par le prestataire.` : null)
       : mode === 'horaire' && !hasOvertime && mainHours < mainMin ? `Minimum ${mainMin} h demandé par le prestataire.` : null
-  const mainMinutes = unit ? 0 : (mode === 'horaire' && !hasOvertime) ? Math.round(mainHours * 60) : Math.round(Number(pricing?.included_hours ?? 2) * 60)
+  const mainMinutes = unit ? 0 : (mode === 'horaire' || hasOvertime) ? Math.round(mainHours * 60) : Math.round(Number(pricing?.included_hours ?? 2) * 60)
   const optCols = (id: string | null) => id === null ? pro : (catalog ?? []).find(c => c.id === id)
   const extraInfos = extras.map((e, i) => { const cols = optCols(e.id); return { i, e, cols, name: e.id === null ? (pro ? (TRADES[pro.trade] || pro.trade) : '') : (cols ? prestationName(cols as any) : ''), ...lineInfo(cols, e.qty, e.mode) } })
   const travelCents = orderOk ? Math.round(Number(pro?.travel_fee || 0) * 100) : 0
@@ -369,7 +371,7 @@ function MissionForm() {
     if (orderMode) {
       // Commande (081) : toutes les prestations dans UNE mission, prix recalculés par la base.
       const main = lineInfo(pricing, unit ? quantity : estimatedHours, mode)
-      const lines = [{ service: serviceId, mode: mode, hours: main.m === 'horaire' ? main.q : null, quantity: main.m === 'unit' ? main.q : null },
+      const lines = [{ service: serviceId, mode: mode, hours: main.m === 'horaire' ? main.q : hasOvertime ? mainHours : null, quantity: main.m === 'unit' ? main.q : null },
         ...extraInfos.map(x => ({ service: x.e.id, mode: x.e.mode, hours: x.m === 'horaire' ? x.q : null, quantity: x.m === 'unit' ? x.q : null }))]
       const { data: ord, error: ordErr } = await supabase.rpc('book_order', {
         p_provider: pro.id, p_lines: lines, p_address: c.address.trim(), p_address_status: c.addrStatus, p_scheduled_at: item.whenIso,
@@ -634,9 +636,14 @@ function MissionForm() {
             </div>
           )}
           {hasOvertime && (
-            <p style={{ fontSize: 15, color: '#6F4F12', lineHeight: 1.55, margin: '0 0 12px', padding: '12px 14px', borderRadius: 12, background: 'rgba(242,169,59,.12)' }}>
-              Forfait {EUR(pricing.base_price_cents)} pour {pricing.included_hours} h, puis {EUR(pricing.hourly_rate_cents)}/h au-delà (selon la durée réelle).
-            </p>
+            <div id="mn-hours">
+              <span style={{ display: 'block', fontSize: 16, color: '#123644', fontWeight: 600, marginBottom: 10 }}>Heures prévues</span>
+              <Stepper value={estimatedHours} onChange={v => setEstimatedHours(v)} step={0.5} min={Number(pricing.included_hours) || 0.5} max={12} suffix="h" />
+              <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginTop: 8, lineHeight: 1.5 }}>
+                Forfait {EUR(pricing.base_price_cents)} pour {String(pricing.included_hours).replace('.', ',')} h, puis {EUR(pricing.hourly_rate_cents)}/h.
+                {mainHours > Number(pricing.included_hours) && <> Pour {String(mainHours).replace('.', ',')} h : environ <b style={{ color: '#123644' }}>{EUR(pricing.base_price_cents + Math.round((mainHours - Number(pricing.included_hours)) * pricing.hourly_rate_cents))}</b> (réglé selon la durée réelle).</>}
+              </span>
+            </div>
           )}
           {unit && (
             <div id="mn-qty">

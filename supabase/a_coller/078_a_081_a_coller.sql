@@ -183,7 +183,9 @@ begin
     return jsonb_build_object('service', p_service, 'name', name, 'unit', 'heure', 'quantity', q, 'unit_price_cents', hourly_c,
       'subtotal_cents', sub, 'minutes', mins, 'hourly_rate_cents', hourly_c);
   end if;
-  sub := base_c; mins := round(coalesce(incl, 2) * 60)::int;
+  -- Forfait + heures en plus : la durée prévue peut dépasser les heures incluses (planning) ; le prix reste le forfait,
+  -- le temps en plus est réglé selon la durée réelle.
+  sub := base_c; mins := round(greatest(coalesce(incl, 2), case when mode = 'forfait_plus' then coalesce(p_hours, 0) else 0 end) * 60)::int;
   return jsonb_build_object('service', p_service, 'name', name, 'unit', 'forfait', 'quantity', 1, 'unit_price_cents', base_c,
     'subtotal_cents', sub, 'minutes', mins, 'included_hours', incl,
     'hourly_rate_cents', case when mode = 'forfait_plus' then hourly_c end);
