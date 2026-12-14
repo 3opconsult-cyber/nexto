@@ -22,7 +22,9 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 4/12 : cran « 5 m » presque toujours vide (positions floutées à 50 m) ; annonce du prestataire encore de 5 à 50 km (`listing.ts:35`) | attend Romain |
 | Alerte du client au PING : être prévenu des prestataires qui peuvent répondre, liste de prestataires potentiels | à concevoir (maquette d'abord) |
 | 28/11/2026 : parrainage : voir combien de personnes j'ai parrainées, sur le compte client (page `/client/parrainage` existe, compteur non vérifié) | non vérifié |
-| 14/12/2026 (Romain) : rayon de la carte : maximum 10 km (aujourd'hui 5 km au plus, `src/lib/proximity.ts`, `MapScopeBar`, `DemoShell`). Voir aussi Prestataire | à faire |
+| 14/12/2026 (Romain) : rayon de la carte : maximum 10 km. DÉJÀ FAIT le 6/12 dans le code (`proximity.ts:7`, 5 m à 10 km, défaut 2 km), non vérifié à l'écran ; commentaire ligne 3 périmé ; valeurs par défaut 15 km restent dans `services.ts`, `liveZone.ts` et les fonctions SQL (à couper à 10 km ? question) | fait dans le code, non vérifié |
+| 14/12/2026 : photos : manque sur l'aperçu de l'annonce côté pro (`ProListingPreview.tsx:39-42`, logo ou initiale) et sur Mes favoris (`favoris/page.tsx:66`) ; épingle de carte : initiale seulement (`LiveMap.tsx:178`). Favoris : ajout et réouverture de la fiche OK (code), tri par date ou ordre alphabétique ABSENT (date seule), carte ou sélection enregistrable ABSENT (seul équivalent : Mes matchs, un seul jeu de critères). Gardées de Mes matchs séparées de Mes favoris | à faire, non vérifié à l'écran |
+| 14/12/2026 : matching : tourne sur le serveur sans l'app (`match_sweep`, 074), mais AUCUNE notification n'arrive ; sans réseau l'app échoue en silence (listes vides, `matching.ts:28-55`) | décision de Romain : notification ? |
 
 ## Prestataire
 | Point | Statut |
@@ -152,6 +154,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 29/11/2026 : adresse du client visible quand les paiements en ligne sont éteints (`!payOn`, `jour:192`) sans prix validé : règle 4 appliquée à la lettre ? `paymentsActive()` en production non vérifié | à trancher |
 | 29/11 Visibilité réglable de 50 m à 3 ou 5 km, pour encourager le pro à se géolocaliser (aujourd'hui : interrupteur Visible/Masqué, position fixe floutée à 50 m) : à trancher d'abord (exception GPS ? portée par intervention ?) puis maquette puis colonne en base. Le pro ne voit pas les autres offres, seulement en mode client | à trancher (nouveau point A-TRANCHER x) |
 | 14/12/2026 (Romain, tranché) : l'adresse du client reste TOUJOURS masquée avant la transaction, comme l'adresse et les coordonnées du professionnel ; la question posée le 29/11 est donc close. Reste à vérifier qu'aucune fuite n'existe (`jour:192`, chat, e-mails) | tranché ; vérification lancée le 14/12 |
+| 14/12/2026 : `maskAddress` (`address.ts:5-9`) ne retire que le numéro : rue, code postal et ville visibles du prestataire AVANT paiement (`pro/carte:508`, `chat:847`, `chat:607`, `mission/new:467-469`, `AddressEditSheet:49`, `commande:129`). Contraire à la règle 4 et à ta décision du 14/12 : à corriger (ne montrer que la ville ?) | à corriger, question à Romain |
 
 ## Facturation et paiement
 | Point | Statut |
@@ -192,6 +195,8 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 6/12 État lu en base : 064 appliquée ; 065, 066, 067 TVA absentes. Le fichier unique contient aussi les données de démonstration autour de Grasse (8 prestataires de 40 m à 4,8 km, 7 demandes, 2 missions Julie / Fictif 21) | attend Romain (collage) |
 | 29/11 Coller `supabase/a_coller/PING-A-POUSSER-SUPABASE.sql` (061 à 066 dans l'ordre, un seul collage) | attend Romain |
 | 29/11 À écrire ensuite : (litiges FAIT : `067_litige_reglement.sql`, à coller), adresse du pro avec position obligatoire (contrôle côté base) ; à ajouter au fichier unique | à faire |
+| 14/12/2026 GRAVE (vérification, code et migrations seulement, base non lue) : le chat charge `requests(address, lat, lng)` dans le navigateur du prestataire dès que la transaction existe (`chat/page.tsx:253,276`) : le masquage avant paiement n'est que visuel. À vérifier dans la RLS de production ; correction : servir l'adresse par une fonction qui exige « payé ». Voir aussi Règles métier | à vérifier en base, puis à faire |
+| 14/12/2026 : `provider_profiles select('*')` côté client (`services.ts:142`, `mission/new:172`) : la colonne `location` exacte et `website` partent-elles au client ? Le cron `ping_matching_continu` n'est pas dans le dépôt : `select * from cron.job` | non vérifié |
 
 ## Prospection et communication
 | Point | Statut |
@@ -245,3 +250,4 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 - (RÉPONDU 14/12 : maximum 10 km) 29/11/2026 : rayon : le client règle déjà un curseur (100 m à 15 km). Veux-tu en plus un rayon réglé par le pro pour sa visibilité (dépend de A-TRANCHER u et de la règle GPS 6) ? Bornes 50 m à 3 ou 5 km ? (question à Romain)
 - (RÉPONDU 14/12 : IBAN en simple rappel ; adresse toujours masquée avant la transaction) 29/11/2026 : IBAN : rappel seulement, ou exigé avant mise en ligne ? Adresse du client : masquée tant que le prix n'est pas validé, même sans paiement en ligne ? (questions à Romain, voir Règles métier)
 - 14/12/2026 : photo de profil et carte : aucun réglage « j'accepte l'affichage de ma photo » n'existe ; la fonction `public_avatars` (migration 079) donne la photo de tout profil qui en a une à tout visiteur, même sans compte. Ajouter une photo vaut-il accord d'affichage sur la carte, ou une case dédiée (migration à coller) ? (question à Romain, vie privée)
+- 14/12/2026 : adresse : montrer au prestataire avant paiement seulement la ville, ou rien ? Matching : veux-tu une notification (push, SMS) quand une fiche arrive ? Faut-il aussi couper à 10 km les valeurs par défaut de 15 km ? (questions à Romain)
