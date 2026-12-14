@@ -1,4 +1,5 @@
 "use client"
+import { filterMessage } from '@/lib/chatFilter'
 import { useState, useEffect, Suspense } from 'react'
 import DayTimePicker from '@/components/DayTimePicker'
 import AddressChoice, { resolveAddress, type AddressValue } from '@/components/AddressChoice'
@@ -322,6 +323,9 @@ function MissionForm() {
   // correction 10) : l'information est dans le récapitulatif, juste au-dessus du bouton.
   function onConfirmClick() {
     if (!validate()) return
+    // Message au prestataire : ni téléphone, ni e-mail, ni site (le contact passe par PING).
+    const leak = filterMessage(description).reasons.filter(r => r !== 'coordonnées hors plateforme')
+    if (leak.length) { setError(`Message : retirez ${leak.join(', ')}. Le contact passe par PING.`); return }
     submit()
   }
 

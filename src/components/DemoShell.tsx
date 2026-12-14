@@ -574,7 +574,7 @@ export default function DemoShell({ initialView = 'v_map' }: { initialView?: str
                   {/* Action principale : une seule, grosse, en bas de la carte (« Déposer une demande » est passée dans la feuille). */}
                   {!pvShow && !(isDesk && findOpen) && (
                     <button type="button" data-find-open onClick={() => setFindOpen(true)}
-                      style={{ position: 'absolute', left: 14, right: isDesk ? undefined : 14, width: isDesk ? 340 : undefined, bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 4px)`, zIndex: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, boxSizing: 'border-box', padding: '0 22px', borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, boxShadow: '0 10px 24px rgba(12,143,126,.38)', cursor: 'pointer' }}>
+                      style={{ position: 'absolute', left: 14, right: isDesk ? undefined : 14, width: isDesk ? 340 : undefined, bottom: isDesk ? ctrlBase : `calc(${ctrlBase} + 4px)`, zIndex: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 50, boxSizing: 'border-box', padding: '0 22px', borderRadius: 999, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, boxShadow: '0 10px 24px rgba(12,143,126,.38)', cursor: 'pointer' }}>
                       <Ic name="search" size={20} />
                       Trouver un prestataire
                     </button>

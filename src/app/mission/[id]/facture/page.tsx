@@ -48,6 +48,13 @@ export default function FacturePage() {
   const [autoPrint, setAutoPrint] = useState<string | null>(null)
   const [feesOpen, setFeesOpen] = useState(false)
   const [legalOpen, setLegalOpen] = useState<Record<string, boolean>>({})
+  // Commande à plusieurs prestations (081, 14/12) : détail ligne par ligne sous la prestation de la facture.
+  type OrderLine = { name: string; unit?: string; quantity?: number; unit_price_cents?: number; subtotal_cents: number }
+  const [orderLines, setOrderLines] = useState<OrderLine[] | null>(null)
+  useEffect(() => {
+    createClient().from('transactions').select('lines').eq('id', String(params.id)).maybeSingle()
+      .then(({ data }) => { const l = (data as { lines?: OrderLine[] | null } | null)?.lines; if (Array.isArray(l) && l.length) setOrderLines(l) }, () => { })
+  }, [params.id])
   useEffect(() => {
     try { setAutoPrint(new URLSearchParams(window.location.search).get('imprimer')) } catch { /* rien */ }
     const after = () => setPrintOnly(null)
@@ -247,6 +254,16 @@ export default function FacturePage() {
                   </div>
                   {amt(sup ? (forfait as number) : montant)}
                 </div>
+                {orderLines && (
+                  <div data-lignes-commande style={{ marginTop: 8, paddingLeft: 10, borderLeft: '2px solid #E3EAE8' }}>
+                    {orderLines.map((ol, k) => (
+                      <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 14, fontSize: 12, color: '#4E6470', lineHeight: 1.6 }}>
+                        <span style={{ minWidth: 0 }}>{ol.name}{ol.unit === 'heure' ? ` · ${String(ol.quantity).replace('.', ',')} h` : ol.unit && ol.unit !== 'forfait' ? ` × ${String(ol.quantity).replace('.', ',')}` : ''}{ol.unit_price_cents && ol.unit !== 'forfait' ? ` à ${EUR(ol.unit_price_cents)}` : ''}</span>
+                        <span style={{ whiteSpace: 'nowrap' }}>{EUR(ol.subtotal_cents)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {sup > 0 && (
                   <div data-heures-sup style={{ display: 'flex', justifyContent: 'space-between', gap: 14, marginTop: 10 }}>
                     <div>

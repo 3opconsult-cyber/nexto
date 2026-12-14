@@ -1,4 +1,5 @@
 "use client"
+import { filterMessage } from '@/lib/chatFilter'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -181,6 +182,9 @@ export default function ProTarifsPage() {
     if (editing?.kind === 'new' && !trade) { setSheetError('Choisissez le métier de la prestation.'); return }
     if (editing?.kind !== 'primary' && !name.trim()) { setSheetError('Indiquez le nom de la prestation.'); return }
     if (description.length > DESC_MAX) { setSheetError(`Description trop longue (${DESC_MAX} caractères au plus).`); return }
+    // Prénom seul, jamais de coordonnées (11/12) : ni téléphone, ni e-mail, ni site dans le nom ou la description.
+    { const leak = filterMessage(`${name} ${description}`).reasons.filter(r => r !== 'coordonnées hors plateforme')
+      if (leak.length) { setSheetError(`Retirez ${leak.join(', ')} : le contact passe par PING.`); return } }
     if (validateDraft(draft)) { setShowErr(true); return }
     if (!uid || !editing) return
     setSaving(true)

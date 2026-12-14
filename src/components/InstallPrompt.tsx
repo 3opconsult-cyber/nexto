@@ -86,7 +86,8 @@ export default function InstallPrompt() {
     await bip.prompt()
     close()
   }
-  if (!show) return null
+  // 14/12 (Romain : « tout est engoncé ») : jamais sur les cartes, où il recouvrait la liste ; il reste sur les autres écrans.
+  if (!show || path === '/map' || path.startsWith('/map/') || path.startsWith('/pro/carte')) return null
 
   const steps = platform === 'ios'
     ? ['Ouvrez PING dans Safari.', 'Touchez le bouton Partager (le carré avec une flèche vers le haut).', 'Choisissez « Sur l’écran d’accueil », puis « Ajouter ».']

@@ -31,6 +31,9 @@ export default function ConfidentialitePage() {
 
         <h2 style={h2}>Localisation</h2>
         <p style={p}>PING ne suit pas votre position en continu. La carte utilise votre position pour afficher les prestataires proches. Seule exception : quand le client est absent, le prestataire valide son arrivée par une photo horodatée accompagnée de sa position à cet instant.</p>
+        <p style={p}>PING Matching (si vous l&apos;activez) : quand vous lancez un PING, la zone où vous êtes (un point approximatif et le nom de la commune) est gardée 30 jours pour vous proposer des prestataires de cette zone, même application fermée. Elle n&apos;est jamais montrée à un prestataire. Vous pouvez désactiver cette option et effacer vos zones à tout moment dans « Mes matchs ».</p>
+        <p style={p}>Scan sans réseau : si le prestataire scanne votre QR code sans réseau, son téléphone garde l&apos;heure du scan et l&apos;envoie au retour du réseau (2 h au plus). Aucune position n&apos;est enregistrée à cette occasion.</p>
+        <p style={p}>Photo de profil : facultative. Elle est recadrée et allégée sur votre téléphone avant l&apos;envoi, ce qui retire la position éventuellement enregistrée par l&apos;appareil photo. Vous pouvez la retirer à tout moment.</p>
 
         <h2 style={h2}>Ce que voit l&apos;autre partie</h2>
         <p style={p}>L&apos;adresse du rendez-vous n&apos;est visible par le prestataire qu&apos;une fois la mission confirmée. Le détail est présenté dans « Profil » → « Confidentialité » une fois connecté.</p>
