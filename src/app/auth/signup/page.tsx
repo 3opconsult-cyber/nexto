@@ -9,6 +9,8 @@ import DateWheelPicker from '@/components/DateWheelPicker'
 import WelcomeCarousel, { welcomeSeen } from '@/components/WelcomeCarousel'
 import { rememberReferral, flushReferral } from '@/lib/referral'
 import { homeFor } from '@/lib/authRedirect'
+import { CONFIRM_URL, RESEND_DELAY_S, mailErrorMessage, passwordOk } from '@/lib/authMail'
+import { useCooldown } from '@/lib/useCooldown'
 import '../../aere.css'
 
 const inputStyle: React.CSSProperties = {
@@ -80,13 +82,18 @@ function SignupForm() {
   const [exists, setExists] = useState(false)
   // Renvoi de l'e-mail de confirmation : '' | 'envoi' | 'ok' | 'erreur'.
   const [resent, setResent] = useState<'' | 'envoi' | 'ok' | 'erreur'>('')
+  const [resentMsg, setResentMsg] = useState('')
+  const resendWait = useCooldown()
+  // Renvoi identique à l'envoi initial (même lien de retour), possible toutes les 60 s.
   async function resendMail() {
-    if (resent === 'envoi') return
-    setResent('envoi')
+    if (resent === 'envoi' || resendWait.left > 0) return
+    setResent('envoi'); setResentMsg('')
     try {
-      const { error: e } = await createClient().auth.resend({ type: 'signup', email: form.email.trim() })
-      setResent(e ? 'erreur' : 'ok')
-    } catch { setResent('erreur') }
+      const { error: e } = await createClient().auth.resend({ type: 'signup', email: form.email.trim(), options: { emailRedirectTo: CONFIRM_URL(afterLogin) } })
+      if (e) { setResentMsg(mailErrorMessage(e, 'L’e-mail n’a pas pu être renvoyé. Attendez une minute puis réessayez.')); setResent('erreur') }
+      else setResent('ok')
+      resendWait.start(RESEND_DELAY_S)
+    } catch { setResentMsg('Connexion impossible : vérifiez votre réseau puis réessayez.'); setResent('erreur') }
   }
 
   // Saisie gardée le temps de l'onglet (sessionStorage, jamais le mot de passe) : un aller-retour vers une
@@ -137,7 +144,7 @@ function SignupForm() {
   // dépendent de sa langue et ne disent pas ce qu'il faut faire).
   function step2Ok() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setError('Indiquez une adresse e-mail valide, par exemple prenom.nom@exemple.fr.'); return false }
-    if (form.password.length < 8) { setError('Le mot de passe doit contenir au moins 8 caractères.'); return false }
+    if (!passwordOk(form.password)) { setError('Le mot de passe doit contenir au moins 8 caractères, avec au moins une lettre et un chiffre.'); return false }
     if (!cguOk) { setError('Pour créer votre compte, acceptez les Conditions Générales et la Politique de confidentialité.'); return false }
     setError('')
     return true
@@ -182,6 +189,7 @@ function SignupForm() {
       const { data, error: signupError } = await supabase.auth.signUp({
         email: form.email.trim(), password: form.password,
         options: {
+          emailRedirectTo: CONFIRM_URL(afterLogin),
           data: {
             first_name: form.firstName,
             last_name: form.lastName,
@@ -246,20 +254,20 @@ function SignupForm() {
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></svg>
         </div>
         <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 21, color: '#123644', margin: '0 0 8px' }}>Vérifiez votre boîte mail</h1>
-        <p style={{ fontSize: 13.5, color: '#4E6470', lineHeight: 1.55, margin: 0 }}>
+        <p style={{ fontSize: 15, color: '#4E6470', lineHeight: 1.55, margin: 0 }}>
           Un lien de confirmation vient d&apos;être envoyé à <b style={{ color: '#123644' }}>{form.email}</b>. Cliquez dessus pour activer
           votre compte, puis connectez-vous. Pensez à regarder dans les spams.
         </p>
         <Link href={afterLogin ? `/auth/login?next=${encodeURIComponent(afterLogin)}` : '/auth/login'}
-          style={{ display: 'block', marginTop: 20, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, padding: 14, borderRadius: 999, textDecoration: 'none' }}>
+          style={{ display: 'block', marginTop: 20, background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, padding: 14, borderRadius: 999, textDecoration: 'none' }}>
           Aller à la connexion
         </Link>
-        <button type="button" onClick={resendMail} disabled={resent === 'envoi'}
-          style={{ display: 'block', width: '100%', marginTop: 10, minHeight: 48, background: 'none', border: '1.5px solid #DCE5E3', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 15, borderRadius: 999, cursor: 'pointer' }}>
-          {resent === 'envoi' ? 'Envoi…' : 'Je n’ai rien reçu : renvoyer l’e-mail'}
+        <button type="button" onClick={resendMail} disabled={resent === 'envoi' || resendWait.left > 0}
+          style={{ display: 'block', width: '100%', marginTop: 10, minHeight: 48, background: 'none', border: '1.5px solid #DCE5E3', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, borderRadius: 999, cursor: 'pointer', opacity: resendWait.left > 0 ? .6 : 1 }}>
+          {resent === 'envoi' ? 'Envoi…' : resendWait.left > 0 ? `Renvoyer l’e-mail (${resendWait.left} s)` : 'Je n’ai rien reçu : renvoyer l’e-mail'}
         </button>
-        {resent === 'ok' && <p role="status" style={{ fontSize: 15, color: '#0B8374', fontWeight: 600, margin: '10px 0 0', lineHeight: 1.5 }}>E-mail renvoyé. Il vient de « Supabase Auth » : regardez aussi dans les indésirables.</p>}
-        {resent === 'erreur' && <p role="alert" style={{ fontSize: 15, color: '#B3402F', fontWeight: 600, margin: '10px 0 0', lineHeight: 1.5 }}>L’e-mail n’a pas pu être renvoyé. Attendez une minute puis réessayez.</p>}
+        {resent === 'ok' && <p role="status" style={{ fontSize: 15, color: '#0B8374', fontWeight: 600, margin: '10px 0 0', lineHeight: 1.5 }}>E-mail renvoyé. Regardez aussi dans les indésirables.</p>}
+        {resent === 'erreur' && <p role="alert" style={{ fontSize: 15, color: '#B3402F', fontWeight: 600, margin: '10px 0 0', lineHeight: 1.5 }}>{resentMsg || 'L’e-mail n’a pas pu être renvoyé. Attendez une minute puis réessayez.'}</p>}
       </div>
     </div>
   )
@@ -353,6 +361,7 @@ function SignupForm() {
                       <EyeIcon off={showPassword} />
                     </button>
                   </div>
+                  <p style={{ fontSize: 15, lineHeight: 1.55, color: '#4E6470', fontWeight: 600, margin: '8px 0 0' }}>Au moins 8 caractères, avec une lettre et un chiffre.</p>
                 </div>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: 16, borderRadius: 14, background: 'rgba(18,179,156,.08)', cursor: 'pointer' }}>
                   <input type="checkbox" required checked={cguOk} onChange={e => setCguOk(e.target.checked)} style={{ marginTop: 0, width: 24, height: 24, accentColor: '#12B39C', flexShrink: 0 }} />

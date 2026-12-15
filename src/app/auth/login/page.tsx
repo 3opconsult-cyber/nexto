@@ -7,6 +7,8 @@ import { Sign } from '@/components/Brand'
 import { rememberThisTabOnly } from '@/lib/auth-session'
 import { flushReferral } from '@/lib/referral'
 import { safeNext, homeFor, isAdminPath, logLogin } from '@/lib/authRedirect'
+import { EMAIL_RE, RESET_URL, RESEND_DELAY_S, mailErrorMessage } from '@/lib/authMail'
+import { useCooldown } from '@/lib/useCooldown'
 import '../../aere.css'
 
 const inputStyle: React.CSSProperties = {
@@ -53,22 +55,30 @@ export default function LoginPage() {
   }
 
   const [resetBusy, setResetBusy] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
+  const resetWait = useCooldown()
+  // Mot de passe oublié : réponse identique que le compte existe ou non (on ne révèle pas quels e-mails sont inscrits).
+  // Le lien mène toujours à /auth/reset sur l'adresse de production (authMail.ts). Renvoi possible après 60 s.
   async function resetPassword() {
+    if (resetBusy || resetWait.left > 0) return
     setError(''); setInfo('')
     const addr = email.trim()
     if (!addr) { setError('Indiquez votre email ci-dessus, puis cliquez à nouveau sur « Mot de passe oublié ? ».'); return }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setError('Cette adresse email n’est pas valide. Vérifiez-la, puis cliquez à nouveau sur « Mot de passe oublié ? ».'); return }
+    if (!EMAIL_RE.test(addr)) { setError('Cette adresse email n’est pas valide. Vérifiez-la, puis cliquez à nouveau sur « Mot de passe oublié ? ».'); return }
     setResetBusy(true)
-    const { error } = await createClient().auth.resetPasswordForEmail(addr, { redirectTo: `${window.location.origin}/auth/reset` })
+    let err: { message?: string; status?: number; code?: string } | null = null
+    try {
+      const r = await createClient().auth.resetPasswordForEmail(addr, { redirectTo: RESET_URL() })
+      err = r.error
+    } catch { err = { message: 'network' } }
     setResetBusy(false)
-    if (error) {
-      const msg = (error.message || '').toLowerCase()
-      const code = (error as { code?: string }).code || ''
-      if (error.status === 429 || code.includes('rate_limit') || msg.includes('rate limit') || msg.includes('security purposes')) {
-        const wait = msg.match(/after (\d+) second/)
-        setError(wait ? `Un lien vient déjà d’être demandé. Patientez ${wait[1]} secondes avant d’en redemander un.` : 'Trop de demandes en peu de temps. Réessayez dans quelques minutes.')
-      } else setError('L’envoi du lien a échoué. Réessayez dans un instant.')
-    } else setInfo('Si un compte existe pour cet email, un lien de réinitialisation vient d’y être envoyé (pensez aux spams).')
+    if (err) {
+      setError(mailErrorMessage(err, 'L’envoi du lien a échoué. Réessayez dans un instant.'))
+      return
+    }
+    setResetSent(true)
+    resetWait.start(RESEND_DELAY_S)
+    setInfo('Si un compte existe pour cet email, un lien de réinitialisation vient d’y être envoyé. Il ne sert qu’une fois et reste valable un temps limité. Pensez à regarder dans les indésirables.')
   }
 
   // /admin est servi par un rewrite hors App Router : navigation complète (voir isAdminPath).
@@ -189,9 +199,9 @@ export default function LoginPage() {
                 </span>
               </button>
               <span style={{ fontSize: 16, fontWeight: 600, color: '#4E6470', whiteSpace: 'nowrap' }}>Rester connecté</span>
-              <button type="button" onClick={resetPassword}
-                style={{ minHeight: 48, border: 'none', background: 'none', padding: 0, marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap', color: '#0B8374', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
-              {resetBusy ? 'Envoi du lien…' : 'Mot de passe oublié ?'}
+              <button type="button" onClick={resetPassword} disabled={resetBusy || resetWait.left > 0}
+                style={{ minHeight: 48, opacity: resetWait.left > 0 ? .6 : 1, border: 'none', background: 'none', padding: 0, marginLeft: 'auto', textAlign: 'right', whiteSpace: 'nowrap', color: '#0B8374', fontSize: 16, fontWeight: 700, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+              {resetBusy ? 'Envoi du lien…' : resetSent ? (resetWait.left > 0 ? `Renvoyer le lien (${resetWait.left} s)` : 'Renvoyer le lien') : 'Mot de passe oublié ?'}
               </button>
             </div>
             {error && <p role="alert" style={{ color: '#B3402F', fontSize: 16, lineHeight: 1.55, fontWeight: 600, margin: 0 }}>{error}</p>}
