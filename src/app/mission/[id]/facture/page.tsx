@@ -238,7 +238,8 @@ export default function FacturePage() {
             ) })
           ) : (() => {
             const titre = [l0.prestation, durationLabel(l0.duree_min)].filter(Boolean).join(' · ')
-            const sous = prestationSous(l0)
+            // Les heures supplémentaires ont leur ligne à l'écran : on ne les répète pas dans le détail (le PDF les garde).
+            const sous = prestationSous(l0, { sansDepassement: true })
             // Forfait + heures supplémentaires : deux lignes, le total ne change pas (le montant facturé est celui de la mission).
             const montant = Number(l0.montant_cents ?? inv.net_cents)
             const forfait = l0.forfait_cents != null && l0.heures_incluses != null && l0.taux_horaire_cents ? Number(l0.forfait_cents) : null
