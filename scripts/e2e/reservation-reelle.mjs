@@ -23,15 +23,19 @@ await page.waitForTimeout(3500)
 const d = new Date(Date.now() + 3 * 86400000); d.setHours(10, 0, 0, 0)
 const when = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T10:00`
 await page.goto(BASE + `/mission/new?pro=${PRO_ID}&trade=menage&when=${encodeURIComponent(when)}&need=${encodeURIComponent('Ménage')}`, { waitUntil: 'networkidle' })
-await page.waitForFunction(() => /Confirmer/.test(document.body.innerText), null, { timeout: 25000 }).catch(() => { })
+await page.waitForFunction(() => /Étape 1 sur 4|Confirmer/.test(document.body.innerText), null, { timeout: 25000 }).catch(() => { })
 await page.waitForTimeout(3000)
 await page.screenshot({ path: '/tmp/cartes/reelle-avant.png', fullPage: true })
+const nxt = async () => { await page.getByRole('button', { name: /^(Continuer|Voir le récapitulatif)$/ }).tap(); await page.waitForTimeout(500) }
+await nxt() // étape 2 (Quand ? + Fréquence) depuis l'assistant en 4 étapes
 const wk = page.getByRole('button', { name: 'Chaque semaine (4 semaines)' })
 if (!(await wk.count())) { console.log('KO bouton absent ; texte :', norm(await page.locator('body').innerText()).slice(0, 500)); process.exit(1) }
 await wk.tap()
 await page.waitForTimeout(600)
+await nxt() // étape 3 (adresse, message)
 const desc = page.locator('textarea').first()
 if (await desc.count()) await desc.fill('QA fréquence 23-11 : réservation hebdomadaire de test')
+await nxt() // étape 4 (récapitulatif)
 await page.getByRole('button', { name: /^Confirmer les/ }).tap()
 await page.waitForTimeout(15000)
 const body = norm(await page.locator('body').innerText())

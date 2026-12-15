@@ -43,3 +43,10 @@ Renvoi : `REGLES-METIER.md` (Prix et facturation) ; factures reçues : `RUBRIQUE
 
 ## À faire et notes
 Voir `A-FAIRE.md`, section Particulier.
+
+## État au 15/12/2026 : réservation en 4 étapes (demande de Romain, captures 18:36)
+- Constat : une seule page longue (prestation, date, fréquence, adresse, paiement, prix), le sélecteur de date coupé par le bouton collant, un « 2 € » sans calcul, aucun moyen de revenir en arrière.
+- Fait (code `src/app/mission/new/page.tsx`, tsc + build verts, vu en local sur le compte d'audit, non vérifié en production) : assistant en 4 étapes, une seule visible. 1 Votre commande (prestation, quantité ou heures, autres prestations, ligne « 7 fenêtres × 2 € = 14 € »), 2 Quand ? (date ou créneau, fréquence), 3 Où et précisions (adresse, message, paiement), 4 Récapitulatif (lignes avec « Modifier », prix figé, conditions, « Confirmer »). Barre de progression, titre et « Étape N sur 4 » en tête ; pied collant avec « Total tout compris » toujours visible, « Retour » et « Continuer » ; « Continuer » contrôle seulement l'étape en cours.
+- Inchangé : prix figé, aucune carte bancaire, « Rien n'est débité à la réservation, vous réglez après l'intervention, sur facture » (séquestre ÉTEINT, D-19). Ordre « payer puis confirmer » ou « confirmer puis payer » : décision à prendre par Romain quand le paiement en ligne sera allumé.
+- Tests mis à jour : `reservation-etapes.mjs`, `reservation-reelle.mjs`, `parcours-rapide.mjs`.
+- Reste : la pastille ronde « maison » flottante recouvre le contenu (composant global, session Design) ; le toast « Notez … » recouvre le pied de page.

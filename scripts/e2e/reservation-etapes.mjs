@@ -45,24 +45,30 @@ try {
   }
   const body = async () => norm(await page.locator('body').innerText())
 
-  // 1. Sans préremplissage : les 5 étapes numérotées, dans l'ordre de la maquette.
+  const next = async () => { await page.getByRole('button', { name: /^(Continuer|Voir le récapitulatif)$/ }).tap(); await page.waitForTimeout(500) }
+  // 1. Sans préremplissage : assistant en 4 étapes (15/12), une seule visible à la fois, total toujours affiché.
   await open(`/mission/new?pro=${PRO_ID}`)
   let b = await body()
-  const titres = ['1. Prestation', '2. Quand ?', '3. Fréquence', '4. Adresse']
-  const pos = titres.map(t => b.toUpperCase().indexOf(t.toUpperCase()))
-  check('étapes 1 à 4 numérotées, dans l’ordre de la maquette', pos, pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])))
-  check('libellés « Une fois » et « Chaque semaine (4 semaines) »', '', /Une fois/.test(b) && /Chaque semaine \(4 semaines\)/.test(b))
-  check('bouton « Confirmer la réservation · prix »', (b.match(/Confirmer la réservation[^A-Z]{0,20}/) || [''])[0], /Confirmer la réservation · [\d\s,]+€/.test(b))
+  check('étape 1 sur 4 « Votre commande » affichée', (b.match(/Étape \d sur 4/) || [''])[0], /Étape 1 sur 4/.test(b) && /Votre commande/.test(b))
+  check('une seule étape visible (pas de « Quand ? » ni « Adresse » sous la commande)', '', !/Date et heure souhaitées/.test(b) && !/Fréquence/.test(b))
+  check('total tout compris visible dès l’étape 1', (b.match(/Total tout compris[^A-Z]{0,20}/) || [''])[0], /Total tout compris\s+[\d\s,]+€/.test(b))
   await shot(page, 'reservation-etapes-5-app-complet')
+  await next()
+  b = await body()
+  check('étape 2 « Quand ? »', '', /Étape 2 sur 4/.test(b) && /Date et heure souhaitées|Choisir un créneau|créneau/i.test(b))
+  await next() // sans date : l'étape ne change pas, l'erreur est affichée
+  b = await body()
+  check('sans date, « Continuer » reste à l’étape 2 avec un message', '', /Étape 2 sur 4/.test(b) && /(Indiquez la date|Choisissez un créneau)/.test(b))
 
-  // 2. Préremplissage depuis /map : prestation et adresse repliées (une ligne + Modifier).
+  // 2. Préremplissage depuis /map : date connue repliée (une ligne + Modifier), on avance jusqu'au récapitulatif.
   await open(`/mission/new?pro=${PRO_ID}&trade=menage&when=${encodeURIComponent(when)}&need=${encodeURIComponent('Ménage')}`)
   b = await body()
+  await next() // -> 2 : la date venue de la carte est repliée sur une ligne
   const modifier = await page.getByRole('button', { name: /^Modifier/ }).count()
   check('étapes connues repliées avec « Modifier »', modifier, modifier >= 1)
-  await shot(page, 'reservation-etapes-5-app-prerempli')
+  await shot(page, 'reservation-etapes-5-app-chaque-semaine')
 
-  // 3. Fréquence « Chaque semaine » : « 4 réservations de X € = total Y € ».
+  // 3. Fréquence « Chaque semaine » (étape 2) : « 4 réservations de X € = total Y € » au récapitulatif.
   const weekly = page.getByRole('button', { name: 'Chaque semaine (4 semaines)' })
   const hasWeekly = await weekly.count()
   if (check('bouton Chaque semaine présent (hors devis)', hasWeekly, hasWeekly === 1)) {
@@ -70,6 +76,9 @@ try {
     check('cible >= 44 px', `${Math.round(wb.width)}x${Math.round(wb.height)}`, wb.height >= 43.5)
     await weekly.tap()
     await page.waitForTimeout(500)
+    await next(); await next() // -> 3 -> 4 (récapitulatif)
+    b = await body()
+    check('étape 4 « Récapitulatif » avec lignes Commande / Quand / Adresse', '', /Étape 4 sur 4/.test(b) && /Commande/.test(b) && /Quand/.test(b) && /Adresse/.test(b))
     const prixUn = parseEur(await page.locator('[data-testid="prix-un"]').innerText())
     const ligne = norm(await page.locator('[data-testid="rep-total"]').innerText().catch(() => ''))
     const m = ligne.match(/^(\d+) réservations de (.+?) = total (.+)$/)
@@ -80,13 +89,9 @@ try {
       check('total = N × X', `${n} x ${x} = ${y}`, y === n * x)
       check('4 réservations quand les 4 semaines existent', n, n === 4 || /Aucun créneau publié/.test(await body()))
     }
-    await page.waitForTimeout(300)
-    await shot(page, 'reservation-etapes-5-app-chaque-semaine')
+    await shot(page, 'reservation-etapes-5-app-prerempli')
     const bt = norm(await page.getByRole('button', { name: /^Confirmer/ }).innerText())
     check('bouton de confirmation affiche le total', bt, /Confirmer (la|les \d+) réservations? · /.test(bt))
-    // Retour à « Une fois » : le calcul disparaît.
-    await page.getByRole('button', { name: 'Une fois' }).tap()
-    check('« Une fois » retire la ligne de total', await page.locator('[data-testid="rep-total"]').count(), (await page.locator('[data-testid="rep-total"]').count()) === 0)
   }
   // Cibles tactiles de la page.
   const petits = await page.evaluate(() => [...document.querySelectorAll('button, a[href], input[type=checkbox]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && Math.min(r.width, r.height) < 43.5 }).map(e => `${(e.getAttribute('aria-label') || e.innerText || '').trim().slice(0, 28)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`))

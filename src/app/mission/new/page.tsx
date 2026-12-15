@@ -298,26 +298,57 @@ function MissionForm() {
   // Paiement en ligne actif : on saute la simulation et on envoie le client vers la vraie page de paiement.
   const paymentsOn = usePaymentsActive()
 
-  // Contrôle complet du formulaire, sans rien envoyer : l'erreur va à côté du champ et l'écran y défile.
-  function validate(): boolean {
+  // Assistant en 4 étapes (15/12, Romain : « trop de scroll, on ne voit pas ce qu'on peut sélectionner ») :
+  // 1 Commande, 2 Quand, 3 Où et précisions, 4 Récapitulatif. Une seule étape visible ; les autres restent montées
+  // (état et identifiants conservés), seulement masquées.
+  const [wizStep, setWizStep] = useState(1)
+  const STEP_TITLES = ['Votre commande', 'Quand ?', 'Où et précisions', 'Récapitulatif'] as const
+  const stepOfField = (f: string) => (f === 'qty' || f === 'hours') ? 1 : (f === 'slot' || f === 'date') ? 2 : 3
+  function goStep(n: number) {
+    setWizStep(n)
+    try { window.scrollTo({ top: 0 }) } catch { /* rien */ }
+  }
+
+  // Toutes les erreurs du formulaire, dans l'ordre de contrôle habituel (rien n'est envoyé).
+  type FieldErr = { field: 'addr' | 'date' | 'slot' | 'hours' | 'qty'; msg: string }
+  function allFieldErrs(): FieldErr[] {
+    const out: FieldErr[] = []
     const chosenAddr = resolveAddress(profileAddress, addr)
-    const fe: { field: 'addr' | 'date' | 'slot' | 'hours' | 'qty'; msg: string } | null =
-      'error' in chosenAddr ? { field: 'addr', msg: chosenAddr.error as string }
-        : needsSlot && !chosen ? { field: 'slot', msg: 'Choisissez un créneau.' }
-          : !needsSlot && !wantedAt ? { field: 'date', msg: 'Indiquez la date et l\u2019heure souhaitées.' }
-            : !needsSlot && new Date(wantedAt).getTime() < Date.now() ? { field: 'date', msg: 'Choisissez une date à venir.' }
-              : unit && qtyErr ? { field: 'qty', msg: qtyErr }
-                : mainMinErr ? { field: unit ? 'qty' : 'hours', msg: mainMinErr }
-                : !(subtotalCents > 0) ? { field: 'hours', msg: 'Indiquez une durée estimée.' }
-                : extraInfos.find(x => x.err) ? { field: 'qty', msg: `${extraInfos.find(x => x.err)!.name} : ${extraInfos.find(x => x.err)!.err}` }
-                : null
+    if ('error' in chosenAddr) out.push({ field: 'addr', msg: chosenAddr.error as string })
+    if (needsSlot && !chosen) out.push({ field: 'slot', msg: 'Choisissez un créneau.' })
+    else if (!needsSlot && !wantedAt) out.push({ field: 'date', msg: 'Indiquez la date et l\u2019heure souhaitées.' })
+    else if (!needsSlot && new Date(wantedAt).getTime() < Date.now()) out.push({ field: 'date', msg: 'Choisissez une date à venir.' })
+    if (unit && qtyErr) out.push({ field: 'qty', msg: qtyErr })
+    else if (mainMinErr) out.push({ field: unit ? 'qty' : 'hours', msg: mainMinErr })
+    else if (!(subtotalCents > 0)) out.push({ field: 'hours', msg: 'Indiquez une durée estimée.' })
+    const ex = extraInfos.find(x => x.err)
+    if (ex) out.push({ field: 'qty', msg: `${ex.name} : ${ex.err}` })
+    return out
+  }
+  // Contrôle d'une étape (bouton « Continuer ») ou, sans argument, de tout le formulaire (bouton « Confirmer »).
+  // L'erreur va à côté du champ ; au final, l'écran revient à l'étape concernée.
+  function validate(onlyStep?: number): boolean {
+    const errs = allFieldErrs()
+    const fe = onlyStep ? errs.find(e => stepOfField(e.field) === onlyStep) ?? null : errs[0] ?? null
     setFieldErr(fe)
     if (fe) {
       setError('')
-      try { document.getElementById(`mn-${fe.field}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) } catch { /* rien */ }
+      const st = stepOfField(fe.field)
+      if (st !== wizStep) setWizStep(st)
+      setTimeout(() => { try { document.getElementById(`mn-${fe.field}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) } catch { /* rien */ } }, 60)
       return false
     }
     return true
+  }
+  function nextStep() {
+    if (wizStep < 3 && !validate(wizStep)) return
+    if (wizStep === 3) {
+      if (!validate(3)) return
+      const leak = filterMessage(description).reasons.filter(r => r !== 'coordonnées hors plateforme')
+      if (leak.length) { setError(`Message : retirez ${leak.join(', ')}. Le contact passe par PING.`); return }
+      setError('')
+    }
+    goStep(wizStep + 1)
   }
   // Plus de fenêtre « Paiement par virement » entre le bouton et la réservation (audit 19/11,
   // correction 10) : l'information est dans le récapitulatif, juste au-dessus du bouton.
@@ -583,8 +614,24 @@ function MissionForm() {
         </div>
       </div>
 
+      {!toFix && (
+        <div style={{ padding: '0 20px 8px', background: '#fff' }} data-testid="wiz-header">
+          <div style={{ display: 'flex', gap: 6 }} role="list" aria-label="Étapes de la réservation">
+            {STEP_TITLES.map((t, i) => (
+              <button key={t} type="button" role="listitem" disabled={i + 1 >= wizStep} onClick={() => goStep(i + 1)} aria-label={`Étape ${i + 1} : ${t}${i + 1 < wizStep ? ' (revenir)' : ''}`}
+                style={{ flex: 1, height: 12, padding: 0, border: 'none', background: 'none', cursor: i + 1 < wizStep ? 'pointer' : 'default', display: 'flex', alignItems: 'center' }}>
+                <span style={{ display: 'block', width: '100%', height: 5, borderRadius: 999, background: i + 1 <= wizStep ? '#12B39C' : '#E3EAE8' }} />
+              </button>
+            ))}
+          </div>
+          <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 22, color: '#123644', marginTop: 12 }}>{STEP_TITLES[wizStep - 1]}</div>
+          <div style={{ fontSize: 15, color: '#4E6470', fontWeight: 600, marginTop: 2 }}>Étape {wizStep} sur 4{wizStep === 1 ? ' · choisissez ce que vous commandez' : wizStep === 2 ? ' · choisissez le jour et l’heure' : wizStep === 3 ? ' · adresse et message' : ' · vérifiez, puis confirmez'}</div>
+        </div>
+      )}
+
       <div style={{ background: '#fff', padding: '4px 20px 24px', minHeight: 'calc(100vh - 110px)' }}>
-        <div style={{ ...sectionTitle, marginTop: 16 }}>1. Prestation</div>
+        <div hidden={wizStep !== 1}>
+        <div style={{ ...sectionTitle, marginTop: 16 }}>Prestation</div>
         {missingService && (
           <div style={{ padding: 16, borderRadius: 14, background: '#FFF4DD', fontSize: 15, color: '#7A4D00', marginBottom: 16, lineHeight: 1.55 }}>
             Cette prestation n&apos;est plus proposée par ce prestataire.{options.length > 1 ? ' Choisissez-en une autre ci-dessous.' : ''}
@@ -614,6 +661,8 @@ function MissionForm() {
           </div>
         )}
 
+        </div>
+
         {toFix ? (
           <div style={{ marginTop: 16, marginBottom: 16 }}>
             <div style={{ padding: 18, borderRadius: 14, background: '#F6F9F8', fontSize: 16, color: '#123644', lineHeight: 1.6, marginBottom: 20 }}>
@@ -628,6 +677,7 @@ function MissionForm() {
           </div>
         ) : (<>
         {/* Quantité de la prestation choisie, JUSTE sous elle (14/12, Romain : « on n'a pas accès au nombre d'heures »). */}
+        <div hidden={wizStep !== 1}>
         <div style={{ ...card, marginTop: 16 }}>
           {hasFlat && hasHourly && !hasOvertime && (
             <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
@@ -664,6 +714,12 @@ function MissionForm() {
             </div>
           )}
           {(fieldErr?.field === 'qty' || fieldErr?.field === 'hours') && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '8px 0 0' }}>{fieldErr.msg}</p>}
+          {subtotalCents > 0 && (
+            <div data-testid="ligne-prestation" style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 14, paddingTop: 12, borderTop: '1px solid #E3EAE8', fontSize: 16, color: '#123644' }}>
+              <span style={{ flex: 1, minWidth: 0 }}>{unit ? `${qtyNum} ${UNIT_META[unit].plural} × ${pricingShort(pricing) ?? ''}` : mode === 'horaire' || hasOvertime ? `${mainHours} h` : 'Forfait'}</span>
+              <b style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 18 }}>{EUR(subtotalCents)}</b>
+            </div>
+          )}
         </div>
 
         {/* Autres prestations du même prestataire dans la même commande (une mission, une facture). */}
@@ -700,13 +756,10 @@ function MissionForm() {
           )
         )}
 
-        <label style={{ display: 'block', margin: '20px 0 0' }}>
-          <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Message au prestataire (facultatif)</span>
-          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} placeholder="Ex. : code de la porte, chemises sur cintre, animaux…"
-            style={{ display: 'block', width: '100%', marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '14px 16px', fontSize: 16, lineHeight: 1.5, fontFamily: 'inherit', boxSizing: 'border-box' }} />
-        </label>
+        </div>
 
-        <div style={sectionTitle}>2. Quand ? {proName && <span style={{ display: 'block', font: '500 15px/1.5 Inter, sans-serif', color: '#4E6470', marginTop: 4 }}>créneaux ouverts par {proName}</span>}</div>
+        <div hidden={wizStep !== 2}>
+        {proName && <div style={{ font: '500 15px/1.5 Inter, sans-serif', color: '#4E6470', margin: '16px 0 14px' }}>Créneaux ouverts par {proName}</div>}
         <div id={needsSlot ? 'mn-slot' : 'mn-date'}>
           {tooShort && <p style={{ fontSize: 15, color: '#6F4F12', background: 'rgba(242,169,59,.12)', borderRadius: 12, padding: '10px 14px', margin: '0 0 12px', lineHeight: 1.5 }}>Aucun créneau publié assez long pour {Math.round(totalMinutes / 6) / 10} h : proposez une date, le prestataire confirmera.</p>}
           {whenFolded ? folded(whenText, () => setOpenWhen(true), 'date et heure') : needsSlot ? (
@@ -726,7 +779,7 @@ function MissionForm() {
           )}
         </div>
 
-        <div style={sectionTitle}>3. Fréquence</div>
+        <div style={sectionTitle}>Fréquence</div>
         <div style={card} data-step="frequence">
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             {([['once', 'Une fois'], ['weekly', 'Chaque semaine (4 semaines)']] as const).map(([k, l]) => (
@@ -736,7 +789,10 @@ function MissionForm() {
           {weekly && <p style={{ color: '#4E6470', fontSize: 15, lineHeight: 1.55, margin: '12px 0 0' }}>Même jour, même heure, pendant 4 semaines : une mission (et une facture) par passage. Les semaines où le créneau est déjà pris sont signalées.</p>}
         </div>
 
-        <div style={sectionTitle}>4. Adresse</div>
+        </div>
+
+        <div hidden={wizStep !== 3}>
+        <div style={{ ...sectionTitle, marginTop: 16 }}>Adresse</div>
         <div id="mn-addr">
           {addrFolded ? folded(`${profileAddress} (votre profil)`, () => setOpenAddr(true), 'adresse') : (
             <div style={card}>
@@ -746,9 +802,17 @@ function MissionForm() {
           )}
         </div>
 
+        <div style={sectionTitle}>Message au prestataire</div>
+        <label style={{ display: 'block', margin: 0 }}>
+          <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Précisions utiles (facultatif)</span>
+          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} placeholder="Ex. : code de la porte, chemises sur cintre, animaux…"
+            style={{ display: 'block', width: '100%', marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '14px 16px', fontSize: 16, lineHeight: 1.5, fontFamily: 'inherit', boxSizing: 'border-box' }} />
+        </label>
+
+
         {cesuEligible(serviceTrade) && (
           <>
-            <div style={sectionTitle}>5. Paiement</div>
+            <div style={sectionTitle}>Paiement</div>
             <div style={card}>
               {cesuOk ? (<>
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -766,6 +830,25 @@ function MissionForm() {
             </div>
           </>
         )}
+
+        </div>
+
+        <div hidden={wizStep !== 4}>
+        {/* Récapitulatif : chaque ligne renvoie à son étape. */}
+        <div data-testid="recap" style={{ margin: '16px 0 20px', borderTop: '1px solid #E3EAE8' }}>
+          {([
+            [1, 'Commande', orderMode ? `${svcLabelOf()}${unit ? ` × ${qtyNum}` : ''}${extraInfos.length ? ` + ${extraInfos.length} autre${extraInfos.length > 1 ? 's' : ''}` : ''}` : `${svcLabel}${unit ? ` × ${qtyNum}` : mode === 'horaire' || hasOvertime ? ` · ${mainHours} h` : ''}`],
+            [2, 'Quand', `${whenText || 'à choisir'}${weekly ? ', chaque semaine pendant 4 semaines' : ''}`],
+            [3, 'Adresse', (() => { const ra = resolveAddress(profileAddress, addr); return 'address' in ra ? ra.address : 'à indiquer' })()],
+            [3, 'Message', description.trim() ? description.trim().slice(0, 90) : 'aucun'],
+          ] as [number, string, string][]).map(([st, k, v]) => (
+            <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, borderBottom: '1px solid #E3EAE8' }}>
+              <span style={{ width: 84, flexShrink: 0, fontSize: 15, color: '#4E6470', fontWeight: 600 }}>{k}</span>
+              <span style={{ flex: 1, minWidth: 0, fontSize: 16, color: '#123644', fontWeight: 700, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{v}</span>
+              <button type="button" onClick={() => goStep(st)} aria-label={`Modifier : ${k}`} style={{ minHeight: 48, minWidth: 48, border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>Modifier</button>
+            </div>
+          ))}
+        </div>
 
         {/* Prix figé : un seul montant à l'écran ; les montants envoyés en base ne changent pas. */}
         <div style={{ background: 'rgba(18,179,156,.08)', borderRadius: 16, padding: 20, marginBottom: 24 }}>
@@ -832,11 +915,30 @@ function MissionForm() {
           </div>
         )}
 
-        {/* Bouton collant au-dessus de la barre du bas : jamais sous le pli (audit 19/11, correction 10). */}
-        <div style={{ position: 'sticky', bottom: 'var(--tabbar-h, 0px)', zIndex: 20, margin: '0 -20px', padding: '12px 20px calc(12px + env(safe-area-inset-bottom, 0px))', background: '#fff', boxShadow: '0 -1px 0 #EEF2F1' }}>
-          <button onClick={onConfirmClick} disabled={!pro || !mode || creating || paymentsOn === null || missingService || !!results} style={{ width: '100%', minHeight: 56, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 14, borderRadius: 16, opacity: creating || results ? 0.7 : (!chosen && !wantedAt) ? 0.55 : 1 }}>
-            {creating ? 'Confirmation…' : weekly && planOk > 1 && totalTtc > 0 ? `Confirmer les ${planOk} réservations · ${EUR(totalTtc * planOk)}` : `Confirmer la réservation${totalTtc > 0 ? ` · ${EUR(totalTtc)}` : ''}`}
-          </button>
+        </div>
+
+        {/* Pied collant au-dessus de la barre du bas : le total reste toujours visible, une seule action par étape. */}
+        <div style={{ position: 'sticky', bottom: 'var(--tabbar-h, 0px)', zIndex: 20, margin: '0 -20px', padding: '10px 20px calc(10px + env(safe-area-inset-bottom, 0px))', background: '#fff', boxShadow: '0 -1px 0 #EEF2F1' }}>
+          {wizStep < 4 && totalTtc > 0 && (
+            <div data-testid="total-live" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, fontSize: 15, color: '#4E6470', fontWeight: 600 }}>
+              <span>Total tout compris</span>
+              <b style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 20, color: '#123644' }}>{weekly && planOk > 1 ? EUR(totalTtc * planOk) : EUR(totalTtc)}</b>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 10 }}>
+            {wizStep > 1 && (
+              <button type="button" onClick={() => goStep(wizStep - 1)} style={{ flex: '0 0 auto', minHeight: 56, padding: '0 20px', borderRadius: 16, border: '1.5px solid #CFDAD7', background: '#fff', color: '#123644', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>Retour</button>
+            )}
+            {wizStep < 4 ? (
+              <button type="button" onClick={nextStep} disabled={!pro || !mode || missingService} style={{ flex: 1, minHeight: 56, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 14, borderRadius: 16, opacity: (!pro || !mode || missingService) ? 0.55 : 1, cursor: 'pointer' }}>
+                {wizStep === 3 ? 'Voir le récapitulatif' : 'Continuer'}
+              </button>
+            ) : (
+              <button onClick={onConfirmClick} disabled={!pro || !mode || creating || paymentsOn === null || missingService || !!results} style={{ flex: 1, minHeight: 56, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 14, borderRadius: 16, opacity: creating || results ? 0.7 : (!chosen && !wantedAt) ? 0.55 : 1, cursor: 'pointer' }}>
+                {creating ? 'Confirmation…' : weekly && planOk > 1 && totalTtc > 0 ? `Confirmer les ${planOk} réservations · ${EUR(totalTtc * planOk)}` : `Confirmer la réservation${totalTtc > 0 ? ` · ${EUR(totalTtc)}` : ''}`}
+              </button>
+            )}
+          </div>
         </div>
         </>)}
       </div>
