@@ -11,7 +11,7 @@ Accès = compte `is_admin` (clé de secours en variable Vercel). Aucun accès ad
 Renvoi : `REGLES-METIER.md` (Litige, argent) ; `RUBRIQUE-FACTURATION.md`.
 
 ## Code
-`ping_decide_dispute` (054), `src/lib/dispute.ts`, `src/lib/adminAlerts.ts`, `src/lib/payments/`. Tests : e2e admin non rejoué faute de compte admin de test (non vérifié).
+`ping_decide_dispute` (054), `src/lib/dispute.ts`, `src/lib/adminAlerts.ts`, `src/lib/payments/`. Assistance (15/12) : `src/app/admin/compte`, `src/app/admin/voir-comme`, `src/app/api/admin/{compte,voir-comme,evenements,litige}`, `src/lib/{viewAs,adminServer,parisTime,adminEvents}.ts`, migration 082 (journal des accès, à coller). Tests : `scripts/tests/admin-voir-comme`; e2e admin non rejoué faute de compte admin de test (non vérifié).
 
 ## Si ton sujet touche une rubrique
 Facturation (rapprochement, IBAN PING) ; Données SQL (alertes, tables) ; Prospection et communication (écrans de suivi) ; Design (admin.html n'a pas `ping-ui.css`).

@@ -12,6 +12,7 @@ import InstallPrompt from '@/components/InstallPrompt'
 import AuthGate from '@/components/AuthGate'
 import TabPrefetch from '@/components/TabPrefetch'
 import OfflineSync from '@/components/OfflineSync'
+import VoirCommeBanner from '@/components/admin/VoirCommeBanner'
 
 const quicksand = Quicksand({
   subsets: ['latin'],
@@ -79,6 +80,7 @@ export default function RootLayout({
         <AuthGate />
         <TabPrefetch />
         <OfflineSync />
+        <VoirCommeBanner />
       </body>
     </html>
   )

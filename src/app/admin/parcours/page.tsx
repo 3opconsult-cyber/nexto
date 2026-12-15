@@ -1,14 +1,13 @@
 "use client"
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { fetchEvents, fetchProfilesFor, type Ev } from '@/lib/adminEvents'
+import { fmtParis } from '@/lib/parisTime'
 
 type Profile = { id: string; full_name: string | null; first_name: string | null; last_name: string | null; is_pro: boolean; created_at: string }
 type Attribution = { user_id: string; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; utm_content: string | null; landing_path: string | null; created_at: string }
-type Ev = { id: string; user_id: string | null; session_id: string; event_type: string; path: string | null; created_at: string; metadata: any }
 
-function fmt(d: string) {
-  return new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
+const fmt = fmtParis // heure de Paris, année comprise
 
 /**
  * "Mapping" simple et visuel demandé par Romain pour recouper les
@@ -24,23 +23,47 @@ export default function AdminParcours() {
   const [attributions, setAttributions] = useState<Attribution[]>([])
   const [events, setEvents] = useState<Ev[]>([])
   const [loading, setLoading] = useState(true)
+  const [du, setDu] = useState('')
+  const [au, setAu] = useState('')
+  const [user, setUser] = useState('')
+  const [next, setNext] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [attrMore, setAttrMore] = useState(true)
+  const plusInscriptions = async () => {
+    const supabase = createClient()
+    const { data } = await supabase.from('signup_attributions').select('*').order('created_at', { ascending: false }).range(attributions.length, attributions.length + 99)
+    const a = (data as Attribution[]) ?? []
+    setAttributions(x => [...x, ...a]); if (a.length < 100) setAttrMore(false)
+    setProfiles(await fetchProfilesFor<Profile>(supabase, a.map(x => x.user_id), COLS, profiles))
+  }
+  const COLS = 'id, full_name, first_name, last_name, is_pro, created_at'
+
+  const charger = async (avant: string | null, reset: boolean) => {
+    setBusy(true); setErr('')
+    const r = await fetchEvents({ user: user.trim() || undefined, du, au, avant })
+    if (r.error) { setErr(r.error); setBusy(false); return }
+    setEvents(reset ? r.rows : [...events, ...r.rows]); setNext(r.next)
+    setProfiles(await fetchProfilesFor<Profile>(createClient(), r.rows.map(e => e.user_id).filter(Boolean) as string[], COLS, reset ? {} : profiles))
+    setBusy(false)
+  }
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      setAuthed(!!user)
-      if (!user) { setLoading(false); return }
-
-      const [{ data: pros }, { data: attrs }, { data: evs }] = await Promise.all([
-        supabase.from('profiles').select('id, full_name, first_name, last_name, is_pro, created_at').order('created_at', { ascending: false }).limit(150),
+    const u = new URLSearchParams(window.location.search).get('user') || ''
+    setUser(u)
+    supabase.auth.getUser().then(async ({ data: { user: usr } }) => {
+      setAuthed(!!usr)
+      if (!usr) { setLoading(false); return }
+      // Inscriptions : la plus récente d'abord, 100 par page (bouton « plus anciennes » sous la liste).
+      const [{ data: attrs }, r] = await Promise.all([
         supabase.from('signup_attributions').select('*').order('created_at', { ascending: false }).limit(100),
-        supabase.from('events').select('id, user_id, session_id, event_type, path, created_at, metadata').order('created_at', { ascending: false }).limit(500),
+        fetchEvents({ user: u || undefined }),
       ])
-      const byId: Record<string, Profile> = {}
-      ;(pros ?? []).forEach((p: any) => { byId[p.id] = p })
-      setProfiles(byId)
-      setAttributions((attrs as Attribution[]) ?? [])
-      setEvents((evs as Ev[]) ?? [])
+      if (r.error) setErr(r.error)
+      const a = (attrs as Attribution[]) ?? []
+      setAttributions(a); setEvents(r.rows); setNext(r.next)
+      setProfiles(await fetchProfilesFor<Profile>(supabase, [...r.rows.map(e => e.user_id), ...a.map(x => x.user_id)].filter(Boolean) as string[], COLS, {}))
       setLoading(false)
     })
   }, [])
@@ -84,6 +107,15 @@ export default function AdminParcours() {
           Pour recouper : qui s'est inscrit, d'où, et ce qu'il a visité ensuite.
         </p>
 
+        <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 15 }}>
+          <label>Du <input type="date" value={du} onChange={e => setDu(e.target.value)} style={{ minHeight: 44, fontSize: 15 }} /></label>
+          <label>au <input type="date" value={au} onChange={e => setAu(e.target.value)} style={{ minHeight: 44, fontSize: 15 }} /></label>
+          <input placeholder="Identifiant du compte (facultatif)" value={user} onChange={e => setUser(e.target.value)} style={{ minHeight: 44, fontSize: 15, flex: '1 1 220px' }} />
+          <button type="button" disabled={busy} onClick={() => charger(null, true)} style={{ minHeight: 44, padding: '0 16px', fontSize: 15, fontWeight: 700 }}>Filtrer les parcours</button>
+        </div>
+        <p style={{ fontSize: 15, color: '#4E6470', marginTop: 8 }}>Heures de Paris. {events.length} événements chargés{next ? ' (plus anciens disponibles)' : ''}.</p>
+        {err && <p role="alert" style={{ fontSize: 15, color: '#B42318' }}>{err}</p>}
+
         {/* --- Inscriptions --- */}
         <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644', marginTop: 30 }}>
           Inscriptions récentes <span style={{ color: '#4E6470', fontWeight: 600, fontSize: 13 }}>({attributions.length})</span>
@@ -107,6 +139,8 @@ export default function AdminParcours() {
             )
           })}
         </div>
+
+        {attrMore && attributions.length >= 100 && <button type="button" onClick={plusInscriptions} style={{ marginTop: 10, minHeight: 44, padding: '0 16px', fontSize: 15, fontWeight: 700 }}>Charger les inscriptions plus anciennes</button>}
 
         {/* --- Parcours --- */}
         <h2 style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644', marginTop: 34 }}>
@@ -142,6 +176,7 @@ export default function AdminParcours() {
             )
           })}
         </div>
+        {next && <button type="button" disabled={busy} onClick={() => charger(next, false)} style={{ marginTop: 14, minHeight: 44, padding: '0 16px', fontSize: 15, fontWeight: 700 }}>{busy ? 'Chargement…' : 'Charger les événements plus anciens'}</button>}
       </div>
     </div>
   )

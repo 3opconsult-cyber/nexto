@@ -6,6 +6,7 @@ import { EUR } from '@/lib/invoice-pdf'
 import { filterMessage } from '@/lib/chatFilter'
 import { categoryLabel, refundFieldCents, centsToField } from '@/lib/dispute'
 import AmicableSettlement from '@/components/AmicableSettlement'
+import LitigeDeuxCotes from '@/components/admin/LitigeDeuxCotes'
 import SettlementRequest from '@/components/SettlementRequest'
 import { notifyOther, alertAdminNow } from '@/lib/notify'
 import '../../aere.css'
@@ -207,6 +208,8 @@ export default function LitigePage() {
           <div style={{ fontSize: 15, lineHeight: 1.5, color: 'rgba(255,255,255,.88)', marginTop: 2 }}>Dossier suivi par PING · les deux parties et PING voient ce fil</div>
         </div>
       </div>
+
+      {admin && d && <LitigeDeuxCotes disputeId={id} />}
 
       {d && (
         <div style={{ padding: '24px 20px 0', maxWidth: 640, width: '100%', margin: '0 auto', boxSizing: 'border-box' }}>

@@ -1,5 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { pingFetch } from '@/lib/netError'
+import { getViewAs, guardFetch, faussClient } from '@/lib/viewAs'
 
 // Audit ergonomie 21/11 : un écran appelait auth.getUser() 7 à 9 fois au chargement (chaque composant de la
 // barre, du menu, du chat), soit autant d'allers-retours /auth/v1/user. On garde UNE réponse partagée quelques
@@ -9,6 +10,12 @@ const USER_TTL_MS = 15_000
 let patched = false
 
 export function createClient() {
+  // « Voir comme » (assistance PING) : faux client en lecture seule de la personne regardée, voir viewAs.ts.
+  const voirComme = getViewAs()
+  if (voirComme) {
+    guardFetch()
+    return faussClient(voirComme, () => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)) as ReturnType<typeof createBrowserClient>
+  }
   const client = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,

@@ -1,13 +1,12 @@
 "use client"
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { fetchEvents, fetchProfilesFor, type Ev } from '@/lib/adminEvents'
+import { fmtParis } from '@/lib/parisTime'
 
 type Profile = { id: string; full_name: string | null; first_name: string | null; last_name: string | null; phone_enc: string | null; address: string | null; city: string | null; is_pro: boolean }
-type Ev = { id: string; user_id: string | null; session_id: string; event_type: string; path: string | null; created_at: string; metadata: any }
 
-function fmt(d: string) {
-  return new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-}
+const fmt = fmtParis // heure de Paris, année comprise
 function duree(startIso: string, endIso: string) {
   const ms = new Date(endIso).getTime() - new Date(startIso).getTime()
   const min = Math.round(ms / 60000)
@@ -28,20 +27,35 @@ export default function AdminVisites() {
   const [profiles, setProfiles] = useState<Record<string, Profile>>({})
   const [events, setEvents] = useState<Ev[]>([])
   const [loading, setLoading] = useState(true)
+  const [du, setDu] = useState('')
+  const [au, setAu] = useState('')
+  const [user, setUser] = useState('')
+  const [next, setNext] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  const charger = async (avant: string | null, reset: boolean) => {
+    setBusy(true); setErr('')
+    const supabase = createClient()
+    const r = await fetchEvents({ user: user.trim() || undefined, du, au, avant })
+    if (r.error) { setErr(r.error); setBusy(false); return }
+    const all = reset ? r.rows : [...events, ...r.rows]
+    setEvents(all); setNext(r.next)
+    setProfiles(await fetchProfilesFor<Profile>(supabase, r.rows.map(e => e.user_id).filter(Boolean) as string[], 'id, full_name, first_name, last_name, phone_enc, address, city, is_pro', reset ? {} : profiles))
+    setBusy(false)
+  }
 
   useEffect(() => {
     const supabase = createClient()
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      setAuthed(!!user)
-      if (!user) { setLoading(false); return }
-      const [{ data: pros }, { data: evs }] = await Promise.all([
-        supabase.from('profiles').select('id, full_name, first_name, last_name, phone_enc, address, city, is_pro').limit(300),
-        supabase.from('events').select('id, user_id, session_id, event_type, path, created_at, metadata').order('created_at', { ascending: false }).limit(1000),
-      ])
-      const byId: Record<string, Profile> = {}
-      ;(pros ?? []).forEach((p: any) => { byId[p.id] = p })
-      setProfiles(byId)
-      setEvents((evs as Ev[]) ?? [])
+    const u = new URLSearchParams(window.location.search).get('user') || ''
+    setUser(u)
+    supabase.auth.getUser().then(async ({ data: { user: usr } }) => {
+      setAuthed(!!usr)
+      if (!usr) { setLoading(false); return }
+      const r = await fetchEvents({ user: u || undefined })
+      if (r.error) setErr(r.error)
+      setEvents(r.rows); setNext(r.next)
+      setProfiles(await fetchProfilesFor<Profile>(supabase, r.rows.map(e => e.user_id).filter(Boolean) as string[], 'id, full_name, first_name, last_name, phone_enc, address, city, is_pro', {}))
       setLoading(false)
     })
   }, [])
@@ -92,6 +106,14 @@ export default function AdminVisites() {
           Une ligne = une visite : qui (si connu), temps passé, pages vues, commentaires laissés.
         </p>
 
+        <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 15 }}>
+          <label>Du <input type="date" value={du} onChange={e => setDu(e.target.value)} style={{ minHeight: 44, fontSize: 15 }} /></label>
+          <label>au <input type="date" value={au} onChange={e => setAu(e.target.value)} style={{ minHeight: 44, fontSize: 15 }} /></label>
+          <input placeholder="Identifiant du compte (facultatif)" value={user} onChange={e => setUser(e.target.value)} style={{ minHeight: 44, fontSize: 15, flex: '1 1 220px' }} />
+          <button type="button" disabled={busy} onClick={() => charger(null, true)} style={{ minHeight: 44, padding: '0 16px', fontSize: 15, fontWeight: 700 }}>Filtrer</button>
+        </div>
+        <p style={{ fontSize: 15, color: '#4E6470', marginTop: 8 }}>Heures de Paris. {events.length} événements chargés{next ? ' (plus anciens disponibles)' : ''}.</p>
+        {err && <p role="alert" style={{ fontSize: 15, color: '#B42318' }}>{err}</p>}
         <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {visits.length === 0 && <p style={{ fontSize: 13.5, color: '#4E6470' }}>Aucune visite pour l'instant.</p>}
           {visits.map(v => (
@@ -127,6 +149,7 @@ export default function AdminVisites() {
             </div>
           ))}
         </div>
+        {next && <button type="button" disabled={busy} onClick={() => charger(next, false)} style={{ marginTop: 14, minHeight: 44, padding: '0 16px', fontSize: 15, fontWeight: 700 }}>{busy ? 'Chargement…' : 'Charger les événements plus anciens'}</button>}
       </div>
     </div>
   )
