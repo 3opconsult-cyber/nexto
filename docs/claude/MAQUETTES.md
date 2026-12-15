@@ -16,4 +16,5 @@
 | Maquette jouable Client (particulier) | `docs/maquette/jouable-client.html` = `public/maquette-jouable-client.html` (`/maquette-jouable-client`) | 7/12 : 38 pages, app du 7/12 (commit 9f4c391) ; en attente de validation de Romain ; la v11 reste la référence des contrats |
 | Maquette jouable Prestataire | `docs/maquette/jouable-prestataire.html` = `public/maquette-jouable-prestataire.html` (`/maquette-jouable-prestataire`) | 7/12 : 34 pages, même socle que le Client ; en attente de validation de Romain |
 | Maquette jouable Admin | `docs/maquette/jouable-admin.html` = `public/maquette-jouable-admin.html` (`/maquette-jouable-admin`) | 7/12 : 25 pages (17 sections d'`admin.html` + pages `/admin/*`), faite d'après le code, admin jamais vu connecté ; en attente de validation de Romain |
+| Maquette jouable « Mon profil » / « Mon entreprise » en 4 blocs (client et prestataire, 360 / 390 / 430 px, mesures en direct) | `public/maquette-profil.html` (`/maquette-profil.html`) | 15/12 : proposition en attente du « go maquette » de Romain ; aucun code d'application changé |
 Mise à jour : une ligne par nouveau visuel livré, ajoutée par la session qui le produit.

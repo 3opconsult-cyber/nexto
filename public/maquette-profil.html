@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette jouable : Mon profil et Mon entreprise (15/12/2026)</title>
+<style>
+:root{--ink:#123644;--mut:#4E6470;--sep:#E3EAE8;--teal:#0B8374;--tealbg:#EAF3F1;--paper:#F4F7F6;--red:#B3402F;--redbg:#FEE2E2;--amber:#7A5717;--amberbg:#FFF7ED;--amberln:#F2A93B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#DDE5E3;line-height:1.5}
+/* Barre de contrôle de la maquette (hors application) */
+.ctl{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--sep);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.ctl b{font-size:15px}
+.seg{display:inline-flex;border:1.5px solid var(--teal);border-radius:12px;overflow:hidden}
+.seg button{font:600 15px Inter,sans-serif;min-height:44px;min-width:56px;padding:0 14px;border:0;background:#fff;color:var(--teal);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.mes{width:100%;font-size:15px;color:var(--mut)}
+.mes strong{color:var(--ink)}
+.stagewrap{display:flex;justify-content:center;padding:20px 8px 40px}
+/* Téléphone */
+.phone{width:var(--w,390px);height:844px;background:var(--paper);border-radius:28px;box-shadow:0 10px 40px rgba(18,54,68,.25);display:flex;flex-direction:column;overflow:hidden;position:relative;font-size:16px}
+.appbar{height:56px;flex:0 0 56px;background:#fff;border-bottom:1px solid var(--sep);display:flex;align-items:center;gap:4px;padding:0 12px}
+.appbar .bk{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--ink)}
+.appbar b{font:700 20px Quicksand,sans-serif}
+.appbar .sess{margin-left:auto;font-size:15px;font-weight:700;color:var(--teal);background:var(--tealbg);padding:6px 14px;border-radius:999px}
+.scroll{flex:1;overflow-y:auto;padding:20px 16px 28px}
+.tabbar{height:64px;flex:0 0 64px;background:#fff;border-top:1px solid var(--sep);display:flex}
+.tabbar span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:600;color:var(--mut)}
+.tabbar span.on{color:var(--teal)}
+/* Identité */
+.id{display:flex;align-items:center;gap:14px;margin:0 0 24px}
+.av{width:60px;height:60px;border-radius:50%;background:#FF7A66;color:#fff;display:grid;place-items:center;font:700 26px Quicksand,sans-serif;flex:0 0 60px}
+.id .nm{font:700 22px/1.25 Quicksand,sans-serif}
+.id .sb{font-size:15px;color:var(--mut)}
+/* Blocs */
+.blk{margin:0 0 28px}
+.blk>h2{font:700 20px/1.3 Quicksand,sans-serif;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.blk>h2 .n{font:700 15px Inter,sans-serif;background:var(--red);color:#fff;border-radius:999px;min-width:26px;height:26px;display:inline-grid;place-items:center;padding:0 8px}
+.ic{width:56px;height:56px;border-radius:18px;background:var(--tealbg);display:grid;place-items:center;flex:0 0 56px}
+.ic svg,.big svg,.sm svg{stroke:var(--teal);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic svg{width:32px;height:32px}
+/* (a) À faire maintenant */
+.todo{display:flex;align-items:center;gap:12px;border-radius:20px;padding:12px;margin:0 0 12px;background:#fff;border:2px solid var(--amberln)}
+.todo.red{background:var(--redbg);border-color:#E9A79D}
+.todo .big{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:0 0 48px;background:var(--amberbg)}
+.todo.red .big{background:#fff}
+.todo .big svg{width:30px;height:30px;stroke:var(--amber)}
+.todo.red .big svg{stroke:var(--red)}
+.todo .tx{flex:1;min-width:0}
+.todo .t{font:700 17px/1.3 Quicksand,sans-serif}
+.todo.red .t{color:var(--red)}
+.todo .s{font-size:15px;color:var(--mut);line-height:1.4}
+.todo .go{flex:0 0 auto;min-height:48px;min-width:72px;padding:0 16px;border:0;border-radius:14px;background:var(--teal);color:#fff;font:700 16px Quicksand,sans-serif}
+.todo.red .go{background:var(--red)}
+.ok{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #BFE3DC;border-radius:20px;padding:12px 14px;min-height:64px}
+.ok svg{width:28px;height:28px;stroke:var(--teal);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:0 0 28px}
+.ok span{font-weight:600}
+.more-link{display:block;width:100%;min-height:48px;border:0;background:none;color:var(--teal);font:700 16px Inter,sans-serif;text-align:center}
+/* (b) Tuiles */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:112px;padding:14px;border:0;border-radius:20px;background:#fff;box-shadow:0 1px 0 var(--sep),0 0 0 1px var(--sep);text-align:left;font:inherit;color:var(--ink)}
+.tile .l{font:700 16px/1.25 Quicksand,sans-serif}
+.tile .pill{position:absolute;top:12px;right:12px;font-size:15px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--amberbg);color:var(--amber);border:1.5px solid var(--amberln)}
+.tile.main{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;min-height:76px;background:var(--teal);color:#fff;box-shadow:none;padding:10px 14px}
+.tile.main .ic{background:rgba(255,255,255,.18);width:52px;height:52px;flex-basis:52px}
+.tile.main .ic svg{stroke:#fff}
+.tile.main .l{font-size:18px}
+.tile.main .s{display:block;font:500 15px/1.35 Inter,sans-serif;opacity:.95}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;min-height:72px;padding:10px 14px}
+.tile.wide .ic{width:48px;height:48px;flex-basis:48px;border-radius:16px}
+.tile.wide .ic svg{width:30px;height:30px}
+.chev{margin-left:auto;width:22px;height:22px;stroke:var(--mut);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 22px}
+/* (c) Mon compte : une carte, lignes séparées */
+.card{background:#fff;border-radius:20px;box-shadow:0 0 0 1px var(--sep);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:12px 14px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:var(--sep)}
+.row .sm{width:44px;height:44px;border-radius:14px;background:var(--tealbg);display:grid;place-items:center;flex:0 0 44px}
+.row .sm svg{width:26px;height:26px}
+.row .tx{flex:1;min-width:0}
+.row .t{display:block;font:700 16px/1.3 Quicksand,sans-serif}
+.row .s{display:block;font-size:15px;color:var(--mut);line-height:1.4;overflow-wrap:anywhere}
+.row .edit{flex:0 0 auto;min-height:48px;min-width:72px;padding:0 14px;border:0;border-radius:14px;background:var(--tealbg);color:var(--teal);font:700 16px Quicksand,sans-serif}
+.row .av2{width:44px;height:44px;border-radius:50%;background:#FF7A66;color:#fff;display:grid;place-items:center;font:700 20px Quicksand,sans-serif;flex:0 0 44px}
+.prog{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.prog .bar{flex:1;display:flex;gap:6px}
+.prog .bar i{flex:1;height:10px;border-radius:999px;background:#D6E0DD}
+.prog .bar i.on{background:var(--teal)}
+.prog span{font-size:15px;font-weight:700;white-space:nowrap}
+/* (d) Plus */
+.plus summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 14px;background:#fff;border-radius:20px;box-shadow:0 0 0 1px var(--sep);font:700 17px Quicksand,sans-serif;cursor:pointer}
+.plus summary::-webkit-details-marker{display:none}
+.plus summary .sm{width:44px;height:44px;border-radius:14px;background:var(--tealbg);display:grid;place-items:center}
+.plus summary .sm svg{width:26px;height:26px}
+.plus summary .chev{transition:transform .15s}
+.plus[open] summary .chev{transform:rotate(90deg)}
+.plus .card{margin-top:12px}
+.out{display:flex;align-items:center;justify-content:center;min-height:56px;width:100%;margin-top:16px;border:1.5px solid var(--sep);border-radius:16px;background:#fff;color:var(--mut);font:700 16px Inter,sans-serif}
+.note{max-width:760px;margin:0 auto;padding:0 16px 40px;font-size:15px;color:var(--ink)}
+.note h3{font:700 18px Quicksand,sans-serif;margin:20px 0 6px}
+.note td,.note th{border:1px solid #C9D5D2;padding:6px 10px;text-align:left;vertical-align:top}
+.note table{border-collapse:collapse;background:#fff;width:100%}
+</style>
+</head>
+<body>
+<div class="ctl">
+  <b>Largeur</b>
+  <span class="seg" id="segW"><button data-w="360" aria-pressed="false">360</button><button data-w="390" aria-pressed="true">390</button><button data-w="430" aria-pressed="false">430</button></span>
+  <b>Profil</b>
+  <span class="seg" id="segR"><button data-r="client" aria-pressed="true">Client</button><button data-r="pro" aria-pressed="false">Prestataire</button></span>
+  <b>À faire</b>
+  <span class="seg" id="segU"><button data-u="2" aria-pressed="true">2 points</button><button data-u="0" aria-pressed="false">Rien</button><button data-u="4" aria-pressed="false">4 points</button></span>
+  <div class="mes" id="mes" aria-live="polite"></div>
+</div>
+<div class="stagewrap"><div class="phone" id="phone"></div></div>
+<div class="note">
+  <h3>Ce que cette maquette montre</h3>
+  <p>Le même écran pour le client (« Mon profil ») et le prestataire (« Mon entreprise »), en 4 blocs du plus urgent au moins urgent : <b>À faire maintenant</b>, <b>Mon activité</b> (grosses tuiles), <b>Mon compte</b> (adresse sans doublon, photo, coordonnées), <b>Aide et plus</b> (replié). Rien n'est supprimé : les lignes de l'ancien écran sont soit en tuile, soit dans « Aide et plus ». Les mesures en haut sont calculées en direct sur cette maquette (hauteur de contenu, plus petit texte, plus petite cible).</p>
+  <h3>Où est passé chaque élément de l'ancien écran</h3>
+  <table>
+    <tr><th>Avant (client)</th><th>Après</th></tr>
+    <tr><td>Pastille « Client » flottante</td><td>Dans la barre du haut, à droite</td></tr>
+    <tr><td>Avatar, ville, « Ajouter ma photo » + phrase</td><td>Avatar et nom en tête ; « Ma photo » dans Mon compte</td></tr>
+    <tr><td>Adresse de référence (avec doublon) + Modifier</td><td>Mon compte, rue puis code postal et ville (une fois), bouton Modifier</td></tr>
+    <tr><td>Mes commandes en cours (litige ouvert)</td><td>À faire maintenant, une carte par point, un seul bouton</td></tr>
+    <tr><td>Profil complet : 3 sur 4 + 4 barres</td><td>Mon compte, barre fine ; la pièce manquante est aussi en À faire</td></tr>
+    <tr><td>Déposer une demande, Mes demandes, Favoris, Factures, Paiements</td><td>Mon activité : 1 grand bouton + 4 tuiles</td></tr>
+    <tr><td>Espace prestataire / Devenir prestataire</td><td>Mon activité : ligne large (reste visible sans appui)</td></tr>
+    <tr><td>Voir plus : réclamations, matchs, avis, crédit d'impôt, parrainage, aide, support, déconnexion</td><td>Aide et plus (replié) ; Se déconnecter en bas</td></tr>
+  </table>
+</div>
+<script>
+const P={
+ list:'<path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/>',
+ plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ heart:'<path d="M12 21s-7-4.5-9-9a4.5 4.5 0 0 1 9-2 4.5 4.5 0 0 1 9 2c-2 4.5-9 9-9 9z"/>',
+ doc:'<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+ card:'<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
+ swap:'<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+ alert:'<path d="M12 2 2 21h20z"/><path d="M12 9v5M12 18h.01"/>',
+ id:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h7"/>',
+ pin:'<path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ euro:'<path d="M17 6a7 7 0 1 0 0 12M4 10h9M4 14h9"/>',
+ chart:'<path d="M3 3v18h18M7 15l4-4 3 3 5-6"/>',
+ tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+ eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ gift:'<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2zM12 22V7"/>',
+ help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+ lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+ msg:'<path d="M4 5h16v11H9l-5 4z"/>',
+ check:'<circle cx="12" cy="12" r="10"/><path d="m8 12.5 3 3 5-6"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+ more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+ back:'<path d="M15 6l-6 6 6 6"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>'
+};
+const ic=(k,cls)=>`<svg ${cls?`class="${cls}"`:''} viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const chev=()=>ic('chev','chev');
+const state={w:390,r:'client',u:2,plus:false};
+
+const DATA={
+ client:{
+  title:'Mon profil',badge:'Client',name:'Martine Test',sub:'Client · Vence',initial:'M',
+  todo:[
+   {tone:'red',icon:'alert',t:'Litige ouvert',s:'Repassage · mer. 17 déc. 14h00',b:'Voir'},
+   {tone:'amber',icon:'id',t:'Pièce d’identité à fournir',s:'Une photo suffit',b:'Ajouter'},
+   {tone:'amber',icon:'card',t:'Un paiement à régler',s:'Ménage · 42 €',b:'Payer'},
+   {tone:'amber',icon:'clock',t:'Commande à valider',s:'Nettoyage · hier',b:'Valider'}
+  ],
+  main:{icon:'plus',l:'Déposer une demande',s:'Une annonce à votre adresse'},
+  tiles:[['list','Mes demandes'],['heart','Mes favoris'],['doc','Mes factures'],['card','Paiements','2 à régler']],
+  wide:{icon:'swap',l:'Devenir prestataire',s:'Avec ce même compte, gratuit'},
+  compteTitle:'Mon compte',
+  compte:[
+   {icon:'pin',t:'Adresse de référence',s:'40 rue des Arcs<br>06140 Vence',b:'Modifier'},
+   {av:true,t:'Ma photo',s:'Ajoutez-la : c’est rassurant',b:'Ajouter'},
+   {icon:'phone',t:'Téléphone',s:'Renseigné, masqué'},
+   {icon:'mail',t:'E-mail',s:'qa.martine.test@qa.ping-test.invalid'}
+  ],
+  prog:3,
+  plus:[['alert','Mes réclamations'],['heart','Mes matchs'],['lock','Coordonnées et confidentialité'],['star','Avis publiés'],['euro','Crédit d’impôt immédiat'],['gift','Mon parrainage'],['help','Comment ça marche'],['help','Support PING']]
+ },
+ pro:{
+  title:'Mon entreprise',badge:'Prestataire',name:'Atelier Test',sub:'Prestataire · Vence',initial:'A',
+  todo:[
+   {tone:'amber',icon:'clock',t:'Une demande à accepter',s:'Ménage · jeu. 18 déc. 9h00',b:'Voir'},
+   {tone:'amber',icon:'id',t:'Pièces à mettre à jour',s:'Assurance bientôt expirée',b:'Ouvrir'},
+   {tone:'red',icon:'alert',t:'Litige ouvert',s:'Nettoyage · mer. 17 déc.',b:'Voir'},
+   {tone:'amber',icon:'card',t:'IBAN à renseigner',s:'Pour être payé par virement',b:'Ajouter'}
+  ],
+  main:{icon:'tag',l:'Mes services et tarifs',s:'Ajouter, modifier ou retirer'},
+  tiles:[['agenda','Mon agenda'],['list','Mes missions'],['doc','Mes factures'],['chart','Mes revenus'],['id','Mes pièces','à compléter'],['alert','Mes litiges']],
+  wide:{icon:'swap',l:'Espace client',s:'Passer en mode client'},
+  compteTitle:'Mon entreprise',
+  compte:[
+   {icon:'eye',t:'Ma fiche publique',s:'Photos, annonce, tarifs',b:'Modifier'},
+   {icon:'pin',t:'Adresse de référence',s:'12 avenue Foch<br>06140 Vence',b:'Modifier'},
+   {icon:'user',t:'Coordonnées et statut',s:'Micro-entreprise · Vence'}
+  ],
+  prog:3,
+  plus:[['list','Historique de mes missions'],['card','IBAN pour être payé'],['lock','Prélèvement SEPA des commissions'],['euro','Numéro fiscal (DAC7)'],['id','Numéro SAP et avance Urssaf'],['doc','CGV et contrat de commission'],['gift','Mon parrainage'],['help','Comment ça marche'],['help','Support PING']]
+ }
+};
+
+function render(){
+  const d=DATA[state.r];
+  const todo=d.todo.slice(0,state.u);
+  const extra=Math.max(0,state.u-2);
+  let h='';
+  h+=`<div class="appbar"><button class="bk" aria-label="Retour">${ic('back').replace('<svg','<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"')}</button><b>${d.title}</b><span class="sess">${d.badge}</span></div>`;
+  h+='<div class="scroll" id="scroll">';
+  h+=`<div class="id"><div class="av">${d.initial}</div><div><div class="nm">${d.name}</div><div class="sb">${d.sub}</div></div></div>`;
+  // (a)
+  h+=`<section class="blk"><h2>À faire maintenant${todo.length?`<span class="n">${todo.length}</span>`:''}</h2>`;
+  if(!todo.length) h+=`<div class="ok">${ic('check')}<span>Tout est à jour. Rien à faire maintenant.</span></div>`;
+  todo.forEach(x=>{h+=`<div class="todo ${x.tone==='red'?'red':''}"><span class="big">${ic(x.icon)}</span><span class="tx"><div class="t">${x.t}</div><div class="s">${x.s}</div></span><button class="go">${x.b}</button></div>`});
+  h+='</section>';
+  // (b)
+  h+=`<section class="blk"><h2>Mon activité</h2><div class="grid">`;
+  h+=`<button class="tile main"><span class="ic">${ic(d.main.icon)}</span><span><span class="l">${d.main.l}</span><span class="s">${d.main.s}</span></span></button>`;
+  d.tiles.forEach(t=>{h+=`<button class="tile"><span class="ic">${ic(t[0])}</span><span class="l">${t[1]}</span>${t[2]?`<span class="pill">${t[2]}</span>`:''}</button>`});
+  h+=`<button class="tile wide"><span class="ic">${ic(d.wide.icon)}</span><span><span class="l" style="display:block">${d.wide.l}</span><span style="display:block;font-size:15px;color:var(--mut);line-height:1.35">${d.wide.s}</span></span>${chev()}</button>`;
+  h+=`</div></section>`;
+  // (c)
+  h+=`<section class="blk"><h2>${d.compteTitle}</h2>`;
+  h+=`<div class="prog" role="img" aria-label="Profil complet : ${d.prog} sur 4"><div class="bar">${[0,1,2,3].map(i=>`<i class="${i<d.prog?'on':''}"></i>`).join('')}</div><span>Profil complet : ${d.prog} sur 4</span></div>`;
+  h+=`<div class="card">`;
+  d.compte.forEach(c=>{h+=`<div class="row">${c.av?`<span class="av2">${d.initial}</span>`:`<span class="sm">${ic(c.icon)}</span>`}<span class="tx"><span class="t">${c.t}</span><span class="s">${c.s}</span></span>${c.b?`<button class="edit">${c.b}</button>`:''}</div>`});
+  h+=`</div></section>`;
+  // (d)
+  h+=`<section class="blk" style="margin-bottom:8px"><details class="plus" id="plus" ${state.plus?'open':''}><summary><span class="sm">${ic('more')}</span>Aide et plus${chev()}</summary><div class="card">`;
+  d.plus.forEach(p=>{h+=`<button class="row"><span class="sm">${ic(p[0])}</span><span class="tx"><span class="t">${p[1]}</span></span>${chev()}</button>`});
+  h+=`</div></details><button class="out">Se déconnecter</button></section>`;
+  h+='</div>';
+  h+=`<nav class="tabbar" aria-label="Menu"><span>${ic('map').replace('<svg','<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}Carte</span><span>${ic('msg').replace('<svg','<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}Messages</span><span>${ic('agenda').replace('<svg','<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}Agenda</span><span class="on">${ic('user').replace('<svg','<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}Profil</span></nav>`;
+  const ph=document.getElementById('phone');
+  ph.style.setProperty('--w',state.w+'px');
+  ph.innerHTML=h;
+  document.getElementById('plus').addEventListener('toggle',e=>{state.plus=e.target.open;measure()});
+  measure();
+}
+
+function measure(){
+  const sc=document.getElementById('scroll'); if(!sc) return;
+  const ph=document.getElementById('phone');
+  const visible=sc.clientHeight;
+  const total=sc.scrollHeight;
+  let minFont=99,minTap=999,minTapName='';
+  ph.querySelectorAll('.scroll *, .tabbar *').forEach(el=>{
+    const cs=getComputedStyle(el);
+    const own=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
+    if(own){const f=parseFloat(cs.fontSize); if(f<minFont) minFont=f}
+  });
+  ph.querySelectorAll('button,summary').forEach(el=>{
+    const r=el.getBoundingClientRect(); if(!r.width) return;
+    const m=Math.min(r.height,r.width); if(m<minTap){minTap=m;minTapName=(el.textContent||'').trim().slice(0,22)}
+  });
+  const icons=[...ph.querySelectorAll('.tile .ic svg, .todo .big svg')].map(s=>s.getBoundingClientRect().width);
+  const iconMin=icons.length?Math.min(...icons):0;
+  const ecrans=(total/visible);
+  const overflowX=sc.scrollWidth>sc.clientWidth+1;
+  document.getElementById('mes').innerHTML=
+   `Largeur ${state.w} px · contenu <strong>${total} px</strong> pour un écran utile de ${visible} px = <strong>${ecrans.toFixed(1)} écran${ecrans>=2?'s':''}</strong>`+(state.plus?' (Aide et plus ouvert)':' (Aide et plus replié)')+
+   ` · plus petit texte <strong>${minFont} px</strong> · plus petite cible <strong>${Math.round(minTap)} px</strong> (${minTapName}) · plus petit pictogramme de tuile <strong>${Math.round(iconMin)} px</strong> · débordement horizontal : <strong>${overflowX?'OUI':'non'}</strong>`;
+}
+
+function bind(id,key,num){
+  document.querySelectorAll('#'+id+' button').forEach(b=>b.addEventListener('click',()=>{
+    state[key]=num?Number(b.dataset[key]||b.dataset.w):b.dataset[key];
+    document.querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+    render();
+  }));
+}
+bind('segW','w',true);
+bind('segR','r',false);
+bind('segU','u',true);
+render();
+</script>
+</body>
+</html>
