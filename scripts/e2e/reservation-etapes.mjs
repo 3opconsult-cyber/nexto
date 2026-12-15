@@ -48,10 +48,12 @@ try {
   // 1. Sans préremplissage : les 5 étapes numérotées, dans l'ordre de la maquette.
   await open(`/mission/new?pro=${PRO_ID}`)
   let b = await body()
-  const titres = ['1. Prestation', '2. Quand ?', '3. Fréquence', '4. Adresse']
+  // 15/12/2026 : « 3. Message » (replié) s'ajoute avant la fréquence ; une carte par étape, grosses pastilles.
+  const titres = ['1. Prestation', '2. Quand ?', '3. Message', '4. Fréquence', '5. Adresse']
   const pos = titres.map(t => b.toUpperCase().indexOf(t.toUpperCase()))
-  check('étapes 1 à 4 numérotées, dans l’ordre de la maquette', pos, pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])))
+  check('étapes 1 à 5 numérotées, dans l’ordre', pos, pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])))
   check('libellés « Une fois » et « Chaque semaine (4 semaines) »', '', /Une fois/.test(b) && /Chaque semaine \(4 semaines\)/.test(b))
+  check('prix en une ligne « prestation + frais de service = total » au-dessus du bouton', norm(await page.locator('[data-testid="prix-ligne"]').innerText().catch(() => '')), /^[\d\s,]+€ \+ [\d\s,]+€ de frais de service = [\d\s,]+€/.test(norm(await page.locator('[data-testid="prix-ligne"]').innerText().catch(() => ''))))
   check('bouton « Confirmer la réservation · prix »', (b.match(/Confirmer la réservation[^A-Z]{0,20}/) || [''])[0], /Confirmer la réservation · [\d\s,]+€/.test(b))
   await shot(page, 'reservation-etapes-5-app-complet')
 
@@ -91,6 +93,8 @@ try {
   // Cibles tactiles de la page.
   const petits = await page.evaluate(() => [...document.querySelectorAll('button, a[href], input[type=checkbox]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && Math.min(r.width, r.height) < 43.5 }).map(e => `${(e.getAttribute('aria-label') || e.innerText || '').trim().slice(0, 28)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`))
   check('cibles < 44 px sur l’écran', petits, petits.length === 0)
+  const bar = await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /^Confirmer/.test(x.innerText)); const cgu = document.querySelector('a[href="/cgu"]'); if (!b || !cgu) return null; window.scrollTo(0, document.documentElement.scrollHeight); return { barreTop: Math.round(b.parentElement.getBoundingClientRect().top), dernierTexteBas: Math.round(cgu.getBoundingClientRect().bottom) } })
+  check('en bas de page, rien n’est caché sous la barre du bouton', bar, !!bar && bar.dernierTexteBas <= bar.barreTop)
   check('aucune réservation créée (book_service / book_slot jamais envoyés)', bookAttempts, bookAttempts === 0)
   check('erreurs de page', errs, errs.length === 0)
   await c.close()

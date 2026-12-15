@@ -13,8 +13,9 @@ import { startCheckout, usePaymentsActive } from '@/lib/paymentsClient'
 import { shortName } from '@/lib/ratePrompt'
 import { TRADES, cesuEligible } from '@/lib/trades'
 import { EUR } from '@/lib/invoice-pdf'
-import { fetchSlots, dayLabel, hhmm, slotEnd, type Slot } from '@/lib/slots'
-import Calendar, { type CalEvent } from '@/components/calendar/Calendar'
+import { fetchSlots, dayLabel, hhmm, type Slot } from '@/lib/slots'
+import { SlotPicker } from '@/components/BigPick'
+import StepCard, { STEP_ICON as ICON } from '@/components/StepCard'
 import { AVANCE_IMMEDIATE_ACTIVE, isEligible, partClientCents } from '@/lib/creditImpot'
 import { systemSender } from '@/lib/systemMessage'
 import { notifyOther } from '@/lib/notify'
@@ -76,18 +77,24 @@ function lineInfo(cols: any, qtyStr: string, mode: 'forfait' | 'horaire' | null)
   return { cents: cols.base_price_cents, minutes: Math.round(Number(cols.included_hours ?? 2) * 60), err: null, m, q: 1 }
 }
 
-// − valeur + : heures ou quantité, sans clavier (le champ reste modifiable).
+// − valeur + : heures ou quantité, sans clavier (le champ reste modifiable). Gros boutons de 56 px, chiffre de 32 px.
 function Stepper({ value, onChange, step, min, max, suffix, id }: { value: string; onChange: (v: string) => void; step: number; min: number; max: number; suffix: string; id?: string }) {
   const n = Number(String(value).replace(',', '.')) || 0
   const set = (v: number) => onChange(String(Math.round(Math.min(max, Math.max(min, v)) * 100) / 100))
-  const b: React.CSSProperties = { width: 48, height: 48, borderRadius: '50%', border: '1.5px solid #CFDAD7', background: '#fff', color: '#123644', fontSize: 22, fontWeight: 700, cursor: 'pointer', flex: 'none', display: 'grid', placeItems: 'center' }
+  const b = (off: boolean): React.CSSProperties => ({ width: 56, height: 56, borderRadius: '50%', border: 'none', background: off ? '#DCE5E3' : '#123644', color: '#fff', cursor: off ? 'default' : 'pointer', flex: 'none', display: 'grid', placeItems: 'center', padding: 0 })
   return (
-    <span id={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-      <button type="button" aria-label="Moins" onClick={() => set(n - step)} style={b}>−</button>
-      <input type="number" inputMode="decimal" value={value} onChange={e => onChange(e.target.value)} min={min} max={max} step={step} aria-label={suffix}
-        style={{ width: 72, minHeight: 48, textAlign: 'center', border: '1.5px solid #CFDAD7', borderRadius: 12, fontSize: 18, fontWeight: 700, color: '#123644', boxSizing: 'border-box' }} />
-      <button type="button" aria-label="Plus" onClick={() => set(n + step)} style={b}>+</button>
-      <span style={{ fontSize: 16, color: '#4E6470' }}>{suffix}</span>
+    <span id={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+      <button type="button" aria-label="Moins" disabled={n <= min} onClick={() => set(n - step)} style={b(n <= min)}>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
+      </button>
+      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 70 }}>
+        <input type="number" inputMode="decimal" value={value} onChange={e => onChange(e.target.value)} min={min} max={max} step={step} aria-label={suffix}
+          style={{ width: 70, minHeight: 48, textAlign: 'center', border: 'none', background: 'transparent', fontFamily: 'Quicksand, sans-serif', fontSize: 32, lineHeight: 1.1, fontWeight: 700, color: '#123644', padding: 0, boxSizing: 'border-box', MozAppearance: 'textfield' }} />
+        <span style={{ fontSize: 15, color: '#4E6470', fontWeight: 600, lineHeight: 1.2 }}>{suffix}</span>
+      </span>
+      <button type="button" aria-label="Plus" disabled={n >= max} onClick={() => set(n + step)} style={b(n >= max)}>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
     </span>
   )
 }
@@ -125,6 +132,8 @@ function MissionForm() {
   const [openWhen, setOpenWhen] = useState(false)
   const [openAddr, setOpenAddr] = useState(false)
   const [weekly, setWeekly] = useState(false)
+  // Message au prestataire : replié par défaut (étape 3), ouvert d'office s'il est déjà rempli.
+  const [openMsg, setOpenMsg] = useState(false)
   const article: any = selId ? (catalog?.find(x => x.id === selId) ?? null) : null
   const serviceId = article ? article.id as string : null
   // Adresse d'intervention : celle du profil par défaut, confirmée par le client (Romain 31/10).
@@ -285,10 +294,6 @@ function MissionForm() {
   // Même calendrier que l'agenda et les disponibilités du pro : le client ne voit que les créneaux libres
   // ASSEZ LONGS pour la durée commandée (14/12, Romain : « les 4 heures doivent coïncider avec le planning »).
   const fitting = (slots ?? []).filter(x => x.duration_minutes >= totalMinutes)
-  const slotEvents: CalEvent[] = fitting.filter(x => new Date(x.starts_at) > new Date()).map(x => ({
-    id: x.id, start: new Date(x.starts_at), end: slotEnd(x), kind: 'free', title: 'Disponible',
-    selected: x.id === slotId, onClick: () => setSlotId(x.id),
-  }))
   const chosen = fitting.find(x => x.id === slotId) || null
   const needsSlot = fitting.length > 0
   const tooShort = !!slots && slots.length > 0 && fitting.length === 0
@@ -325,7 +330,7 @@ function MissionForm() {
     if (!validate()) return
     // Message au prestataire : ni téléphone, ni e-mail, ni site (le contact passe par PING).
     const leak = filterMessage(description).reasons.filter(r => r !== 'coordonnées hors plateforme')
-    if (leak.length) { setError(`Message : retirez ${leak.join(', ')}. Le contact passe par PING.`); return }
+    if (leak.length) { setOpenMsg(true); setError(`Message : retirez ${leak.join(', ')}. Le contact passe par PING.`); return }
     submit()
   }
 
@@ -553,15 +558,14 @@ function MissionForm() {
     if (next.every(x => x.status === 'ok')) { const f = next.find(x => x.txId); if (f?.txId) goAfter(f.txId) }
   }
 
-  const sectionTitle: React.CSSProperties = { font: '700 18px/1.5 Quicksand, sans-serif', color: '#123644', margin: '36px 0 14px' }
-  const chip = (on: boolean): React.CSSProperties => ({ display: 'inline-flex', alignItems: 'center', minHeight: 48, padding: '10px 20px', borderRadius: 999, border: on ? '1px solid #123644' : '1px solid #CFDAD7', background: on ? '#123644' : '#fff', color: on ? '#fff' : '#123644', fontWeight: 600, fontSize: 16, cursor: 'pointer', fontFamily: 'inherit' })
+  const chip = (on: boolean): React.CSSProperties => ({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: 56, padding: '8px 14px', borderRadius: 16, border: on ? '2px solid #123644' : '2px solid transparent', background: on ? '#123644' : '#EEF3F2', color: on ? '#fff' : '#123644', fontWeight: 700, fontSize: 16, lineHeight: 1.3, cursor: 'pointer', fontFamily: 'inherit' })
   const card: React.CSSProperties = { marginBottom: 12 }
   // Étape repliée : la valeur déjà connue (venue de la carte ou du profil) en une ligne, « Modifier » la rouvre.
   const folded = (value: string, onOpen: (() => void) | null, what: string) => (
-    <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0', minHeight: 56 }}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M5 12l5 5 9-10" /></svg>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 17, lineHeight: 1.5, fontWeight: 700, color: '#123644', overflowWrap: 'anywhere' }}>{value}</span>
-      {onOpen && <button type="button" onClick={onOpen} aria-label={`Modifier : ${what}`} style={{ minHeight: 48, minWidth: 48, border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 16, cursor: 'pointer', flexShrink: 0 }}>Modifier</button>}
+    <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, marginBottom: 0 }}>
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M5 12l5 5 9-10" /></svg>
+      <span style={{ flex: 1, minWidth: 0, fontSize: 18, lineHeight: 1.4, fontWeight: 700, color: '#123644', overflowWrap: 'anywhere' }}>{value}</span>
+      {onOpen && <button type="button" onClick={onOpen} aria-label={`Modifier : ${what}`} style={{ minHeight: 48, minWidth: 48, padding: '0 6px', border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 17, cursor: 'pointer', flexShrink: 0 }}>Modifier</button>}
     </div>
   )
   const svcLabel = article ? prestationName(article) : (pro ? (TRADES[pro.trade] || pro.trade) : '')
@@ -571,43 +575,63 @@ function MissionForm() {
   const whenText = chosen ? `${dayLabel(chosen.starts_at)} à ${hhmm(chosen.starts_at)}` : wantedAt ? `${dayLabel(new Date(wantedAt).toISOString())} à ${hhmm(new Date(wantedAt).toISOString())}` : ''
   const addrFolded = !openAddr && !!profileAddress && addr.mode === 'profil'
   const nOk = results ? results.filter(r => r.status === 'ok').length : 0
+  const msgOpen = openMsg || description.trim() !== ''
+  // Estimation affichée à côté des heures d'un forfait avec heures en plus (affichage seulement ; le prix réel suit la durée réelle).
+  const overtimeEstimate = hasOvertime ? pricing.base_price_cents + Math.max(0, Math.round((mainHours - Number(pricing.included_hours)) * pricing.hourly_rate_cents)) : 0
+  const bigPrice = (cents: number, approx = false) => (
+    <span data-testid="prix-ligne-1" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', marginLeft: 'auto' }}>
+      {approx && <span style={{ fontSize: 15, color: '#4E6470' }}>environ</span>}
+      <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 28, lineHeight: 1.2, color: '#123644', whiteSpace: 'nowrap' }}>{EUR(cents)}</span>
+    </span>
+  )
+  const hint: React.CSSProperties = { display: 'block', fontSize: 15, lineHeight: 1.5, color: '#4E6470', marginTop: 12 }
+  const qLabel: React.CSSProperties = { display: 'block', fontSize: 17, color: '#123644', fontWeight: 700, marginBottom: 12 }
+  const errP: React.CSSProperties = { color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '10px 0 0' }
 
   return (
-    <div className="aere a-lift" style={{ minHeight: '100vh', background: '#fff' }}>
+    <div className="aere a-lift" style={{ minHeight: '100vh', background: '#F3F6F5' }}>
       <div style={{ padding: '10px 20px 12px', background: '#fff' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <button type="button" onClick={() => router.back()} aria-label="Retour" style={{ color: '#123644', background: 'none', border: 'none', width: 44, height: 44, marginLeft: -12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <button type="button" onClick={() => router.back()} aria-label="Retour" style={{ color: '#123644', background: 'none', border: 'none', width: 48, height: 48, marginLeft: -12, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
-          <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 20, color: '#123644', margin: 0 }}>{proName ? `Réserver ${proName}` : 'Réserver'}</h1>
+          <h1 style={{ fontFamily: 'Quicksand, sans-serif', fontSize: 22, color: '#123644', margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{proName ? `Réserver ${proName}` : 'Réserver'}</h1>
         </div>
       </div>
 
-      <div style={{ background: '#fff', padding: '4px 20px 24px', minHeight: 'calc(100vh - 110px)' }}>
-        <div style={{ ...sectionTitle, marginTop: 16 }}>1. Prestation</div>
+      <div style={{ padding: '16px 16px 16px', minHeight: 'calc(100vh - 110px)' }}>
+        <StepCard n={1} title="Prestation" icon={ICON.svc}>
         {missingService && (
           <div style={{ padding: 16, borderRadius: 14, background: '#FFF4DD', fontSize: 15, color: '#7A4D00', marginBottom: 16, lineHeight: 1.55 }}>
             Cette prestation n&apos;est plus proposée par ce prestataire.{options.length > 1 ? ' Choisissez-en une autre ci-dessous.' : ''}
           </div>
         )}
-        {svcFolded ? folded(`${svcLabel}${pricing ? ` · ${toFix ? PRICE_TO_SET_LABEL.toLowerCase() : (pricingShort(pricing) ?? '')}` : ''}`, options.length > 1 ? () => setOpenSvc(true) : null, 'prestation') : (
+        {svcFolded ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 64 }}>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b style={{ display: 'block', fontFamily: 'Quicksand, sans-serif', fontSize: 20, lineHeight: 1.3, color: '#123644', overflowWrap: 'anywhere' }}>{svcLabel}</b>
+              {options.length > 1 && <button type="button" onClick={() => setOpenSvc(true)} aria-label="Modifier : prestation" style={{ minHeight: 48, padding: 0, border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 17, cursor: 'pointer' }}>Modifier</button>}
+            </span>
+            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 28, color: '#123644', whiteSpace: 'nowrap' }}>{toFix ? PRICE_TO_SET_LABEL : (pricingShort(pricing) ?? '')}</span>
+          </div>
+        ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {options.map(o => {
               const on = !missingService && (o.id ?? null) === (article ? article.id : null)
               const photo = prestationPhotoUrl(o.photo_path)
               return (
                 <button key={o.id ?? 'primary'} type="button" aria-pressed={on} onClick={() => { setSelId(o.id); setError(''); setQuantity('') }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', minHeight: 64, textAlign: 'left', padding: '14px 14px', borderRadius: 14, cursor: 'pointer', border: on ? '2px solid #12B39C' : '2px solid transparent', background: on ? 'rgba(18,179,156,.07)' : '#F6F9F8' }}>
+                  style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', minHeight: 72, textAlign: 'left', padding: '12px 14px', borderRadius: 16, cursor: 'pointer', border: on ? '2px solid #12B39C' : '2px solid transparent', background: on ? 'rgba(18,179,156,.07)' : '#F6F9F8' }}>
                   {photo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={photo} alt="" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none' }}
-                      style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', flexShrink: 0, background: '#F3F6F5' }} />
+                      style={{ width: 56, height: 56, borderRadius: 12, objectFit: 'cover', flexShrink: 0, background: '#F3F6F5' }} />
                   )}
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644' }}>{o.name}</span>
+                    <span style={{ display: 'block', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, color: '#123644', overflowWrap: 'anywhere' }}>{o.name}</span>
                     <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 2 }}>{pricingSummary(o.cols)}</span>
                   </span>
-                  <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(o.cols) ?? PRICE_TO_SET_LABEL}</span>
+                  <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644', whiteSpace: 'nowrap' }}>{pricingShort(o.cols) ?? PRICE_TO_SET_LABEL}</span>
                 </button>
               )
             })}
@@ -615,143 +639,156 @@ function MissionForm() {
         )}
 
         {toFix ? (
-          <div style={{ marginTop: 16, marginBottom: 16 }}>
+          <div style={{ marginTop: 16 }}>
             <div style={{ padding: 18, borderRadius: 14, background: '#F6F9F8', fontSize: 16, color: '#123644', lineHeight: 1.6, marginBottom: 20 }}>
               <b>Prix à fixer.</b> Ce prestataire n&apos;a pas encore indiqué son prix pour cette prestation, elle n&apos;est donc
               pas réservable pour l&apos;instant. Vous pouvez lui écrire : rien n&apos;est réservé tant qu&apos;un prix n&apos;est pas accepté.
             </div>
             {error && <p style={{ color: '#B3402F', fontSize: 15, marginBottom: 12 }}>{error}</p>}
             <button onClick={contactPro} disabled={contactBusy}
-              style={{ width: '100%', minHeight: 54, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 15, borderRadius: 16, opacity: contactBusy ? 0.7 : 1 }}>
+              style={{ width: '100%', minHeight: 56, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 15, borderRadius: 16, opacity: contactBusy ? 0.7 : 1 }}>
               {contactBusy ? 'Ouverture…' : 'Écrire au prestataire'}
             </button>
           </div>
         ) : (<>
-        {/* Quantité de la prestation choisie, JUSTE sous elle (14/12, Romain : « on n'a pas accès au nombre d'heures »). */}
-        <div style={{ ...card, marginTop: 16 }}>
+        {/* Durée ou quantité de la prestation choisie, JUSTE sous elle : grand sélecteur − / +, prix recalculé à côté. */}
+        {(hasFlat && hasHourly && !hasOvertime) || hasOvertime || unit || (mode === 'horaire' && !hasOvertime) ? <div style={{ height: 1, background: '#E3EAE8', margin: '16px 0' }} /> : pricing ? <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 8 }}>{pricingSummary(pricing)}</span> : null}
+        <div>
           {hasFlat && hasHourly && !hasOvertime && (
             <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
               {(['forfait', 'horaire'] as const).map(t => (
-                <button key={t} type="button" onClick={() => setMode(t)}
-                  style={{ flex: 1, minWidth: 0, minHeight: 56, padding: '12px 8px', borderRadius: 14, border: mode === t ? '2px solid #12B39C' : '2px solid transparent', background: mode === t ? 'rgba(18,179,156,.07)' : '#F6F9F8', fontWeight: 700, fontSize: 16, color: '#123644' }}>
+                <button key={t} type="button" aria-pressed={mode === t} onClick={() => setMode(t)}
+                  style={{ flex: 1, minWidth: 0, minHeight: 64, padding: '10px 8px', borderRadius: 16, border: mode === t ? '2px solid #12B39C' : '2px solid transparent', background: mode === t ? 'rgba(18,179,156,.07)' : '#F6F9F8', fontWeight: 700, fontSize: 17, lineHeight: 1.3, color: '#123644' }}>
                   {t === 'forfait' ? `Forfait ${EUR(pricing.base_price_cents)}` : `À l'heure ${EUR(pricing.hourly_rate_cents)}/h`}
                 </button>
               ))}
             </div>
           )}
           {hasOvertime && (
-            <div id="mn-hours">
-              <span style={{ display: 'block', fontSize: 16, color: '#123644', fontWeight: 600, marginBottom: 10 }}>Heures prévues</span>
-              <Stepper value={estimatedHours} onChange={v => setEstimatedHours(v)} step={0.5} min={Number(pricing.included_hours) || 0.5} max={12} suffix="h" />
-              <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginTop: 8, lineHeight: 1.5 }}>
-                Forfait {EUR(pricing.base_price_cents)} pour {String(pricing.included_hours).replace('.', ',')} h, puis {EUR(pricing.hourly_rate_cents)}/h.
-                {mainHours > Number(pricing.included_hours) && <> Pour {String(mainHours).replace('.', ',')} h : environ <b style={{ color: '#123644' }}>{EUR(pricing.base_price_cents + Math.round((mainHours - Number(pricing.included_hours)) * pricing.hourly_rate_cents))}</b> (réglé selon la durée réelle).</>}
-              </span>
+            <div id="mn-hours" style={{ scrollMarginBottom: 220 }}>
+              <span style={qLabel}>Combien d’heures ?</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Stepper value={estimatedHours} onChange={v => setEstimatedHours(v)} step={0.5} min={Number(pricing.included_hours) || 0.5} max={12} suffix="heures" />
+                {bigPrice(overtimeEstimate, mainHours > Number(pricing.included_hours))}
+              </div>
+              <span style={hint}>Forfait {EUR(pricing.base_price_cents)} pour {String(pricing.included_hours).replace('.', ',')} h, puis {EUR(pricing.hourly_rate_cents)}/h, réglé selon la durée réelle.</span>
             </div>
           )}
           {unit && (
-            <div id="mn-qty">
-              <span style={{ display: 'block', fontSize: 16, color: '#123644', fontWeight: 600, marginBottom: 10 }}>{UNIT_META[unit].qtyLabel}</span>
-              <Stepper value={quantity} onChange={v => { setQuantity(v); if (fieldErr?.field === 'qty') setFieldErr(null) }} step={UNIT_META[unit].step} min={UNIT_META[unit].min} max={UNIT_META[unit].max} suffix={UNIT_META[unit].plural} />
-              <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginTop: 8 }}>{pricingShort(pricing)}{mainMin ? ` · minimum ${mainMin}` : ''}</span>
+            <div id="mn-qty" style={{ scrollMarginBottom: 220 }}>
+              <span style={qLabel}>{UNIT_META[unit].qtyLabel}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Stepper value={quantity} onChange={v => { setQuantity(v); if (fieldErr?.field === 'qty') setFieldErr(null) }} step={UNIT_META[unit].step} min={UNIT_META[unit].min} max={UNIT_META[unit].max} suffix={UNIT_META[unit].plural} />
+                {bigPrice(subtotalCents)}
+              </div>
+              <span style={hint}>{pricingShort(pricing)}{mainMin ? ` · minimum ${mainMin}` : ''}</span>
             </div>
           )}
           {mode === 'horaire' && !hasOvertime && !unit && (
-            <div id="mn-hours">
-              <span style={{ display: 'block', fontSize: 16, color: '#123644', fontWeight: 600, marginBottom: 10 }}>Nombre d’heures</span>
-              <Stepper value={estimatedHours} onChange={v => { setEstimatedHours(v); if (fieldErr?.field === 'hours') setFieldErr(null) }} step={0.5} min={0.5} max={12} suffix="h" />
-              <span style={{ display: 'block', fontSize: 14, color: '#4E6470', marginTop: 8 }}>{EUR(pricing.hourly_rate_cents)}/h{mainMin ? ` · minimum ${mainMin} h` : ''} · ajusté au temps réel à la fin</span>
+            <div id="mn-hours" style={{ scrollMarginBottom: 220 }}>
+              <span style={qLabel}>Combien d’heures ?</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Stepper value={estimatedHours} onChange={v => { setEstimatedHours(v); if (fieldErr?.field === 'hours') setFieldErr(null) }} step={0.5} min={0.5} max={12} suffix="heures" />
+                {bigPrice(subtotalCents)}
+              </div>
+              <span style={hint}>{EUR(pricing.hourly_rate_cents)}/h{mainMin ? ` · minimum ${mainMin} h` : ''} · ajusté au temps réel à la fin</span>
             </div>
           )}
-          {(fieldErr?.field === 'qty' || fieldErr?.field === 'hours') && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '8px 0 0' }}>{fieldErr.msg}</p>}
+          {(fieldErr?.field === 'qty' || fieldErr?.field === 'hours') && <p role="alert" style={errP}>{fieldErr.msg}</p>}
         </div>
 
         {/* Autres prestations du même prestataire dans la même commande (une mission, une facture). */}
         {extraInfos.map(x => (
-          <div key={x.i} style={{ ...card, padding: 14, borderRadius: 14, background: '#F6F9F8' }}>
+          <div key={x.i} style={{ marginTop: 16, padding: 14, borderRadius: 16, background: '#F6F9F8' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <b style={{ flex: 1, minWidth: 0, fontSize: 16, color: '#123644', overflowWrap: 'anywhere' }}>{x.name}</b>
-              <span style={{ fontWeight: 700, color: '#123644', whiteSpace: 'nowrap' }}>{x.cents > 0 ? EUR(x.cents) : ''}</span>
-              <button type="button" aria-label={`Retirer ${x.name}`} onClick={() => setExtras(l => l.filter((_, k) => k !== x.i))} style={{ width: 44, height: 44, border: 'none', background: 'none', color: '#4E6470', fontSize: 20, cursor: 'pointer' }}>×</button>
+              <b style={{ flex: 1, minWidth: 0, fontSize: 17, color: '#123644', overflowWrap: 'anywhere' }}>{x.name}</b>
+              <span style={{ fontWeight: 700, fontSize: 18, color: '#123644', whiteSpace: 'nowrap' }}>{x.cents > 0 ? EUR(x.cents) : ''}</span>
+              <button type="button" aria-label={`Retirer ${x.name}`} onClick={() => setExtras(l => l.filter((_, k) => k !== x.i))} style={{ width: 48, height: 48, border: 'none', background: 'none', color: '#4E6470', fontSize: 24, cursor: 'pointer' }}>×</button>
             </div>
             {x.m === 'unit' && unitOf(x.cols) && <div style={{ marginTop: 8 }}><Stepper value={x.e.qty} onChange={v => setExtras(l => l.map((e, k) => k === x.i ? { ...e, qty: v } : e))} step={UNIT_META[unitOf(x.cols)!].step} min={UNIT_META[unitOf(x.cols)!].min} max={UNIT_META[unitOf(x.cols)!].max} suffix={UNIT_META[unitOf(x.cols)!].plural} /></div>}
-            {x.m === 'horaire' && <div style={{ marginTop: 8 }}><Stepper value={x.e.qty} onChange={v => setExtras(l => l.map((e, k) => k === x.i ? { ...e, qty: v } : e))} step={0.5} min={0.5} max={12} suffix="h" /></div>}
-            <span style={{ display: 'block', fontSize: 14, color: x.err ? '#B3402F' : '#4E6470', marginTop: 6 }}>{x.err || pricingShort(x.cols)}</span>
+            {x.m === 'horaire' && <div style={{ marginTop: 8 }}><Stepper value={x.e.qty} onChange={v => setExtras(l => l.map((e, k) => k === x.i ? { ...e, qty: v } : e))} step={0.5} min={0.5} max={12} suffix="heures" /></div>}
+            <span style={{ display: 'block', fontSize: 15, color: x.err ? '#B3402F' : '#4E6470', marginTop: 8 }}>{x.err || pricingShort(x.cols)}</span>
           </div>
         ))}
         {orderOk && options.filter(o => !priceToSet(o.cols) && (o.id ?? null) !== (article ? article.id : null) && !extras.some(e => e.id === o.id)).length > 0 && (
           addOpen ? (
-            <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {options.filter(o => !priceToSet(o.cols) && (o.id ?? null) !== (article ? article.id : null) && !extras.some(e => e.id === o.id)).map(o => (
                 <button key={o.id ?? 'primary'} type="button" onClick={() => {
                   const u = unitOf(o.cols); const flat = o.cols.base_price_cents > 0
                   const mn = Number(o.cols.min_quantity) || 0
                   setExtras(l => [...l, { id: o.id, qty: u ? String(Math.max(mn, UNIT_META[u].min)) : flat ? '1' : String(Math.max(mn, 2)), mode: flat ? 'forfait' : 'horaire' }]); setAddOpen(false)
-                }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '10px 14px', borderRadius: 14, border: '1px solid #CFDAD7', background: '#fff', textAlign: 'left', cursor: 'pointer' }}>
+                }} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 60, padding: '10px 14px', borderRadius: 14, border: '1px solid #CFDAD7', background: '#fff', textAlign: 'left', cursor: 'pointer', fontSize: 16 }}>
                   <span style={{ flex: 1, minWidth: 0, fontWeight: 700, color: '#123644', overflowWrap: 'anywhere' }}>{o.name}</span>
                   <span style={{ color: '#4E6470', whiteSpace: 'nowrap' }}>{pricingShort(o.cols)}</span>
                 </button>
               ))}
             </div>
           ) : (
-            <button type="button" onClick={() => setAddOpen(true)} style={{ ...card, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 52, borderRadius: 999, border: '1.5px dashed #12B39C', background: '#fff', color: '#0B6B5F', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>
+            <button type="button" onClick={() => setAddOpen(true)} style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 56, borderRadius: 16, border: '2px dashed #12B39C', background: '#fff', color: '#0B6B5F', fontWeight: 700, fontSize: 17, cursor: 'pointer' }}>
               + Ajouter une prestation
             </button>
           )
         )}
+        </>)}
+        </StepCard>
 
-        <label style={{ display: 'block', margin: '20px 0 0' }}>
-          <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Message au prestataire (facultatif)</span>
-          <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} placeholder="Ex. : code de la porte, chemises sur cintre, animaux…"
-            style={{ display: 'block', width: '100%', marginTop: 10, border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '14px 16px', fontSize: 16, lineHeight: 1.5, fontFamily: 'inherit', boxSizing: 'border-box' }} />
-        </label>
-
-        <div style={sectionTitle}>2. Quand ? {proName && <span style={{ display: 'block', font: '500 15px/1.5 Inter, sans-serif', color: '#4E6470', marginTop: 4 }}>créneaux ouverts par {proName}</span>}</div>
-        <div id={needsSlot ? 'mn-slot' : 'mn-date'}>
+        {!toFix && <>
+        <StepCard n={2} title="Quand ?" icon={ICON.cal} sub={needsSlot && proName ? `Créneaux ouverts par ${proName}` : undefined}>
+        <div id={needsSlot ? 'mn-slot' : 'mn-date'} style={{ scrollMarginBottom: 220 }}>
           {tooShort && <p style={{ fontSize: 15, color: '#6F4F12', background: 'rgba(242,169,59,.12)', borderRadius: 12, padding: '10px 14px', margin: '0 0 12px', lineHeight: 1.5 }}>Aucun créneau publié assez long pour {Math.round(totalMinutes / 6) / 10} h : proposez une date, le prestataire confirmera.</p>}
           {whenFolded ? folded(whenText, () => setOpenWhen(true), 'date et heure') : needsSlot ? (
-            <div style={card}>
-              <Calendar events={slotEvents} views={['week', 'day']} defaultView="week" initialDate={slotEvents[0]?.start} />
-              <div style={{ fontSize: 15, color: chosen ? '#0B6F63' : '#4E6470', fontWeight: chosen ? 700 : 400, marginTop: 12 }}>
-                {chosen ? `Créneau choisi : ${dayLabel(chosen.starts_at)} à ${hhmm(chosen.starts_at)}` : 'Touchez un créneau disponible publié par le prestataire.'}
+            <div>
+              <SlotPicker slots={fitting.filter(x => new Date(x.starts_at) > new Date())} value={slotId} onPick={id => { setSlotId(id); if (fieldErr?.field === 'slot') setFieldErr(null) }} />
+              <div style={{ fontSize: 16, color: chosen ? '#0B6F63' : '#4E6470', fontWeight: chosen ? 700 : 400, marginTop: 14, lineHeight: 1.5 }}>
+                {chosen ? `Créneau choisi : ${dayLabel(chosen.starts_at)} à ${hhmm(chosen.starts_at)}` : 'Touchez un jour, puis une heure.'}
               </div>
-              {fieldErr?.field === 'slot' && !chosen && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '8px 0 0' }}>{fieldErr.msg}</p>}
+              {fieldErr?.field === 'slot' && !chosen && <p role="alert" style={errP}>{fieldErr.msg}</p>}
             </div>
           ) : (
-            <div style={card}>
-              <span style={{ fontSize: 16, color: '#123644', fontWeight: 600 }}>Date et heure souhaitées</span>
-              <div style={{ marginTop: 12 }}><DayTimePicker value={wantedAt} onChange={v => { setWantedAt(v); if (fieldErr?.field === 'date') setFieldErr(null) }} /></div>
-              {fieldErr?.field === 'date' && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '8px 0 0' }}>{fieldErr.msg}</p>}
+            <div>
+              <DayTimePicker big value={wantedAt} onChange={v => { setWantedAt(v); if (fieldErr?.field === 'date') setFieldErr(null) }} />
+              {fieldErr?.field === 'date' && <p role="alert" style={errP}>{fieldErr.msg}</p>}
             </div>
           )}
         </div>
+        </StepCard>
 
-        <div style={sectionTitle}>3. Fréquence</div>
-        <div style={card} data-step="frequence">
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        <StepCard n={3} title="Message" icon={ICON.chat} sub="Facultatif">
+          {msgOpen ? (
+            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} aria-label="Message au prestataire" placeholder="Ex. : code de la porte, chemises sur cintre, animaux…"
+              style={{ display: 'block', width: '100%', border: '1.5px solid #CFDAD7', borderRadius: 14, padding: '14px 16px', fontSize: 16, lineHeight: 1.5, fontFamily: 'inherit', boxSizing: 'border-box' }} />
+          ) : (
+            <button type="button" onClick={() => setOpenMsg(true)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 56, borderRadius: 16, border: '2px dashed #12B39C', background: '#fff', color: '#0B6B5F', fontWeight: 700, fontSize: 17, cursor: 'pointer' }}>
+              Écrire un message au prestataire
+            </button>
+          )}
+        </StepCard>
+
+        <StepCard n={4} title="Fréquence" icon={ICON.repeat}>
+        <div data-step="frequence">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
             {([['once', 'Une fois'], ['weekly', 'Chaque semaine (4 semaines)']] as const).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={(k === 'weekly') === weekly} onClick={() => { setWeekly(k === 'weekly'); setResults(null) }} style={chip((k === 'weekly') === weekly)}>{l}</button>
             ))}
           </div>
           {weekly && <p style={{ color: '#4E6470', fontSize: 15, lineHeight: 1.55, margin: '12px 0 0' }}>Même jour, même heure, pendant 4 semaines : une mission (et une facture) par passage. Les semaines où le créneau est déjà pris sont signalées.</p>}
         </div>
+        </StepCard>
 
-        <div style={sectionTitle}>4. Adresse</div>
-        <div id="mn-addr">
+        <StepCard n={5} title="Adresse" icon={ICON.pin}>
+        <div id="mn-addr" style={{ scrollMarginBottom: 220 }}>
           {addrFolded ? folded(`${profileAddress} (votre profil)`, () => setOpenAddr(true), 'adresse') : (
-            <div style={card}>
-              <AddressChoice profileAddress={profileAddress} value={addr} onChange={v => { setAddr(v); if (fieldErr?.field === 'addr') setFieldErr(null) }}
-                error={fieldErr?.field === 'addr' ? fieldErr.msg : undefined} />
-            </div>
+            <AddressChoice profileAddress={profileAddress} value={addr} onChange={v => { setAddr(v); if (fieldErr?.field === 'addr') setFieldErr(null) }}
+              error={fieldErr?.field === 'addr' ? fieldErr.msg : undefined} />
           )}
         </div>
+        </StepCard>
 
         {cesuEligible(serviceTrade) && (
-          <>
-            <div style={sectionTitle}>5. Paiement</div>
-            <div style={card}>
+          <StepCard n={6} title="Paiement" icon={ICON.card}>
               {cesuOk ? (<>
-                <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
                   {([[false, 'Virement sur facture'], [true, 'Payer en CESU']] as const).map(([v, l]) => (
                     <button key={String(v)} type="button" aria-pressed={payCesu === v} onClick={() => setPayCesu(v)} style={chip(payCesu === v)}>{l}</button>
                   ))}
@@ -763,15 +800,14 @@ function MissionForm() {
               </>) : (
                 <p style={{ color: '#4E6470', fontSize: 15, lineHeight: 1.55, margin: 0 }}>Virement sur facture : ce prestataire n&apos;accepte pas le CESU préfinancé.</p>
               )}
-            </div>
-          </>
+          </StepCard>
         )}
 
         {/* Prix figé : un seul montant à l'écran ; les montants envoyés en base ne changent pas. */}
-        <div style={{ background: 'rgba(18,179,156,.08)', borderRadius: 16, padding: 20, marginBottom: 24 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, color: '#123644' }}>Prix figé</span>
-            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 24, color: '#123644' }} data-testid="prix-un">{EUR(totalTtc)}</span>
+        <div style={{ background: 'rgba(18,179,156,.1)', borderRadius: 20, padding: 18, marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
+            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 20, color: '#123644' }}>Prix figé</span>
+            <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 28, color: '#123644' }} data-testid="prix-un">{EUR(totalTtc)}</span>
           </div>
           {orderMode && (
             <div data-testid="lignes" style={{ marginTop: 10, fontSize: 15, color: '#123644', lineHeight: 1.6 }}>
@@ -805,8 +841,8 @@ function MissionForm() {
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '4px 0', marginBottom: 24 }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2.2" style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true"><path d="M12 2l8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '4px 4px', marginBottom: 16 }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2.2" style={{ flexShrink: 0 }} aria-hidden="true"><path d="M12 2l8 4v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
           <span style={{ fontSize: 15, color: '#123644', lineHeight: 1.6 }}>
             {needsAccept && <>Le prestataire confirme sous 24 h. </>}
             Annulation gratuite tant que le prestataire n&apos;est pas en route. <a href="/cgu" target="_blank" rel="noopener" style={{ color: '#097A6C', fontWeight: 700 }}>Conditions générales</a>
@@ -816,7 +852,7 @@ function MissionForm() {
         {error && <p role="alert" style={{ color: '#B3402F', fontSize: 15, marginBottom: 12 }}>{error}</p>}
 
         {results && (
-          <div id="mn-results" role="status" style={{ ...card, background: '#FFF7ED', borderRadius: 16, padding: 18 }}>
+          <div id="mn-results" role="status" style={{ ...card, background: '#FFF7ED', borderRadius: 16, padding: 18, scrollMarginBottom: 220 }}>
             <b style={{ fontSize: 17, color: '#123644' }}>{nOk} réservation{nOk > 1 ? 's' : ''} envoyée{nOk > 1 ? 's' : ''} sur {results.length}</b>
             <p style={{ fontSize: 15, lineHeight: 1.55, color: '#4E6470', margin: '6px 0 10px' }}>Chacune est indépendante : les réservations envoyées ne sont pas annulées.</p>
             {results.map(r => (
@@ -831,15 +867,23 @@ function MissionForm() {
             {nOk > 0 && <button type="button" onClick={() => goAfter(results.find(r => r.txId)!.txId!)} style={{ width: '100%', minHeight: 48, marginTop: 8, border: 'none', background: 'none', color: '#097A6C', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>Ouvrir le chat avec le prestataire</button>}
           </div>
         )}
+        </>}
+      </div>
 
-        {/* Bouton collant au-dessus de la barre du bas : jamais sous le pli (audit 19/11, correction 10). */}
-        <div style={{ position: 'sticky', bottom: 'var(--tabbar-h, 0px)', zIndex: 20, margin: '0 -20px', padding: '12px 20px calc(12px + env(safe-area-inset-bottom, 0px))', background: '#fff', boxShadow: '0 -1px 0 #EEF2F1' }}>
-          <button onClick={onConfirmClick} disabled={!pro || !mode || creating || paymentsOn === null || missingService || !!results} style={{ width: '100%', minHeight: 56, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 17, padding: 14, borderRadius: 16, opacity: creating || results ? 0.7 : (!chosen && !wantedAt) ? 0.55 : 1 }}>
+      {/* Barre d'action collée au-dessus de la barre du bas, dans le flux : elle ferme la page, aucun contenu n'est
+          caché dessous (marge basse = elle-même) ; le prix se lit en UNE ligne juste au-dessus du bouton. */}
+      {!toFix && (
+        <div style={{ position: 'sticky', bottom: 'var(--tabbar-h, 0px)', zIndex: 20, padding: '10px 16px calc(10px + env(safe-area-inset-bottom, 0px))', background: '#fff', boxShadow: '0 -1px 0 #E3EAE8, 0 -8px 16px rgba(18,54,68,.06)' }}>
+          {totalTtc > 0 && (
+            <div data-testid="prix-ligne" style={{ textAlign: 'center', fontSize: 15, lineHeight: 1.4, color: '#123644', marginBottom: 8, overflowWrap: 'anywhere' }}>
+              {EUR(grandSub)} + {EUR(buyerFee)} de frais de service = <b>{EUR(totalTtc)}</b>{weekly && planOk > 1 ? ' par passage' : ''}
+            </div>
+          )}
+          <button onClick={onConfirmClick} disabled={!pro || !mode || creating || paymentsOn === null || missingService || !!results} style={{ width: '100%', minHeight: 56, border: 'none', background: '#0B8374', color: '#fff', fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, padding: 14, borderRadius: 16, opacity: creating || results ? 0.7 : (!chosen && !wantedAt) ? 0.55 : 1 }}>
             {creating ? 'Confirmation…' : weekly && planOk > 1 && totalTtc > 0 ? `Confirmer les ${planOk} réservations · ${EUR(totalTtc * planOk)}` : `Confirmer la réservation${totalTtc > 0 ? ` · ${EUR(totalTtc)}` : ''}`}
           </button>
         </div>
-        </>)}
-      </div>
+      )}
     </div>
   )
 }
