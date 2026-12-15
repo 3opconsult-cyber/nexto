@@ -156,9 +156,9 @@ export default function LoginPage() {
   return (
     <div style={{ minHeight: '100vh', background: '#123644', display: 'flex', flexDirection: 'column', fontFamily: 'Inter, sans-serif' }}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 20px 40px' }}>
-        <Link href="/bienvenue" style={{ alignSelf: 'flex-start', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 16, minHeight: 48, textDecoration: 'none' }}>
+        <a href="/bienvenue" style={{ alignSelf: 'flex-start', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 16, minHeight: 48, textDecoration: 'none' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg> Retour
-        </Link>
+        </a>
         <Link href="/" aria-label="ping" style={{ margin: '24px 0 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
           <Sign size={48} dot="#12B39C" />
           <span style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 28, color: '#fff', lineHeight: 1 }}>ping</span>
