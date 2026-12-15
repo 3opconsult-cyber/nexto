@@ -1,10 +1,10 @@
--- 083 : VERROU. À coller SEULEMENT après 082 ET après le déploiement de l'application qui lit l'adresse par
+-- 087 : VERROU. À coller SEULEMENT après 086 ET après le déploiement de l'application qui lit l'adresse par
 -- get_request_location (branche securite-2026-12-15) ET après avoir fait lire l'exact à l'écran admin
 -- (table request_private, lisible de l'admin). Ensuite `requests.address/lat/lng` ne contiennent plus que la
 -- commune et une position floutée : un prestataire qui interroge la table directement n'obtient rien d'exact.
--- Rejouable, sans DROP ni DELETE. Retour arrière : 083_retour_arriere_verrou_adresse.sql (l'exact est dans request_private).
+-- Rejouable, sans DROP ni DELETE. Retour arrière : 087_retour_arriere_verrou_adresse.sql (l'exact est dans request_private).
 do $$ begin
-  if to_regclass('public.request_private') is null then raise exception '083 : coller 082 d''abord.'; end if;
+  if to_regclass('public.request_private') is null then raise exception '087 : coller 086 d''abord.'; end if;
 end $$;
 
 -- l'exact est d'abord (re)copié, sans rien écraser

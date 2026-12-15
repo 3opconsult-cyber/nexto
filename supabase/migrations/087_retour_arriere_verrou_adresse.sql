@@ -1,4 +1,4 @@
--- Retour arrière de 083 : remet l'exact dans `requests` depuis `request_private` et coupe le masquage.
+-- Retour arrière de 087 : remet l'exact dans `requests` depuis `request_private` et coupe le masquage.
 -- Aucune donnée supprimée.
 update public.app_settings set value = 'false'::jsonb where key = 'mask_request_address';
 alter table public.requests disable trigger trg_requests_keep_exact;

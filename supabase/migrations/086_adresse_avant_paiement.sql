@@ -1,19 +1,19 @@
--- 082 : adresse exacte du client JAMAIS lisible du prestataire avant « mission acceptée ET payée »
+-- 086 : adresse exacte du client JAMAIS lisible du prestataire avant « mission acceptée ET payée »
 -- (règle 4, décision de Romain 14/12 ; audit sécurité 15/12/2026).
 -- Cette migration est ADDITIVE : elle ne change encore rien à ce que voit l'application.
 --   1. table `request_private` : l'adresse et les coordonnées EXACTES (client et admin seulement) ;
 --   2. trigger sur `requests` : recopie l'exact dans `request_private` ; quand le réglage
---      `mask_request_address` vaut true (migration 083), `requests.address/lat/lng` ne gardent que la
+--      `mask_request_address` vaut true (migration 087), `requests.address/lat/lng` ne gardent que la
 --      commune et une position floutée ;
 --   3. `request_location_released(tx)` et `get_request_location(tx)` : l'exact n'est rendu au prestataire
 --      que si la réservation est acceptée, l'adresse acceptée, le prix validé ET (payée, ou paiement en
 --      ligne éteint). Réglage `payments_online_on` (app_settings, faux par défaut) : à passer à true le
 --      jour où le paiement en ligne est allumé.
--- Prérequis : 064 (`_blur_point`). Rejouable, sans DROP ni DELETE. Retour arrière : 083_retour_arriere_verrou_adresse.sql
--- puis 082_retour_arriere_adresse.sql.
+-- Prérequis : 064 (`_blur_point`). Rejouable, sans DROP ni DELETE. Retour arrière : 087_retour_arriere_verrou_adresse.sql
+-- puis 086_retour_arriere_adresse.sql.
 do $$ begin
   if to_regprocedure('public._blur_point(uuid,double precision,double precision)') is null then
-    raise exception '082 : coller 064_position_floutee.sql d''abord (fonction _blur_point absente).';
+    raise exception '086 : coller 064_position_floutee.sql d''abord (fonction _blur_point absente).';
   end if;
 end $$;
 
