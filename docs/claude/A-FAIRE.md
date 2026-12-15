@@ -27,6 +27,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | 14/12/2026 : matching : tourne sur le serveur sans l'app (`match_sweep`, 074), mais AUCUNE notification n'arrive ; sans réseau l'app échoue en silence (listes vides, `matching.ts:28-55`) | décision de Romain : notification ? |
 | 15/12/2026 (Romain) : « Ajouter ma photo » : la photo, son aperçu et la photo sur la fiche n'apparaissent pas. Cause probable : migration 079 (`public_avatars`) pas collée dans Supabase (fichier `supabase/a_coller/078_a_081_a_coller.sql`) ; l'envoi lui-même (`uploadAvatar`, bucket `listing`, colonne `profiles.avatar_url`) non vérifié, la base n'est pas lisible depuis cette session | à vérifier après collage ; message d'erreur exact demandé à Romain |
 | 15/12/2026 (Romain, capture iPhone 18 h 41, « Réserver Martine », décrite : « Ménage · 22 € », message, dates, Matin / Après-midi / Soir, lignes d'horaires coupées par le bouton fixe « Confirmer · 23,76 € », aucun choix de durée visible) : durée introuvable, écran chargé, pictogrammes petits, même défaut à l'entrée de Mes matchs. Constat code : le sélecteur d'heures n'existe que pour un tarif à l'heure ou un forfait avec heures en plus (`mission/new/page.tsx:645-662`) ; la commande à plusieurs prestations dépend de la migration 081 (pas encore collée). Session lancée, branche `reserver-lisible-2026-12-15`. Décision de Romain à venir : choisir des heures pour un simple forfait ? | en cours, la capture n'est pas une preuve de production |
+| 15/12/2026 (Romain) : commande : si le prestataire propose plusieurs services, le client en coche un ou plusieurs et indique des quantités. Exemples : vitres à 2 € la vitre x 15 ; vitres à 5 € la FACE, 10 fenêtres = 20 faces (mode « par face » : nombre de fenêtres x faces par fenêtre, 2 par défaut, réglable par le prestataire). Livraison directe sur `main` accordée par Romain pour ce lot (pas de lien d'aperçu). Message envoyé à la session « Réserver » (branche `reserver-lisible-2026-12-15`) | en cours |
 
 ## Prestataire
 | Point | Statut |
@@ -207,6 +208,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Nouveaux messages (Romain, 27/11). Prestataire : « Soyez visible à chaque fois que vous intervenez quelque part. Captez les clients et les demandes autour de vos interventions. » Particulier : « Trouvez le prestataire le plus proche de chez vous. Réservez en quelques clics. » À poser sur pages d'accueil, plaquettes, vidéos | à faire |
 | Règle d'e-mail aux particuliers (RGPD, L34-5) | à trancher |
 | Plan 8 semaines (`docs/plan-marketing-outils.md`) | en attente d'accord, rien envoyé |
+| 15/12/2026 (Romain) : proposition de film de présentation pour TikTok, Facebook, médias et « film QR code » (donner envie de s'inscrire, montrer les arguments), en gardant logo, typo et charte existants ; inspiré des vidéos déjà faites. Session lancée, branche `film-presentation-2026-12-15` : storyboards, maquette jouable, légendes ; rien n'est envoyé ni publié | en cours |
 
 ## Automatisation
 | Point | Statut |
