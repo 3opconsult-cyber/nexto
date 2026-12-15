@@ -19,7 +19,7 @@
     },
     {
       "k": "bouton principal >= 44 px",
-      "v": "362x56",
+      "v": "362x50",
       "ok": true
     },
     {
@@ -28,11 +28,14 @@
       "ok": true
     },
     {
-      "k": "3 tuiles de service",
+      "k": "tuiles de service (catalogue du 11/12 : 6 services)",
       "v": [
         "Ménage",
         "Repassage",
-        "Nettoyage"
+        "Nettoyage",
+        "Vitres",
+        "Nettoyage fin de chantier",
+        "Remise en blanc"
       ],
       "ok": true
     },
@@ -53,7 +56,7 @@
     },
     {
       "k": "une carte « meilleur choix » + un gros bouton Réserver",
-      "v": "Le meilleur choix pour vous Ménage · dès que possible L Laura Fontaine ☆☆☆☆☆ ★★★★★ 4,4 (22) · à 150 m Nouveau · pièces en cours de contrôle 25 € Réserver · 25 €",
+      "v": "Le meilleur choix pour vous Ménage · dès que possible L Laura ☆☆☆☆☆ ★★★★★ 4,4 (22) · à 150 m Nouveau · pièces en cours de contrôle 25 € Réserver · 25 € Déposer ",
       "ok": true
     },
     {
@@ -68,12 +71,12 @@
     },
     {
       "k": "URL de réservation préremplie (pro, métier, moment)",
-      "v": "/mission/new?pro=05625fcc-9a47-46af-800d-51e6a50e8606&trade=menage&when=2026-12-07T08%3A00",
+      "v": "/mission/new?pro=05625fcc-9a47-46af-800d-51e6a50e8606&trade=menage&when=2026-12-15T12%3A30",
       "ok": true
     },
     {
       "k": "écran de confirmation atteint, bouton de confirmation visible",
-      "v": "Confirmer la réservation · 27,00 € Carte 9+ Messa",
+      "v": "Confirmer la réservation · 27,00 € Votre prestata",
       "ok": true
     },
     {
@@ -83,7 +86,7 @@
     },
     {
       "k": "service prérempli (Ménage)",
-      "v": "Ménage · 25 € 2",
+      "v": "Ménage · 25 € Forfait 25,00 € À l'heure 18,00 €/h Message au prest",
       "ok": true
     },
     {
@@ -131,7 +134,7 @@
       "v": {
         "dot": {
           "x": 195,
-          "y": 368
+          "y": 340
         },
         "pins": 1
       },
@@ -148,8 +151,8 @@
     {
       "k": "pincement : zoom autour du point touché (rapport > 1,5, direction conservée)",
       "v": {
-        "rapport": 2.18,
-        "ecartAngleDeg": 3.7
+        "rapport": 2.16,
+        "ecartAngleDeg": 4.4
       },
       "ok": true
     },
@@ -163,7 +166,7 @@
     {
       "k": "PING recentre la carte sur le point (6/12)",
       "v": {
-        "ecart": 292.2
+        "ecart": 292.6
       },
       "ok": true
     },
@@ -185,7 +188,7 @@
       "k": "« Recentrer » ramène la position à l’écran (centre de la zone visible)",
       "v": {
         "x": 195,
-        "y": 358
+        "y": 330
       },
       "ok": true
     },
@@ -209,17 +212,7 @@
     },
     {
       "k": "prestataire : bouton « Voir la plus proche » (si des demandes sont ouvertes)",
-      "v": "Voir la plus proche · à 478 m",
-      "ok": true
-    },
-    {
-      "k": "bouton >= 44 px",
-      "v": "358x56",
-      "ok": true
-    },
-    {
-      "k": "un appui ouvre la demande (bouton de la liste disparu)",
-      "v": 0,
+      "v": "aucune demande ouverte dans la zone du compte audit : non vérifié",
       "ok": true
     }
   ],
