@@ -118,10 +118,10 @@ export default function MissionTerminee() {
       </div>
 
       <Block title="Récapitulatif" icon={<><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h3" /></>}>
-        <div style={{ ...line, borderTop: 'none' }}><span style={{ color: '#4E6470' }}>Prestation</span><b>{service}</b></div>
-        {tx.scheduled_at && <div style={line}><span style={{ color: '#4E6470' }}>Rendez-vous</span><b style={{ textAlign: 'right' }}>{when(tx.scheduled_at)}</b></div>}
-        <div style={line}><span style={{ color: '#4E6470' }}>Durée</span><b>{real ? `${dur(real)} sur place` : `${dur(durationMinutes(tx))} prévues`}</b></div>
-        {price && <div style={line}><span style={{ color: '#4E6470' }}>Prix de la prestation</span><b>{price}</b></div>}
+        <div style={{ ...line, borderTop: 'none' }}><span style={{ color: '#4E6470', whiteSpace: 'nowrap' }}>Prestation</span><b>{service}</b></div>
+        {tx.scheduled_at && <div style={line}><span style={{ color: '#4E6470', whiteSpace: 'nowrap' }}>Rendez-vous</span><b style={{ textAlign: 'right' }}>{when(tx.scheduled_at)}</b></div>}
+        <div style={line}><span style={{ color: '#4E6470', whiteSpace: 'nowrap' }}>Durée</span><b>{real ? `${dur(real)} sur place` : `${dur(durationMinutes(tx))} prévues`}</b></div>
+        {price && <div style={line}><span style={{ color: '#4E6470', whiteSpace: 'nowrap' }}>Prix de la prestation</span><b>{price}</b></div>}
       </Block>
 
       <Block title="Facture" icon={<><path d="M6 2h9l5 5v15H6z" /><path d="M14 2v6h6M9 13h6M9 17h6" /></>}>
