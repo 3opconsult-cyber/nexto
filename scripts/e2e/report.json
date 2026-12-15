@@ -1,5 +1,5 @@
 {
- "started": "2026-12-15T10:54:22.525Z",
+ "started": "2026-12-15T14:01:21.252Z",
  "scenarios": {
   "setup": {
    "steps": [
@@ -15,12 +15,12 @@
    "steps": [
     {
      "k": "Contacter → conversation",
-     "v": "/mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
+     "v": "/mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
      "ok": true
     },
     {
      "k": "demande titrée « QA parcours »",
-     "v": "QA parcours A — client sur place 2026-12-15 10:54",
+     "v": "QA parcours A — client sur place 2026-12-15 14:01",
      "ok": true
     },
     {
@@ -69,7 +69,7 @@
     {
      "k": "RDV enregistré (adresse du profil, statut « profil »)",
      "v": {
-      "scheduled_at": "2026-12-15T11:30:00+00:00",
+      "scheduled_at": "2026-12-15T15:00:00+00:00",
       "address_status": "profil",
       "requests": {
        "lat": null,
@@ -117,7 +117,7 @@
     {
      "k": "« Je pars » enregistré",
      "v": {
-      "en_route_at": "2026-12-15T10:55:29.009+00:00",
+      "en_route_at": "2026-12-15T14:02:41.593+00:00",
       "eta_minutes": 10
      },
      "ok": true
@@ -134,12 +134,12 @@
     },
     {
      "k": "client : code de secours sous le QR",
-     "v": "611929",
+     "v": "769016",
      "ok": true
     },
     {
      "k": "pro : arrivée validée (scanner intégré)",
-     "v": "Arrivée validée. Plus de 30 min avant l’heure du rendez-vous. Annuler Intervention en cours Arrivée à 11:55 ",
+     "v": "Arrivée validée. Plus de 30 min avant l’heure du rendez-vous. Annuler Intervention en cours Arrivée à 15:02 ",
      "ok": true
     },
     {
@@ -164,8 +164,8 @@
      "k": "mission terminée en base (preuves)",
      "v": {
       "status": "completed",
-      "arrived_at": "2026-12-15T10:55:46.180678+00:00",
-      "completed_at": "2026-12-15T10:55:54.702773+00:00",
+      "arrived_at": "2026-12-15T14:02:59.067312+00:00",
+      "completed_at": "2026-12-15T14:03:07.232393+00:00",
       "duration_minutes": 0,
       "arrival_proof": "code",
       "completion_proof": "qr",
@@ -194,17 +194,17 @@
      "k": "3 factures (montants)",
      "v": [
       {
-       "number": "PING-C-2026-00141",
+       "number": "PING-C-2026-00143",
        "kind": "commission_client",
        "net": "7,20 €"
       },
       {
-       "number": "PING-V-2026-00141",
+       "number": "PING-V-2026-00143",
        "kind": "commission_pro",
        "net": "15,30 €"
       },
       {
-       "number": "FACT-2026-00141",
+       "number": "FACT-2026-00143",
        "kind": "prestation",
        "net": "90,00 €"
       }
@@ -221,7 +221,7 @@
     },
     {
      "k": "facture (écran) : mention du mode de validation",
-     "v": "11:55 — 11:55 (arrivée : code du client saisi sur place ; fin : QR du client scanné sur place) · forfait 90,00 ",
+     "v": "15:02 — 15:03 (arrivée : code du client saisi sur place ; fin : QR du client scanné sur place) · forfait 90,00 ",
      "ok": true
     },
     {
@@ -239,17 +239,17 @@
      "v": [
       {
        "payer_role": "client",
-       "payee": "pro",
-       "reference": "FACT-2026-00141",
+       "payee": "ping",
+       "reference": "PING-C-2026-00143",
        "status": "declare_paye",
-       "amount_cents": 9000
+       "amount_cents": 720
       },
       {
        "payer_role": "client",
-       "payee": "ping",
-       "reference": "PING-C-2026-00141",
+       "payee": "pro",
+       "reference": "FACT-2026-00143",
        "status": "declare_paye",
-       "amount_cents": 720
+       "amount_cents": 9000
       }
      ],
      "ok": true
@@ -272,68 +272,62 @@
     {
      "k": "erreurs console / réseau",
      "v": [
-      "[client] 404 GET /bienvenue?_rsc=1q5z7",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
       "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
       "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /map",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
       "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
-      "[pro] 404 GET /bienvenue?_rsc=1q5z7",
-      "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
       "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
       "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
       "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
       "[pro] 404 POST /rest/v1/rpc/public_avatars",
-      "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
+      "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
-      "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.b75cb553-d598-440d-b428-98e9c6a5feb8",
-      "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/facture"
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
+      "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.558db31a-d653-4b5e-8521-51dec3bce1f1",
+      "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/facture",
+      "[client] 404 POST /rest/v1/rpc/public_avatars",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat?avis"
      ],
      "ok": null
     }
    ],
    "errors": [
-    "[client] 404 GET /bienvenue?_rsc=1q5z7",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
     "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
     "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /map",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
     "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
-    "[pro] 404 GET /bienvenue?_rsc=1q5z7",
-    "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
     "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
     "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
     "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
     "[pro] 404 POST /rest/v1/rpc/public_avatars",
-    "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
+    "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat",
-    "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.b75cb553-d598-440d-b428-98e9c6a5feb8",
-    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/facture",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat",
+    "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.558db31a-d653-4b5e-8521-51dec3bce1f1",
+    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/facture",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/b75cb553-d598-440d-b428-98e9c6a5feb8/chat?avis"
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/558db31a-d653-4b5e-8521-51dec3bce1f1/chat?avis"
    ],
-   "tx": "b75cb553-d598-440d-b428-98e9c6a5feb8",
+   "tx": "558db31a-d653-4b5e-8521-51dec3bce1f1",
    "invoices": [
     {
-     "number": "PING-C-2026-00141",
+     "number": "PING-C-2026-00143",
      "kind": "commission_client",
      "net": "7,20 €"
     },
     {
-     "number": "PING-V-2026-00141",
+     "number": "PING-V-2026-00143",
      "kind": "commission_pro",
      "net": "15,30 €"
     },
     {
-     "number": "FACT-2026-00141",
+     "number": "FACT-2026-00143",
      "kind": "prestation",
      "net": "90,00 €"
     }
@@ -343,12 +337,12 @@
    "steps": [
     {
      "k": "Contacter → conversation",
-     "v": "/mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+     "v": "/mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
      "ok": true
     },
     {
      "k": "demande titrée « QA parcours »",
-     "v": "QA parcours B — client absent 2026-12-15 10:56",
+     "v": "QA parcours B — client absent 2026-12-15 14:03",
      "ok": true
     },
     {
@@ -397,7 +391,7 @@
     {
      "k": "RDV enregistré (adresse du profil, statut « profil »)",
      "v": {
-      "scheduled_at": "2026-12-15T11:30:00+00:00",
+      "scheduled_at": "2026-12-15T15:00:00+00:00",
       "address_status": "profil",
       "requests": {
        "lat": null,
@@ -455,7 +449,7 @@
     {
      "k": "« Je pars » enregistré",
      "v": {
-      "en_route_at": "2026-12-15T10:57:35.286+00:00",
+      "en_route_at": "2026-12-15T14:04:50.124+00:00",
       "eta_minutes": 10
      },
      "ok": true
@@ -477,13 +471,13 @@
     },
     {
      "k": "pro : photo envoyée, en attente du client",
-     "v": "",
+     "v": "Position relevée une fois : à 74 m de l’adresse.",
      "ok": true
     },
     {
      "k": "messagerie client : message avec photo (base)",
      "v": [
-      "Photo d'arrivée du prestataire, 11:57 — position à 74 m de l'adresse du rendez-vous, relevée une fois avec son accord. Confirmez son arrivée"
+      "Photo d'arrivée du prestataire, 15:05 — position à 74 m de l'adresse du rendez-vous, relevée une fois avec son accord. Confirmez son arrivée"
      ],
      "ok": true
     },
@@ -494,12 +488,12 @@
     },
     {
      "k": "client : « … indique être sur place » + distance",
-     "v": "Photo reçue à 11:57, à 74 m de votre adresse.",
+     "v": "Photo reçue à 15:05, à 74 m de votre adresse.",
      "ok": true
     },
     {
      "k": "pro : arrivée validée par la confirmation du client",
-     "v": "Arrivée à 11:57 · client absent, arrivée confirmée par le client Si vous terminez maintenant : prestation ",
+     "v": "Arrivée à 15:05 · client absent, arrivée confirmée par le client Si vous terminez maintenant : prestation ",
      "ok": true
     },
     {
@@ -509,18 +503,18 @@
     },
     {
      "k": "client : « … indique avoir terminé » + durée et montant",
-     "v": "Fin annoncée à 11:58 : 0 min sur place → forfait, sans dépassement, 90,00 € + frais de service 7,20 €.",
+     "v": "Fin annoncée à 15:05 : 0 min sur place → forfait, sans dépassement, 90,00 € + frais de service 7,20 €.",
      "ok": true
     },
     {
      "k": "client : code de fin affiché",
-     "v": "749227",
+     "v": "140122",
      "ok": true
     },
     {
      "k": "code de fin posté dans la messagerie",
      "v": [
-      "Mon code de fin : 749 227 (à saisir dans « Mission du jour », valable jusqu'à 12:28)."
+      "Mon code de fin : 140 122 (à saisir dans « Mission du jour », valable jusqu'à 15:35)."
      ],
      "ok": true
     },
@@ -538,13 +532,13 @@
      "k": "mission terminée en base (preuves)",
      "v": {
       "status": "completed",
-      "arrived_at": "2026-12-15T10:57:49.182542+00:00",
-      "completed_at": "2026-12-15T10:58:13.772796+00:00",
+      "arrived_at": "2026-12-15T14:05:05.055682+00:00",
+      "completed_at": "2026-12-15T14:05:27.505645+00:00",
       "duration_minutes": 0,
       "arrival_proof": "distance_confirmation",
       "completion_proof": "distance_code",
       "arrival_method": "geoloc_code",
-      "arrival_photo_path": "b9f8cd9a-16de-4a36-afd8-10a2135ab970/a9c6a13a-9656-4a45-a841-57006fea9909/1797332267593.jpg",
+      "arrival_photo_path": "b9f8cd9a-16de-4a36-afd8-10a2135ab970/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/1797343502989.jpg",
       "subtotal_cents": 9000,
       "buyer_fee_cents": 720,
       "seller_fee_cents": 1530,
@@ -568,17 +562,17 @@
      "k": "3 factures (montants)",
      "v": [
       {
-       "number": "PING-C-2026-00142",
+       "number": "PING-C-2026-00144",
        "kind": "commission_client",
        "net": "7,20 €"
       },
       {
-       "number": "PING-V-2026-00142",
+       "number": "PING-V-2026-00144",
        "kind": "commission_pro",
        "net": "15,30 €"
       },
       {
-       "number": "FACT-2026-00142",
+       "number": "FACT-2026-00144",
        "kind": "prestation",
        "net": "90,00 €"
       }
@@ -596,7 +590,7 @@
     },
     {
      "k": "facture (écran) : mention du mode de validation",
-     "v": "11:57 — 11:58 (arrivée : client absent, photo et position envoyées, arrivée confirmée par le client ; fin : client absent, code de fin envoyé par le client et saisi par le prestataire) · forfait 90,00 ",
+     "v": "15:05 — 15:05 (arrivée : client absent, photo et position envoyées, arrivée confirmée par le client ; fin : client absent, code de fin envoyé par le client et saisi par le prestataire) · forfait 90,00 ",
      "ok": true
     },
     {
@@ -615,14 +609,14 @@
       {
        "payer_role": "client",
        "payee": "pro",
-       "reference": "FACT-2026-00142",
+       "reference": "FACT-2026-00144",
        "status": "declare_paye",
        "amount_cents": 9000
       },
       {
        "payer_role": "client",
        "payee": "ping",
-       "reference": "PING-C-2026-00142",
+       "reference": "PING-C-2026-00144",
        "status": "declare_paye",
        "amount_cents": 720
       }
@@ -647,70 +641,66 @@
     {
      "k": "erreurs console / réseau",
      "v": [
-      "[client] 404 GET /bienvenue?_rsc=1q5z7",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
       "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
       "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /map",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
       "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
-      "[pro] 404 GET /bienvenue?_rsc=1q5z7",
-      "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
-      "[client] 404 POST /rest/v1/rpc/public_avatars",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
       "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
       "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
+      "[client] 404 POST /rest/v1/rpc/public_avatars",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
       "[pro] 404 POST /rest/v1/rpc/public_avatars",
-      "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+      "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
       "[client] 404 POST /rest/v1/rpc/public_avatars",
-      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat"
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
+      "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6",
+      "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/facture",
+      "[client] 404 POST /rest/v1/rpc/public_avatars",
+      "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat?avis"
      ],
      "ok": null
     }
    ],
    "errors": [
-    "[client] 404 GET /bienvenue?_rsc=1q5z7",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
     "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
     "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /map",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
     "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /map",
-    "[pro] 404 GET /bienvenue?_rsc=1q5z7",
-    "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /auth/login",
-    "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
     "[client] 400 GET /rest/v1/services?select=id%2Cprovider_id%2Cname%2Cdescription%2Cpricing_type%2Cbase_price_cents%2Cincluded_hours%2Chourly_rate_cents%2Cprice_cents%2C",
     "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
+    "[client] 404 POST /rest/v1/rpc/public_avatars",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /pro/b9f8cd9a-16de-4a36-afd8-10a2135ab970",
     "[pro] 404 POST /rest/v1/rpc/public_avatars",
-    "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+    "[pro] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat",
-    "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.a9c6a13a-9656-4a45-a841-57006fea9909",
-    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/facture",
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat",
+    "[client] 400 GET /rest/v1/transactions?select=lines&id=eq.bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6",
+    "[client] console: Failed to load resource: the server responded with a status of 400 (Bad Request) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/facture",
     "[client] 404 POST /rest/v1/rpc/public_avatars",
-    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/a9c6a13a-9656-4a45-a841-57006fea9909/chat?avis"
+    "[client] console: Failed to load resource: the server responded with a status of 404 (Not Found) @ /mission/bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6/chat?avis"
    ],
-   "tx": "a9c6a13a-9656-4a45-a841-57006fea9909",
+   "tx": "bfb3a536-1ae8-4869-a6a7-7141e7c9c2f6",
    "invoices": [
     {
-     "number": "PING-C-2026-00142",
+     "number": "PING-C-2026-00144",
      "kind": "commission_client",
      "net": "7,20 €"
     },
     {
-     "number": "PING-V-2026-00142",
+     "number": "PING-V-2026-00144",
      "kind": "commission_pro",
      "net": "15,30 €"
     },
     {
-     "number": "FACT-2026-00142",
+     "number": "FACT-2026-00144",
      "kind": "prestation",
      "net": "90,00 €"
     }
