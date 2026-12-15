@@ -563,7 +563,9 @@ async function incidentTarget(db: SupabaseClient, name: ProviderName, e: Extract
     const { data } = await db.from('payment_accounts').select('user_id').eq('provider', name).eq('role', 'seller').eq('external_id', e.sellerExternalId).maybeSingle()
     if (data) return { providerId: data.user_id as string, transactionId: null }
   }
-  if (e.paymentExternalId) {
+  // L'identifiant vient du prestataire de paiement : on refuse tout caractère qui servirait à modifier le filtre
+  // PostgREST (virgule, parenthèse, point-virgule). Audit sécurité du 15/12/2026.
+  if (e.paymentExternalId && /^[A-Za-z0-9_.:-]{1,200}$/.test(String(e.paymentExternalId))) {
     const { data } = await db.from('payments').select('transaction_id').eq('provider', name)
       .or(`external_id.eq.${e.paymentExternalId},meta->>payment_intent.eq.${e.paymentExternalId}`).limit(1).maybeSingle()
     if (data) {

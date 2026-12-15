@@ -3,7 +3,38 @@ const nextConfig = {
   // Aucune image n'utilise next/image : on coupe le service d'optimisation (failles GHSA signalées par npm audit, 21/11/2026).
   images: { unoptimized: true },
   async headers() {
+    // En-têtes de sécurité (audit du 15/12/2026), pour toutes les pages.
+    // - CSP appliquée : seulement ce qui ne peut pas casser l'affichage (pas d'encadrement par un autre site,
+    //   pas de <base> ni de formulaire vers l'extérieur, pas de plugin).
+    // - CSP complète en MODE OBSERVATION (Report-Only) : elle ne bloque rien ; la console du navigateur liste
+    //   ce qu'elle bloquerait (Leaflet/OSM, OpenFreeMap, polices Google, Supabase, scan caméra). À durcir quand
+    //   l'observation est vue propre. NON vérifiée à l'écran.
+    // - Les fichiers statiques /admin.html etc. chargent des scripts de cdnjs.cloudflare.com et esm.sh.
+    const supa = 'https://wmiawwaxwlvascyflpba.supabase.co wss://wmiawwaxwlvascyflpba.supabase.co'
+    const enforce = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+    const observe = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://esm.sh",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tiles.openfreemap.org https://wmiawwaxwlvascyflpba.supabase.co",
+      `connect-src 'self' ${supa} https://nominatim.openstreetmap.org https://tiles.openfreemap.org https://geo.api.gouv.fr https://recherche-entreprises.api.gouv.fr https://esm.sh`,
+      "media-src 'self' blob: data:",
+      "worker-src 'self' blob:",
+      "frame-src 'self'",
+    ].join('; ')
+    const securite = [
+      { key: 'Content-Security-Policy', value: enforce },
+      { key: 'Content-Security-Policy-Report-Only', value: observe },
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      // Caméra (scan du code) et position : seulement ce site. Micro, paiement, USB : coupés.
+      { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), interest-cohort=()' },
+    ]
     return [
+      { source: '/:path*', headers: securite },
       {
         source: '/:path(admin|demo|client|demo-parcours|presentation|parcours-navigable|landing-particulier|landing-pro|planche-de-marque|maquette-inscription-telephone|plaquettes|animation|animation-pro|animation-inscription|animation-ping|animation-client|animation-prestataire|animation-tuto|animation-tuto-absent|animation-courte|animation-courte-client|animation-courte-prestataire|bienvenue|plan-marketing|maquette|maquette-jouable|maquette-jouable-client|maquette-jouable-prestataire|maquette-jouable-admin).html',
         headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],

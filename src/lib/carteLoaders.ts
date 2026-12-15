@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { readScreenCache, writeScreenCache } from '@/lib/screenCache'
 import { bookingLive } from '@/lib/booking'
+import { withLocation } from '@/lib/requestLocation'
 import {
   fetchProvidersNearby, fetchProviderActivities, fetchProviderFlags, fetchRequestsNearby,
   type ProviderNearby, type ProviderFlags, type RequestNearby,
@@ -32,11 +33,12 @@ export type CarteCache = {
 export async function fetchCarteMissions(supabase: SupabaseClient, uid: string): Promise<any[]> {
   const { data } = await supabase.from('transactions')
     // « * » : booking_status / accept_deadline (052) arrivent seuls une fois la migration collée.
-    .select('*, requests(category, title, address, lat, lng)')
+    .select('*, requests(category, title)')
     .eq('seller_id', uid).eq('price_confirmed', true).in('status', ['pending', 'arrived'])
     .order('scheduled_at', { ascending: true, nullsFirst: false })
   // Réservation refusée, expirée ou au délai de réponse dépassé : jamais dans les interventions à venir.
-  return (data ?? []).filter((t: any) => bookingLive(t))
+  const live = (data ?? []).filter((t: any) => bookingLive(t))
+  return Promise.all(live.map((t: any) => withLocation(supabase, t)))
 }
 /** Propositions envoyées sur une demande encore ouverte (lot 16). */
 export async function fetchCarteSent(supabase: SupabaseClient, uid: string): Promise<any[]> {

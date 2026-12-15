@@ -6,6 +6,11 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 // dans le code. Sans cette variable, le secours est desactive.
 const FALLBACK_KEY = process.env.ADMIN_FALLBACK_KEY || ''
 
+async function fingerprint(key: string) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ping_admin:' + key))
+  return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join('')
+}
+
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
   // /admin (réécrit vers /admin.html), /admin/* et l'accès direct au fichier statique /admin.html
@@ -48,14 +53,19 @@ export async function middleware(request: NextRequest) {
     if (profile?.is_admin) return response
   }
 
-  // Secours transitoire : cle partagee (a retirer une fois le compte admin confirme actif)
-  const keyParam = request.nextUrl.searchParams.get('key')
-  const hasCookie = !!FALLBACK_KEY && request.cookies.get('ping_admin')?.value === FALLBACK_KEY
-  if (FALLBACK_KEY && keyParam === FALLBACK_KEY) {
-    response.cookies.set('ping_admin', FALLBACK_KEY, { maxAge: 60 * 60 * 24 * 30, httpOnly: true, sameSite: 'lax' })
-    return response
+  // Secours (clé partagée) : DÉSACTIVÉ par défaut depuis l'audit sécurité du 15/12/2026, car le compte admin est actif
+  // (le hub ouvre la vraie session). Passer la clé dans l'adresse (?key=) la laisse dans les journaux, l'historique
+  // du navigateur et l'en-tête Referer. Pour le rallumer en urgence : ADMIN_FALLBACK_KEY et
+  // ADMIN_FALLBACK_ALLOW_QUERY=1 sur Vercel (temporaire). Le cookie ne contient plus la clé mais son empreinte,
+  // reste 8 h, et n'est envoyé qu'en HTTPS, au même site.
+  if (FALLBACK_KEY && process.env.ADMIN_FALLBACK_ALLOW_QUERY === '1') {
+    const fp = await fingerprint(FALLBACK_KEY)
+    if (request.nextUrl.searchParams.get('key') === FALLBACK_KEY) {
+      response.cookies.set('ping_admin', fp, { maxAge: 60 * 60 * 8, httpOnly: true, secure: true, sameSite: 'strict', path: '/' })
+      return response
+    }
+    if (request.cookies.get('ping_admin')?.value === fp) return response
   }
-  if (hasCookie) return response
 
   if (!user) {
     const url = request.nextUrl.clone()

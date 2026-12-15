@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { addressUsable } from '@/lib/address'
+import { withLocation } from '@/lib/requestLocation'
 import { paymentsActive } from '@/lib/paymentsClient'
 import { systemSender } from '@/lib/systemMessage'
 import DepartureBar from '@/components/DepartureBar'
@@ -61,12 +62,12 @@ export default function MissionDuJour() {
   const load = useCallback(async () => {
     const supabase = createClient()
     const { data: t, error: loadError } = await supabase.from('transactions')
-      .select('*, requests(address, category, title, lat, lng)').eq('id', txId).maybeSingle()
+      .select('*, requests(category, title)').eq('id', txId).maybeSingle()
     // Coupure réseau : on garde l'écran et l'état local tels quels, la relecture suivante (5 s) réessaie.
     if (loadError) return
     if (!t) { setMissing(true); return }
     setMissing(false)
-    setTx(t)
+    setTx(await withLocation(supabase, t))
     const ok = await presenceAvailable(supabase)
     setV2(ok)
     if (ok) setSt(await getPresenceState(supabase, txId))

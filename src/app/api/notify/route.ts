@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 import { MAIL_EVENTS, sendMissionEmail, type MailEvent } from '@/lib/notifyServer'
@@ -15,6 +16,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const off = () => NextResponse.json({ sent: false, reason: 'off' })
 
 export async function POST(req: Request) {
+  const lim = await limited(req, 'notify', 60, 60) || tooLarge(req, 4_000)
+  if (lim) return lim
   try {
     if (!process.env.RESEND_API_KEY || !hasServiceRole()) return off()
 

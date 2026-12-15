@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 import { isConfigured, rechercherDemandes, transmettreDemande, UrssafError } from '@/lib/urssaf/avanceImmediate'
@@ -18,6 +19,8 @@ function writer(fallback: Awaited<ReturnType<typeof createClient>>) {
 // POST { transactionId } : le prestataire transmet à l'Urssaf la demande de paiement d'une mission
 // terminée. L'Urssaf demande ensuite au client de la valider (48 h) puis prélève sa part.
 export async function POST(req: Request) {
+  const lim = await limited(req, 'avance-demande', 20, 60) || tooLarge(req, 8_000)
+  if (lim) return lim
   if (!isConfigured()) return NextResponse.json({ error: "L'avance immédiate n'est pas encore active." }, { status: 503 })
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

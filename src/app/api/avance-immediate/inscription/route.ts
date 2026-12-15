@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 import { inscrireParticulier, isConfigured, UrssafError, type Particulier } from '@/lib/urssaf/avanceImmediate'
@@ -10,6 +11,8 @@ const REQUIRED: (keyof Particulier)[] = ['civilite', 'nomNaissance', 'prenoms', 
 // Inscrit le particulier connecté auprès de l'Urssaf. Les coordonnées bancaires partent directement
 // à l'Urssaf et ne sont jamais enregistrées chez PING.
 export async function POST(req: Request) {
+  const lim = await limited(req, 'avance-inscription', 10, 60) || tooLarge(req, 8_000)
+  if (lim) return lim
   if (!isConfigured()) return NextResponse.json({ error: "L'avance immédiate n'est pas encore active." }, { status: 503 })
 
   const supabase = await createClient()

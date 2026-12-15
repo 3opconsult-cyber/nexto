@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 import { applyDisputeMoney } from '@/lib/payments'
 import { sendMissionEmail } from '@/lib/notifyServer'
@@ -26,6 +27,8 @@ async function caller(req: Request) {
 //  - les deux parties sont prévenues par e-mail (lien vers le dossier du litige).
 // Le cron /api/bookings/expire reprend toute répartition qui n'aurait pas abouti.
 export async function POST(req: Request) {
+  const lim = await limited(req, 'disputes-apply', 20, 60) || tooLarge(req, 8_000)
+  if (lim) return lim
   if (!hasServiceRole()) return NextResponse.json({ actif: false })
   const me = await caller(req)
   if (!me) return NextResponse.json({ error: 'Connexion requise.' }, { status: 401 })

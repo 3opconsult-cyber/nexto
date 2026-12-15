@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 import { sendImmediateAdminAlert } from '@/lib/notifyServer'
@@ -13,6 +14,8 @@ export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function POST(req: Request) {
+  const lim = await limited(req, 'admin-alerte', 30, 60) || tooLarge(req, 8_000)
+  if (lim) return lim
   try {
     if (!process.env.RESEND_API_KEY || !hasServiceRole()) return NextResponse.json({ sent: false, reason: 'off' })
     let b: { transactionId?: string; kind?: string } = {}

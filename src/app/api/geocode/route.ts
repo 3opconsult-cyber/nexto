@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 
 // Relais vers Nominatim (OpenStreetMap) pour retrouver une adresse (13/12/2026).
 // Le navigateur appelle d'abord Nominatim directement ; quand il est refusé (cadence, CORS, réseau d'entreprise), la
@@ -7,6 +8,8 @@ import { NextRequest, NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
+  const lim = await limited(req, 'geocode', 60, 60)
+  if (lim) return lim
   const raw = req.nextUrl.searchParams.get('u') || ''
   let url: URL
   try { url = new URL(raw) } catch { return NextResponse.json({ error: 'url' }, { status: 400 }) }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createAdminClient, hasServiceRole } from '@/lib/supabase/admin'
 import { processEndedBooking } from '@/lib/bookingsServer'
 import { currentUser } from '../../payments/_auth'
@@ -10,6 +11,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Rembourse à 100 % si la réservation avait été payée en ligne, et prévient le client par e-mail (une seule fois).
 // Le cron /api/bookings/expire fait la même chose pour tout ce qui n'est pas passé par ici.
 export async function POST(req: Request) {
+  const lim = await limited(req, 'bookings-ended', 30, 60) || tooLarge(req, 4_000)
+  if (lim) return lim
   if (!hasServiceRole()) return NextResponse.json({ actif: false })
   const me = await currentUser()
   if (!me) return NextResponse.json({ error: 'Connexion requise.' }, { status: 401 })

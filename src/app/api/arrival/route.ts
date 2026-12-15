@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
+import { limited, tooLarge } from '@/lib/rateLimit'
 import { createClient } from '@/lib/supabase/server'
 import { geocodeAddress } from '@/lib/geocode'
 import { judgeProximity } from '@/lib/arrival'
 import { systemSender } from '@/lib/systemMessage'
 import { isMissingFunction } from '@/lib/presence'
+import { fetchRequestLocation } from '@/lib/requestLocation'
 
 // Voie B « client absent » : le prestataire, sur place, envoie sa position (consentement explicite, un seul
 // relevé) ; on la compare à l'adresse de la mission (lat/lng de la demande, sinon géocodage OSM) puis la RPC
@@ -17,6 +19,8 @@ const fail = (error: string, message: string, status: number, extra: object = {}
   NextResponse.json({ ok: false, error, message, ...extra }, { status })
 
 export async function POST(req: Request) {
+  const lim = await limited(req, 'arrival', 30, 60) || tooLarge(req, 4_000)
+  if (lim) return lim
   try {
     let b: any = {}
     try { b = await req.json() } catch { }
@@ -34,7 +38,7 @@ export async function POST(req: Request) {
     if (!user) return fail('auth', 'Connectez-vous avec le compte du prestataire.', 401)
 
     const { data: tx } = await supabase.from('transactions')
-      .select('id, seller_id, status, en_route_at, arrived_at, completed_at, price_confirmed, address_status, requests(lat, lng, address)')
+      .select('id, seller_id, status, en_route_at, arrived_at, completed_at, price_confirmed, address_status, request_id')
       .eq('id', b.transactionId).maybeSingle()
     if (!tx || tx.seller_id !== user.id) return fail('forbidden', 'Réservé au prestataire de la mission.', 403)
     if (phase === 'arrivee' && (tx.status !== 'pending' || tx.arrived_at)) return fail('not_ready', 'Cette mission est déjà commencée ou annulée.', 409)
@@ -45,7 +49,11 @@ export async function POST(req: Request) {
       return fail('not_ready', 'Le rendez-vous ou son adresse n’est pas encore confirmé.', 409)
     }
 
-    const rq: any = Array.isArray(tx.requests) ? tx.requests[0] : tx.requests
+    // Adresse exacte : servie par la base seulement si la mission est acceptée et payée (migration 082) ; sans
+    // elle, le contrôle de distance n'a pas lieu. Repli sur l'ancienne lecture tant que 082 n'est pas collée.
+    const loc = await fetchRequestLocation(supabase, tx.id, (tx as any).request_id)
+    if (loc && !loc.exact) return fail('not_ready', 'L’adresse n’est communiquée qu’une fois la mission acceptée et payée.', 409)
+    const rq: any = loc
     let target: { lat: number; lng: number } | null = null
     if (rq?.lat != null && rq?.lng != null) target = { lat: Number(rq.lat), lng: Number(rq.lng) }
     else if (rq?.address) target = await geocodeAddress(String(rq.address))

@@ -23,6 +23,7 @@ import { openConversation } from '@/lib/services'
 import { PRICE_TO_SET_LABEL, UNIT_META, priceToSet, pricingShort, pricingSummary, quantityError, unitOf, unitSubtotalCents } from '@/lib/servicePricing'
 import { markFirstAction } from '@/lib/firstAction'
 import { bookingAvailable } from '@/lib/booking'
+import { fetchProPublicRow } from '@/lib/proPublicColumns'
 import '../../aere.css'
 
 // Passe à « Remplacé » (offer_status declined + message système) les devis en attente des
@@ -169,7 +170,7 @@ function MissionForm() {
 
   useEffect(() => {
     if (!proId) return
-    createClient().from('provider_profiles').select('*').eq('id', proId).single()
+    fetchProPublicRow(createClient(), proId)
       .then(({ data }) => { setPro(data) })
     // Nom affiché par la fonction dédiée (profiles est en lecture personnelle : jamais d'embed).
     createClient().rpc('provider_public_name', { provider_id: proId })

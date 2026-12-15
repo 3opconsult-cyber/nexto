@@ -6,6 +6,7 @@ import DayTimePicker from '@/components/DayTimePicker'
 import RequestDetails from '@/components/RequestDetails'
 import AddressChoice, { resolveAddress, type AddressValue } from '@/components/AddressChoice'
 import { maskAddress, addressUsable } from '@/lib/address'
+import { withLocation } from '@/lib/requestLocation'
 import { useParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { paymentsActive } from '@/lib/paymentsClient'
@@ -250,7 +251,7 @@ export default function ChatPage() {
       const user = uid ? { id: uid } : null
       const msgsP = supabase.from('messages').select('*').eq('transaction_id', transactionId).order('created_at')
       const txP = supabase.from('transactions')
-        .select('*, requests(id, address, lat, lng, title, description, category, desired_date, desired_slot, budget_min_cents, budget_max_cents, frequency, hours_wanted, linen_kg, linen_types, household_size, surface_m2, payment_pref)')
+        .select('*, requests(id, title, description, category, desired_date, desired_slot, budget_min_cents, budget_max_cents, frequency, hours_wanted, linen_kg, linen_types, household_size, surface_m2, payment_pref)')
         .eq('id', transactionId).single()
       // profiles n'est lisible qu'en libre-service (RLS auth.uid() = id) : le nom de l'autre partie passe par une
       // fonction dédiée qui ne révèle que le vrai interlocuteur.
@@ -265,7 +266,8 @@ export default function ChatPage() {
       loaded.forEach(m => { seenIdsRef.current.add(m.id); noteAt(m.created_at) })
       if (user) markRead(supabase, user.id, transactionId, loaded.length ? loaded[loaded.length - 1].created_at : null)
       resolvePhotoUrls(loaded)
-      const { data: t } = await txP
+      const { data: t0 } = await txP
+      const t = t0 ? await withLocation(supabase, t0 as any) : t0
       setTx(t)
       if (!t) setMissing(true)
       if (t && user && user.id === t.buyer_id) {

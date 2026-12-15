@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { getRates } from '@/lib/pricing'
 import { tradeOfServiceName } from '@/lib/trades'
+import { fetchProPublicRow } from '@/lib/proPublicColumns'
 import { readScreenCache, writeScreenCache, sessionUserId } from '@/lib/screenCache'
 import { fetchPrestations, type Prestation } from '@/lib/prestations'
 
@@ -139,7 +140,7 @@ export async function fetchProDetail(proId: string) {
   // Correction 4 du 19/11 ter : prestations visibles et pièces contrôlées lues dans la même vague et
   // gardées avec la fiche, pour qu'une fiche préchargée s'affiche entière, sans seconde attente.
   const [{ data: pro }, { data: pub }, { data: trust }, { data: reviews }, prest, flags] = await Promise.all([
-    supabase.from('provider_profiles').select('*').eq('id', proId).single(),
+    fetchProPublicRow(supabase, proId),
     supabase.rpc('provider_public_name', { provider_id: proId }),
     supabase.rpc('provider_trust_stats', { provider_id: proId }),
     supabase.from('reviews').select('*').eq('ratee_id', proId).order('created_at', { ascending: false }).limit(20),

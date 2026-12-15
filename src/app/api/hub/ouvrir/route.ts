@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
+import { allow, clientIp, tooLarge } from '@/lib/rateLimit'
 
 // Hub PING : ouvre une session Admin / Client / Prestataire d'un toucher (demande de Romain, 30/11/2026).
 // Les identifiants vivent UNIQUEMENT dans les variables Vercel (HUB_*), jamais dans le code ni dans le navigateur.
@@ -17,19 +18,22 @@ function same(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-let fails = 0, windowStart = 0 // frein simple contre les essais répétés (par instance)
 
 export async function POST(req: Request) {
   const noStore = { 'Cache-Control': 'no-store' }
   const cle = process.env.HUB_CLE
   if (!cle) return NextResponse.json({ error: 'non configuré' }, { status: 503, headers: noStore })
-  if (Date.now() - windowStart > 10 * 60_000) { fails = 0; windowStart = Date.now() }
-  if (fails >= 10) return NextResponse.json({ error: 'trop d’essais' }, { status: 429, headers: noStore })
+  // Frein PERSISTANT (table rate_limits, migration 085) : 10 essais par 10 minutes et par adresse, et 40 au total
+  // par 10 minutes (une attaque répartie sur plusieurs adresses). Tout appel compte, réussi ou non.
+  const tropLarge = tooLarge(req, 2_000)
+  if (tropLarge) return tropLarge
+  if (!(await allow(`hub:${clientIp(req)}`, 10, 600)) || !(await allow('hub:all', 40, 600))) {
+    return NextResponse.json({ error: 'trop d’essais' }, { status: 429, headers: noStore })
+  }
 
   let body: { role?: string; cle?: string } = {}
   try { body = await req.json() } catch { /* corps invalide */ }
   if (!body.cle || !same(String(body.cle), cle)) {
-    fails++
     console.log('[hub] clé refusée')
     return NextResponse.json({ error: 'clé refusée' }, { status: 401, headers: noStore })
   }

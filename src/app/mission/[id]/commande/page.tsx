@@ -17,6 +17,7 @@ import BookingCard from '@/components/BookingCard'
 import MissionActions from '@/components/MissionActions'
 import { bookingAccepted, bookingPending, bookingEnded, expireBookings, deadlineAt, deadlineLeft } from '@/lib/booking'
 import { addressUsable, maskAddress } from '@/lib/address'
+import { withLocation } from '@/lib/requestLocation'
 import { systemSender } from '@/lib/systemMessage'
 import { cancellationAvailable } from '@/lib/cancellation'
 import '../../../aere.css'
@@ -56,9 +57,9 @@ export default function Commande() {
   const load = useCallback(async () => {
     const supabase = createClient()
     await expireBookings(supabase)
-    const { data: t } = await supabase.from('transactions').select('*, requests(address, category, title)').eq('id', id).maybeSingle()
+    const { data: t } = await supabase.from('transactions').select('*, requests(category, title)').eq('id', id).maybeSingle()
     if (!t) { setMissing(true); return }
-    setTx(t)
+    setTx(await withLocation(supabase, t as any))
     supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('transaction_id', id).then(({ count }) => setInvoices(count ?? 0))
   }, [id])
 
