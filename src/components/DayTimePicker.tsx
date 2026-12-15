@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useMemo, useState } from 'react'
+import { DayStrip, TimeGrid } from './BigPick'
 
 /**
  * Choix d'une date et d'une heure au doigt, à la place du sélecteur natif « jj/mm/aaaa --:-- »
@@ -37,8 +38,10 @@ export function firstFreeTime(fromHour = 8, toHour = 20, days = 21, now = Date.n
   return ''
 }
 
-export default function DayTimePicker({ value, onChange, fromHour = 8, toHour = 20, days = 21 }: {
+export default function DayTimePicker({ value, onChange, fromHour = 8, toHour = 20, days = 21, big = false }: {
   value: string; onChange: (v: string) => void; fromHour?: number; toHour?: number; days?: number
+  // Grosses pastilles (réservation, 15/12/2026) : 4 jours entiers, horaires de 56 px. Faux ailleurs : rendu inchangé.
+  big?: boolean
 }) {
   const now = new Date()
   const list = useMemo(() => nextDays(days), [days])
@@ -66,6 +69,29 @@ export default function DayTimePicker({ value, onChange, fromHour = 8, toHour = 
   const openName = (picked && groups.some(g => g.name === picked) ? picked : null) || selGroup || groups.find(g => g.items.some(t => !isPast(t)))?.name || groups[0]?.name
   const label = value ? new Date(value).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''
 
+  const pickDay = (k: string) => { setDay(k); onChange(selTime && new Date(`${k}T${selTime}`).getTime() >= now.getTime() + LEAD_MS ? `${k}T${selTime}` : '') }
+  if (big) {
+    return (
+      <div>
+        <DayStrip days={list.map((d, i) => ({ key: dayKey(d), d, today: i === 0 }))} value={day} onPick={pickDay} />
+        <div style={{ display: 'flex', gap: 10, marginTop: 14 }} role="tablist" aria-label="Moment de la journée">
+          {groups.map(g => {
+            const on = g.name === openName
+            return (
+              <button key={g.name} type="button" role="tab" aria-selected={on} onClick={() => setPicked(g.name)}
+                style={{ flex: 1, minWidth: 0, minHeight: 56, padding: '0 4px', border: 'none', borderRadius: 14, cursor: 'pointer', fontFamily: 'Inter, sans-serif', fontWeight: 700, fontSize: 16, background: on ? '#123644' : '#EEF3F2', color: on ? '#fff' : '#123644' }}>{g.name}</button>
+            )
+          })}
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <TimeGrid items={groups.find(g => g.name === openName)?.items ?? []} value={selDay === day ? selTime : ''} isDisabled={isPast} onPick={t => onChange(`${day}T${t}`)} />
+        </div>
+        <div style={{ fontSize: 16, lineHeight: 1.5, color: label && selTime ? '#0B8374' : '#4E6470', fontWeight: 700, marginTop: 14, minHeight: 24, textTransform: 'none' }}>
+          {selTime && label ? `Le ${label}` : 'Choisissez un jour puis une heure.'}
+        </div>
+      </div>
+    )
+  }
   return (
     <div>
       <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6, scrollbarWidth: 'thin' }}>
