@@ -44,10 +44,11 @@ export default function ShareInvoiceSheet({ open, onClose, title, subject, text,
   const [email, setEmail] = useState('')
   const [askAcc, setAskAcc] = useState(false)
   const [done, setDone] = useState('')
+  const [more, setMore] = useState(false)
 
   useEffect(() => {
     if (!open) return
-    setErr(''); setDone(''); setBusy('')
+    setErr(''); setDone(''); setBusy(''); setMore(false)
     let saved = ''
     try { saved = localStorage.getItem(ACCOUNTANT_KEY) || '' } catch { }
     setEmail(saved); setAskAcc(accountant && !okEmail(saved))
@@ -116,11 +117,30 @@ export default function ShareInvoiceSheet({ open, onClose, title, subject, text,
         <div style={{ fontFamily: 'Quicksand, sans-serif', fontWeight: 700, fontSize: 18, color: '#123644' }}>{title}</div>
         <p style={{ fontSize: 15, color: '#4E6470', margin: '6px 0 20px', lineHeight: 1.55, overflowWrap: 'anywhere' }}>{text}</p>
 
+        {/* Moins de choix au premier écran (audit 15/12) : trois façons courantes ; les autres se déplient. L'envoi au comptable d'un mois entier reste en tête. */}
         {canNative && row('share', I.share, 'Partager', 'WhatsApp, e-mail, SMS… avec le PDF joint', nativeShare)}
-        {row('mail', I.mail, 'E-mail', 'Message pré-rempli, PDF téléchargé pour être joint',
+        {!canNative && row('mail', I.mail, 'E-mail', 'Message pré-rempli, PDF téléchargé pour être joint',
           () => via('mail', () => mailtoUrl('', subject, text)))}
-        {row('wa', I.wa, 'WhatsApp', 'Message pré-rempli avec le lien du document', () => via('wa', () => whatsappUrl(text)))}
-        {row('acc', I.acc, 'Envoyer à mon comptable', okEmail(email) ? `À ${email.trim()}` : 'Adresse à saisir une fois, mémorisée sur cet appareil', toAccountant)}
+        {!canNative && row('wa', I.wa, 'WhatsApp', 'Message pré-rempli avec le lien du document', () => via('wa', () => whatsappUrl(text)))}
+        {accountant && row('acc', I.acc, 'Envoyer à mon comptable', okEmail(email) ? `À ${email.trim()}` : 'Adresse à saisir une fois, mémorisée sur cet appareil', toAccountant)}
+        {row('down', I.down, csv ? 'Tout télécharger' : 'Télécharger le PDF', csv ? 'Les PDF du mois et le récapitulatif (CSV)' : 'Pour l’archiver ou l’envoyer vous-même',
+          () => run('down', async () => { const n = await downloadAll(); setDone(`${n} document${n > 1 ? 's' : ''} téléchargé${n > 1 ? 's' : ''}.`) }))}
+        <button type="button" onClick={() => setMore(v => !v)} aria-expanded={more}
+          style={{ width: '100%', minHeight: 48, margin: '0 0 10px', border: 'none', background: 'none', color: '#0B8374', fontWeight: 700, fontSize: 16, cursor: 'pointer', textAlign: 'left', padding: '0 4px' }}>
+          {more ? 'Moins d’options' : 'Autres options'}
+        </button>
+        {more && (
+          <>
+            {canNative && row('mail', I.mail, 'E-mail', 'Message pré-rempli, PDF téléchargé pour être joint',
+              () => via('mail', () => mailtoUrl('', subject, text)))}
+            {canNative && row('wa', I.wa, 'WhatsApp', 'Message pré-rempli avec le lien du document', () => via('wa', () => whatsappUrl(text)))}
+            {!accountant && row('acc', I.acc, 'Envoyer à mon comptable', okEmail(email) ? `À ${email.trim()}` : 'Adresse à saisir une fois, mémorisée sur cet appareil', toAccountant)}
+            {row('sms', I.sms, 'SMS', 'Message pré-rempli', () => via('sms', () => smsUrl(text)))}
+            {link && row('link', I.link, 'Copier le lien', 'Lien PING du document, sans coordonnées', copyLink)}
+            {csv && row('csv', I.csv, 'Récapitulatif seul (CSV)', 'Ouvrable dans Excel ou votre logiciel comptable',
+              () => { const c = csv(); downloadBlob(c.blob, c.name); setDone('Récapitulatif téléchargé.') })}
+          </>
+        )}
         {askAcc && (
           <label style={{ display: 'block', margin: '0 0 16px' }}>
             <span style={{ fontSize: 15, fontWeight: 700, color: '#123644' }}>E-mail de mon comptable</span>
@@ -129,12 +149,6 @@ export default function ShareInvoiceSheet({ open, onClose, title, subject, text,
             <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 6 }}>Mémorisée sur cet appareil uniquement.</span>
           </label>
         )}
-        {row('sms', I.sms, 'SMS', 'Message pré-rempli', () => via('sms', () => smsUrl(text)))}
-        {link && row('link', I.link, 'Copier le lien', 'Lien PING du document, sans coordonnées', copyLink)}
-        {row('down', I.down, csv ? 'Tout télécharger' : 'Télécharger le PDF', csv ? 'Les PDF du mois et le récapitulatif (CSV)' : 'Pour l’archiver ou l’envoyer vous-même',
-          () => run('down', async () => { const n = await downloadAll(); setDone(`${n} document${n > 1 ? 's' : ''} téléchargé${n > 1 ? 's' : ''}.`) }))}
-        {csv && row('csv', I.csv, 'Récapitulatif seul (CSV)', 'Ouvrable dans Excel ou votre logiciel comptable',
-          () => { const c = csv(); downloadBlob(c.blob, c.name); setDone('Récapitulatif téléchargé.') })}
 
         {err && <p role="alert" style={{ color: '#B3402F', fontSize: 15, fontWeight: 600, margin: '6px 0 0' }}>{err}</p>}
         {done && <p role="status" style={{ color: '#0B8374', fontSize: 15, fontWeight: 600, margin: '6px 0 0', overflowWrap: 'anywhere' }}>{done}</p>}

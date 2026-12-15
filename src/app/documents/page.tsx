@@ -141,12 +141,8 @@ export default function DocumentsPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9, opacity: .75 }}>
               {(mode === 'pro' ? [
                 { t: 'Facture · Ménage', n: 'FACT-2026-00012 · émise à Julie R.', a: 9000 },
-                { t: 'Relevé de commission PING · Ménage', n: 'PING-V-2026-00012 · reçu de PING', a: 1530 },
-                { t: 'Facture · Repassage', n: 'FACT-2026-00011 · émise à Marc D.', a: 6000 },
               ] : [
                 { t: 'Facture · Ménage', n: 'FACT-2026-00012 · reçue de Sophie L.', a: 9000 },
-                { t: 'Frais de service PING · Ménage', n: 'PING-C-2026-00012 · reçu de PING', a: 720 },
-                { t: 'Facture · Repassage', n: 'FACT-2026-00011 · reçue de Karim B.', a: 6000 },
               ]).map(x => (
                 <div key={x.n} style={{ background: '#fff', border: '1px dashed #DCE5E3', borderRadius: 14, padding: 14 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>

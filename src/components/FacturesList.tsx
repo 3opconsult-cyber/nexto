@@ -261,7 +261,7 @@ export default function FacturesList({ mode, uid, rows, names = {}, services = {
           <b style={{ font: '700 16px/1.4 Quicksand, sans-serif', color: INK, whiteSpace: 'nowrap' }}>{EUR(credit ? credit.net : r.net_cents)}</b>
         </div>
         <div style={{ fontSize: 15, color: MUT, marginTop: 4, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
-          {sub}{mode === 'pro' && r.kind === 'prestation' ? (r.template === 'facture' ? ' · émise sous votre en-tête' : ' · à votre nom') : ''}{credit ? ` · avoir ${EUR(credit.cents)} déduit` : ''}
+          {sub}{credit ? ` · avoir ${EUR(credit.cents)} déduit` : ''}
         </div>
         {/* Deux boutons (maquette v14, écran 7) : Télécharger, Envoyer. Toucher le titre ouvre le document. */}
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
@@ -303,8 +303,8 @@ export default function FacturesList({ mode, uid, rows, names = {}, services = {
   const pingTotal = ping.reduce((n, r) => n + (r.net_cents || 0), 0)
   const mainTitle = mode === 'pro' ? 'Factures de mes clients' : 'Factures de mes prestataires'
   const pingSub = mode === 'pro'
-    ? 'Documents émis par PING : vos frais de mise en relation. Votre commission seulement.'
-    : 'Documents émis par PING : vos frais de service. Vos frais seulement.'
+    ? 'Documents émis par PING : vos frais de mise en relation.'
+    : 'Documents émis par PING : vos frais de service.'
 
   return (
     <div data-factures-list={mode}>

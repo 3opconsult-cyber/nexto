@@ -132,16 +132,17 @@ export default function TransferCard({ transactionId, userId }: { transactionId:
         </div>
         <Line label="Montant" value={EUR(transferDue(t))} />
         <CreditNote t={t} viewerIsPayer />
-        <Line label="Bénéficiaire" value={holder} />
-        {iban ? <Line label="IBAN" value={formatIban(iban)} copy /> : (
+        {/* Virement reçu : les coordonnées bancaires ne servent plus, on ne garde que le montant et l'état (audit 15/12). */}
+        {t.status !== 'recu' && <Line label="Bénéficiaire" value={holder} />}
+        {t.status === 'recu' ? null : iban ? <Line label="IBAN" value={formatIban(iban)} copy /> : (
           <p style={{ fontSize: 12, color: '#8A6520', background: 'rgba(242,169,59,.12)', borderRadius: 9, padding: '8px 10px', margin: '4px 0', lineHeight: 1.5 }}>
             {toPro
               ? 'Le prestataire n’a pas encore renseigné son IBAN. Demandez-le-lui dans la conversation, ou réglez-le directement (chèque, CESU préfinancé s’il l’accepte) : il le notera reçu. Un paiement en espèces n’ouvre pas droit au crédit d’impôt.'
               : 'Les coordonnées bancaires de PING vous seront communiquées très prochainement.'}
           </p>
         )}
-        {iban && bic && <Line label="BIC" value={bic} copy />}
-        <Line label="Référence" value={t.reference} copy />
+        {t.status !== 'recu' && iban && bic && <Line label="BIC" value={bic} copy />}
+        {t.status !== 'recu' && <Line label="Référence" value={t.reference} copy />}
         <div style={{ fontSize: 11.5, color: C.slate, margin: '2px 0 6px' }}>
           {t.suspended_at && t.status !== 'recu' ? 'Suspendu : un litige est ouvert sur cette mission. Le paiement est bloqué jusqu’à sa résolution, sans relance de retard ; le montant final suivra la décision.'
             : t.status === 'recu' && transferDue(t) === 0 && t.credit_mode === 'deduit' ? 'Soldé par l’avoir.'

@@ -44,6 +44,7 @@ for (const [who, email, mode] of [['client', 'audit.client.claude@ping-demo.inva
   await p.goto(`${B}/documents`); await p.waitForTimeout(5000)
   // 24/11 : « Partager » devient « Envoyer » (Voir, Imprimer, Envoyer sur chaque document).
   await p.getByRole('button', { name: /^Envoyer (FACT|RECAP|PING)-/ }).first().click(); await p.waitForTimeout(800)
+  await p.getByRole('button', { name: 'Autres options' }).click().catch(() => {}); await p.waitForTimeout(300) // 15/12 : options secondaires repliées
   const sheet = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ')
   check(/WhatsApp/.test(sheet) && /SMS/.test(sheet) && /E-mail|e-mail/.test(sheet), 'la fenêtre de partage propose WhatsApp, SMS, e-mail')
   await grab(() => p.getByText('Télécharger le PDF').last().click(), 'PDF depuis Mes opérations')

@@ -50,6 +50,7 @@ try {
 
     // Feuille « Envoyer » de la première facture : ouverte puis fermée, rien n'est envoyé.
     await p.locator('li[data-kind="prestation"]').first().getByRole('button', { name: /^Envoyer/ }).click(); await p.waitForTimeout(600)
+    await p.getByRole('button', { name: 'Autres options' }).click().catch(() => {}); await p.waitForTimeout(300) // 15/12 : options secondaires repliées
     const dlg = p.getByRole('dialog')
     const sheet = (await dlg.innerText()).replace(/\s+/g, ' ')
     check(`${who} : feuille Envoyer (e-mail, WhatsApp, comptable, lien)`, '', /E-mail/.test(sheet) && /WhatsApp/.test(sheet) && /Envoyer à mon comptable/.test(sheet) && /Copier le lien/.test(sheet))
