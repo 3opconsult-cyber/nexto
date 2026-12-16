@@ -207,7 +207,7 @@ Une ligne = un point, une seule entrée. Au début de session : lire seulement l
 | Nouveaux messages (Romain, 27/11). Prestataire : « Soyez visible à chaque fois que vous intervenez quelque part. Captez les clients et les demandes autour de vos interventions. » Particulier : « Trouvez le prestataire le plus proche de chez vous. Réservez en quelques clics. » À poser sur pages d'accueil, plaquettes, vidéos | à faire |
 | Règle d'e-mail aux particuliers (RGPD, L34-5) | à trancher |
 | Plan 8 semaines (`docs/plan-marketing-outils.md`) | en attente d'accord, rien envoyé |
-| 15/12/2026 (Romain) : proposition de présentation de PING (TikTok 18 s, Facebook 45 s, film QR 14 s en boucle), maquette jouable `public/proposition-presentation.html`, scénarios et légendes dans `PROPOSITION-PRESENTATION-2026-12-15.md` (branche `film-presentation-2026-12-15`, PR en brouillon). Rien publié ni envoyé. À valider : mot « vérifiées », « payée » (paiement éteint), rayon 5 m ou 50 m, tutoiement/vouvoiement, voix et musique ; MP4 et captures QA non faits | attend Romain |
+| 16/12/2026 (Romain) : proposition de présentation REFAITE avec les scènes, le logo et la tagline existants (3 films : `public/proposition-tiktok.html`, `-facebook`, `-qr`, page de choix `proposition-presentation.html`) ; détail dans `PROPOSITION-PRESENTATION-2026-12-15.md`. Rien publié ni envoyé. À valider : durée TikTok (26 s), scènes manquantes à dessiner (rayon 5 m à 10 km, plusieurs services, adresse protégée…), voix et musique ; MP4 non fait | attend Romain |
 
 ## Automatisation
 | Point | Statut |
