@@ -638,6 +638,8 @@ function MissionForm() {
           </div>
         )}
 
+        {proId && <a href={`/pro/${proId}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, marginTop: 8, color: '#097A6C', fontWeight: 700, fontSize: 16 }}>Voir la fiche et tous les services</a>}
+
         {toFix ? (
           <div style={{ marginTop: 16 }}>
             <div style={{ padding: 18, borderRadius: 14, background: '#F6F9F8', fontSize: 16, color: '#123644', lineHeight: 1.6, marginBottom: 20 }}>
@@ -652,7 +654,7 @@ function MissionForm() {
           </div>
         ) : (<>
         {/* Durée ou quantité de la prestation choisie, JUSTE sous elle : grand sélecteur − / +, prix recalculé à côté. */}
-        {(hasFlat && hasHourly && !hasOvertime) || hasOvertime || unit || (mode === 'horaire' && !hasOvertime) ? <div style={{ height: 1, background: '#E3EAE8', margin: '16px 0' }} /> : pricing ? <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 8 }}>{pricingSummary(pricing)}</span> : null}
+        {(hasFlat && hasHourly && !hasOvertime) || hasOvertime || unit || (mode === 'horaire' && !hasOvertime) ? <div style={{ height: 1, background: '#E3EAE8', margin: '16px 0' }} /> : pricing ? <span style={{ display: 'block', fontSize: 15, color: '#4E6470', marginTop: 8 }}>{pricingSummary(pricing)}. Pas de tarif horaire indiqué : pas d’heures en plus à ajouter ici.</span> : null}
         <div>
           {hasFlat && hasHourly && !hasOvertime && (
             <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
@@ -664,16 +666,25 @@ function MissionForm() {
               ))}
             </div>
           )}
-          {hasOvertime && (
+          {hasOvertime && (() => {
+            const incl = Number(pricing.included_hours) || 0
+            const extraH = Math.max(0, Math.round((mainHours - incl) * 100) / 100)
+            const extraCents = Math.round(extraH * pricing.hourly_rate_cents)
+            return (
             <div id="mn-hours" style={{ scrollMarginBottom: 220 }}>
-              <span style={qLabel}>Combien d’heures ?</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <Stepper value={estimatedHours} onChange={v => setEstimatedHours(v)} step={0.5} min={Number(pricing.included_hours) || 0.5} max={12} suffix="heures" />
-                {bigPrice(overtimeEstimate, mainHours > Number(pricing.included_hours))}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '0 14px', borderRadius: 14, background: '#F6F9F8', marginBottom: 16 }}>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0B8374" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                <span style={{ flex: 1, fontSize: 17, fontWeight: 700, color: '#123644' }}>Dans le forfait : {String(incl).replace('.', ',')} h</span>
               </div>
-              <span style={hint}>Forfait {EUR(pricing.base_price_cents)} pour {String(pricing.included_hours).replace('.', ',')} h, puis {EUR(pricing.hourly_rate_cents)}/h, réglé selon la durée réelle.</span>
+              <span style={qLabel}>Ajouter des heures ?</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Stepper value={String(extraH)} onChange={v => setEstimatedHours(String(incl + (Number(String(v).replace(',', '.')) || 0)))} step={0.5} min={0} max={Math.max(0, 12 - incl)} suffix="heures en plus" />
+                {bigPrice(extraCents)}
+              </div>
+              <span style={hint}>Heures en plus : {EUR(pricing.hourly_rate_cents)}/h, réglées selon la durée réelle.{extraH > 0 ? <> Total prévu : environ <b style={{ color: '#123644' }}>{EUR(overtimeEstimate)}</b>.</> : null}</span>
             </div>
-          )}
+            )
+          })()}
           {unit && (
             <div id="mn-qty" style={{ scrollMarginBottom: 220 }}>
               <span style={qLabel}>{UNIT_META[unit].qtyLabel}</span>
