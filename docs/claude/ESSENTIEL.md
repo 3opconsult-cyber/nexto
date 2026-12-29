@@ -17,7 +17,9 @@ PING = place de marché de services de proximité (ménage, repassage, nettoyage
 10. Client et prestataire ont le même design. Heures en plus : couvertes par une empreinte bancaire. L'onglet s'appelle « Agenda ».
 
 ## Comment travailler
-- Une session = un bloc de travail sur UNE entrée ; plusieurs demandes d'affilée jusqu'à ~60 % de contexte, puis l'état est écrit dans le fichier de l'entrée et on ouvre une nouvelle session. Pas de session pour un détail.
+- Une session = un bloc de travail sur UNE entrée ; plusieurs demandes d'affilée. Pas de session pour un détail.
+- **Passage au bloc suivant, automatique (Romain, 29/12).** Une conversation par entrée, en blocs numérotés ; on continue dans le dernier. Quand elle est presque pleine (~60 % de contexte), sans le demander à Romain : (a) écrire la fiche de passage dans le fichier de l'entrée : fait, reste à faire, décisions, liens des maquettes, artefacts et PR, branches, lien de la conversation actuelle ; (b) pousser, et dire sur quelle branche est la fiche si elle n'est pas sur `main` ; (c) créer UN seul bloc suivant (`create_session`, titre « PING · <Entrée> bloc N »), dont la consigne est de lire cette fiche, pas de tout relire ; vérifier avec `list_sessions` qu'il n'y en a qu'un ; (d) donner son lien à Romain. Si `create_session` manque : donner à Romain le titre et la consigne à coller.
+- **On n'archive aucune conversation (Romain, 29/12).** Les anciens blocs restent ouverts et visibles, pour relire le contexte et retrouver les artefacts. Interdit d'archiver, supprimer ou renommer une conversation, même vide, pleine, finie ou en double, sauf si Romain a validé que le travail est terminé ET le demande pour cette conversation-là, par son nom.
 - Début de session : lire `ROUTAGE.md` (ta ligne), le fichier de ton entrée, tes lignes de `A-FAIRE.md`. Rien d'autre sans besoin.
 - Détail métier : `REGLES-METIER.md`. Technique : `REGLES-TECH.md`. Qui fait quoi : `ROUTAGE.md`. Un point sans réponse claire : `A-FAIRE.md`, section « À classer ».
 - Une information vit dans UN fichier ; les autres y renvoient.
